@@ -793,22 +793,24 @@ function openMaterialReport() {
 function getOpticalEntities() {
   ensureOpticalInventory(state.project);
   const featureById = new Map(state.project.features.map(feature => [feature.id, feature]));
+  const fiberById = new Map((state.project.fiberEntities || []).map(fiber => [fiber.id, fiber]));
   const entities = [
-    ...(state.project.fiberEntities || []).map(fiber => {
-      const cable = featureById.get(fiber.cableId);
+    ...(state.project.fiberTerminations || []).map(termination => {
+      const fiber = fiberById.get(termination.fiberId);
+      const cable = featureById.get(termination.cableId);
       return {
-        id: fiber.id,
-        label: (cable?.properties?.label || fiber.cableId) + ' · Fibra ' + fiber.fiberNumber,
-        type: 'Fibra',
-        status: fiber.status || 'planned',
+        id: termination.id,
+        label: (cable?.properties?.label || termination.cableId) + ' · Fibra ' + (fiber?.fiberNumber || '?') + ' · Estremità ' + termination.end,
+        type: 'Terminazione fibra',
+        status: termination.status || 'planned',
       };
     }),
-    ...(state.project.opticalPorts || []).map(port => {
+    ...(state.project.opticalPorts || []).filter(port => port.status !== 'retired').map(port => {
       const asset = featureById.get(port.assetId);
       return {
         id: port.id,
         label: (asset?.properties?.label || port.assetId) + ' · ' + port.label,
-        type: 'Porta',
+        type: 'Porta apparato',
         status: port.status || 'planned',
       };
     }),
@@ -817,15 +819,24 @@ function getOpticalEntities() {
 }
 
 function openOpticalInventory() {
-  const before = (state.project.fiberEntities?.length || 0) + (state.project.opticalPorts?.length || 0);
-  const { entities, featureById } = getOpticalEntities();
-  const after = entities.length;
+  const before = [
+    state.project.fiberEntities?.length || 0,
+    state.project.fiberTerminations?.length || 0,
+    state.project.opticalPorts?.length || 0,
+  ].join(':');
+  const { entities } = getOpticalEntities();
+  const after = [
+    state.project.fiberEntities.length,
+    state.project.fiberTerminations.length,
+    state.project.opticalPorts.length,
+  ].join(':');
   if (after !== before) markDirty('Inventario di fibre e porte generato');
   const body = document.createElement('div');
   const summary = document.createElement('p');
   summary.className = 'modal-copy';
-  summary.textContent = entities.filter(item => item.type === 'Fibra').length + ' fibre · '
-    + entities.filter(item => item.type === 'Porta').length + ' porte · '
+  summary.textContent = state.project.fiberEntities.filter(item => item.status !== 'out-of-service').length + ' fibre · '
+    + state.project.fiberTerminations.filter(item => item.status !== 'out-of-service').length + ' terminazioni · '
+    + state.project.opticalPorts.filter(item => item.status !== 'retired').length + ' porte apparato · '
     + state.project.fiberLinks.length + ' collegamenti espliciti.';
   body.append(summary);
 
@@ -869,7 +880,7 @@ function openOpticalInventory() {
   connect.textContent = 'Registra collegamento';
   const result = document.createElement('p');
   result.className = 'modal-copy';
-  if (!entities.length) result.textContent = 'Disegna prima un cavo, uno splitter, un OLT o un PTE per generare fibre e porte.';
+  if (!entities.length) result.textContent = 'Disegna prima un cavo, uno splitter, un OLT o un PTE per generare fibre, terminazioni e porte.';
   connect.disabled = entities.length < 2;
   connect.addEventListener('click', () => {
     try {
@@ -893,7 +904,7 @@ function openOpticalInventory() {
   reportSection(body, 'Ultimi collegamenti ottici', ['Da', 'Relazione', 'A'], linkRows, 'Nessun collegamento fibra/porta registrato.');
   const caveat = document.createElement('p');
   caveat.className = 'modal-copy';
-  caveat.textContent = 'Le fibre, le terminazioni e le porte sono ora entità persistenti. La rete di servizio e il budget ottico restano basati sulle relazioni tra apparati finché non viene completato il cablaggio fibra-per-fibra.';
+  caveat.textContent = 'Ogni fibra è rappresentata come segmento con estremità A e B. Collega le terminazioni alle porte PON, agli ingressi/uscite splitter e alle porte utente PTE per abilitare i percorsi fibra-per-fibra nel budget ottico e nella simulazione dei guasti.';
   body.append(caveat);
   openModal({ eyebrow: 'INVENTARIO OTTICO', title: 'Fibre e porte', body, buttons: [{ label: 'Chiudi', primary: true }] });
 }
