@@ -7,8 +7,8 @@
   <meta name="description" content="Fiber-Connect — ambiente di pianificazione e progettazione di reti FTTH." />
   <title>Fiber-Connect · Progettazione FTTH</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
-  <link rel="stylesheet" href="./styles/main.css?v=20261225-road-continuous-vertices-01" />
-  <link rel="stylesheet" href="./styles/aqua.css?v=20261225-road-continuous-vertices-01" />
+  <link rel="stylesheet" href="./styles/main.css?v=20261225-ftth-challenge-01" />
+  <link rel="stylesheet" href="./styles/aqua.css?v=20261225-ftth-challenge-01" />
 </head>
 <body>
   <div class="app-shell">
@@ -23,6 +23,7 @@
         <span class="save-state" id="save-state"><span class="state-dot"></span>Progetto locale</span>
       </div>
       <div class="top-actions">
+        <a class="button button-quiet manual-button" href="https://github.com/ElperLFY/Fiber-Connect/blob/Major-Fix/docs/manuale-utente.md" target="_blank" rel="noopener">Manuale</a>
         <button class="button button-quiet" id="new-project-button" title="Crea un nuovo progetto">Nuovo</button>
         <button class="button button-quiet" id="open-project-button" title="Importa un progetto JSON">Importa</button>
         <button class="button button-quiet" id="export-csv-button" title="Esporta il registro elementi in CSV">Registro CSV</button>
@@ -79,7 +80,8 @@
               <button class="asset-button" data-draw-type="splice_closure"><span class="asset-symbol symbol-closure">◉</span><span>Giunto ottico</span></button>
               <button class="asset-button" data-draw-type="splitter"><span class="asset-symbol symbol-splitter">⑂</span><span>Splitter</span></button>
               <button class="asset-button" data-draw-type="pte"><span class="asset-symbol symbol-terminal">▣</span><span>PTE / ROE</span></button>
-              <button class="asset-button" data-draw-type="olt"><span class="asset-symbol symbol-olt">▥</span><span>OLT / POP</span></button>
+              <button class="asset-button" data-draw-type="pcn"><span class="asset-symbol symbol-olt">⌖</span><span>PCN</span></button>
+              <button class="asset-button" data-draw-type="olt"><span class="asset-symbol symbol-olt">▥</span><span>Centrale TLC / OLT</span></button>
             </div>
             <p class="section-note" id="draw-hint">Strade: due punti A–B. Cavidotti e cavi: aggiungi più punti e termina il percorso.</p>
             <button class="button button-outline button-full" id="cancel-draw-button" disabled>Annulla disegno <kbd>Esc</kbd></button>
@@ -121,6 +123,13 @@
         <div class="road-crosshair hidden" id="road-crosshair" aria-hidden="true">
           <div class="road-crosshair-reticle"><span class="road-crosshair-dot"></span></div>
           <span class="road-crosshair-label">CENTRO MAPPA</span>
+        </div>
+        <div class="network-hud map-overlay" id="network-hud">
+          <button class="network-hud-button" id="open-challenge-button" type="button" aria-haspopup="dialog" aria-label="Apri esercitazione FTTH, punteggio e chilometri">
+            <span class="network-hud-header"><span>FTTH PLANNER</span><strong id="challenge-score-display">Non avviata</strong></span>
+            <span class="network-hud-metrics"><span>Strade <b id="road-km-display">0.000</b> km</span><span>Cavi <b id="cable-km-display">0.000</b> km</span></span>
+            <span class="network-hud-hint" id="challenge-hud-state">Apri missione e punteggio</span>
+          </button>
         </div>
         <div class="map-top-left map-overlay">
           <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
@@ -188,6 +197,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>
-  <script type="module" src="./src/app.js?v=20261225-road-continuous-vertices-01"></script>
+  <script type="module" src="./src/app.js?v=20261225-ftth-challenge-01"></script>
 </body>
 </html>
