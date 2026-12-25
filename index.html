@@ -130,6 +130,14 @@
             <span class="network-hud-metrics"><span>Strade <b id="road-km-display">0.000</b> km</span><span>Cavi <b id="cable-km-display">0.000</b> km</span></span>
             <span class="network-hud-hint" id="challenge-hud-state">Apri missione e punteggio</span>
           </button>
+          <div class="network-hud-feedback hidden" id="challenge-score-feedback" aria-live="polite">
+            <strong id="challenge-last-delta">—</strong>
+            <span id="challenge-last-title">Le variazioni di punteggio appariranno qui</span>
+          </div>
+          <button class="network-hud-hint-button" id="challenge-hint-button" type="button" aria-label="Apri suggerimenti operativi">
+            <span>HINT</span>
+            <strong id="challenge-hud-hint-text">Avvia la missione per ricevere suggerimenti guidati.</strong>
+          </button>
         </div>
         <div class="map-top-left map-overlay">
           <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
