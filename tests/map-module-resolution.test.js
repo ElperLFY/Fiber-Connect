@@ -5,7 +5,7 @@ import test from 'node:test';
 const mapController = await readFile(new URL('../src/map/MapController.js', import.meta.url), 'utf8');
 
 test('OpenLayers imports use browser-resolvable ESM CDN URLs', () => {
-  const openLayersImports = [...mapController.matchAll(/from\\s+['"](https:\\/\\/[^'"]+)['"]/g)]
+  const openLayersImports = [...mapController.matchAll(/from\s+['"](https:\/\/[^'"]+)['"]/g)]
     .map(([, specifier]) => specifier)
     .filter(specifier => specifier.includes('/ol@10.11.0/'));
 
@@ -16,7 +16,7 @@ test('OpenLayers imports use browser-resolvable ESM CDN URLs', () => {
   );
   assert.doesNotMatch(
     mapController,
-    /cdn\\.jsdelivr\\.net\\/npm\\/ol@10\\.11\\.0\\//,
+    /cdn\.jsdelivr\.net\/npm\/ol@10\.11\.0\//,
     'Do not load raw OpenLayers npm modules from jsDelivr in native browser ESM',
   );
 });
