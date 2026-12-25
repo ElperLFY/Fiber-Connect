@@ -29,6 +29,26 @@ test('point asset with line geometry is rejected', () => {
   assert.ok(validateProject(project).some(issue => issue.code === 'GEOMETRY_MISMATCH'));
 });
 
+test('road centre-lines and closed building footprints pass geometry validation', () => {
+  const project = createProject();
+  const polygon = {
+    type: 'Polygon',
+    coordinates: [[[13.35, 38.12], [13.351, 38.12], [13.351, 38.121], [13.35, 38.121], [13.35, 38.12]]],
+  };
+  project.features.push(createFeature('road', line()), createFeature('building_footprint', polygon));
+  assert.deepEqual(validateProject(project), []);
+});
+
+test('open building polygon ring is rejected', () => {
+  const project = createProject();
+  const polygon = {
+    type: 'Polygon',
+    coordinates: [[[13.35, 38.12], [13.351, 38.12], [13.351, 38.121], [13.35, 38.121]]],
+  };
+  project.features.push(createFeature('building_footprint', polygon));
+  assert.ok(validateProject(project).some(issue => issue.code === 'GEOMETRY_MISMATCH'));
+});
+
 test('broken relationship endpoint is reported', () => {
   const project = createProject();
   const chamber = createFeature('chamber', point());
