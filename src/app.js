@@ -12,15 +12,20 @@ const state = { project: null, selectedId: null, drawingType: null, activeMode: 
 const STATUS_LABELS = Object.freeze({ planned: 'Pianificato', surveyed: 'Rilevato', designed: 'Progettato', installed: 'Installato', verified: 'Verificato', blocked: 'Bloccato' });
 function statusLabel(value) { return STATUS_LABELS[value] || value || 'Non definito'; }
 function setMobilePanel(panel) {
+  const allowedPanels = ['map', 'assets', 'layers', 'inspector', 'data'];
   const workspace = $('.workspace');
-  if (!workspace) return;
+  if (!workspace || !allowedPanels.includes(panel)) return;
   workspace.dataset.mobilePanel = panel;
-  $$('.mobile-nav-button').forEach(button => {
+  $('.mobile-nav-button').forEach(button => {
     const active = button.dataset.mobilePanel === panel;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  requestAnimationFrame(() => map.updateSize());
+  const refreshMap = () => {
+    try { map.updateSize(); } catch (error) { console.warn('Aggiornamento dimensioni mappa non riuscito', error); }
+  };
+  if (typeof requestAnimationFrame === 'function') requestAnimationFrame(refreshMap);
+  else refreshMap();
 }
 const map = new MapController({
   target: 'map',
@@ -293,7 +298,12 @@ $('#delete-feature-button').addEventListener('click', () => {
 $('#clear-selection-button').addEventListener('click', () => map.clearSelection());
 
 $$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
-$$('.mobile-nav-button').forEach(button => button.addEventListener('click', () => setMobilePanel(button.dataset.mobilePanel)));
+document.addEventListener('click', event => {
+  const button = event.target?.closest?.('.mobile-nav-button');
+  if (!button || !button.dataset.mobilePanel) return;
+  event.preventDefault();
+  setMobilePanel(button.dataset.mobilePanel);
+});
 $('#cancel-draw-button').addEventListener('click', cancelDrawing);
 $('#drawing-cancel-small').addEventListener('click', cancelDrawing);
 $('#finish-draw-button').addEventListener('click', () => {
@@ -375,6 +385,7 @@ async function loadPalermoScenario() {
 $('#load-palermo-scenario-button').addEventListener('click', loadPalermoScenario);
 $('#mobile-new-project-button').addEventListener('click', () => $('#new-project-button').click());
 $('#mobile-open-project-button').addEventListener('click', () => $('#open-project-button').click());
+$('#mobile-export-project-button').addEventListener('click', () => $('#export-project-button').click());
 $('#mobile-export-csv-button').addEventListener('click', () => $('#export-csv-button').click());
 
 $('#export-project-button').addEventListener('click', () => { exportProjectFile(state.project); setStatus('Progetto JSON esportato'); toast('Progetto esportato'); });
