@@ -1,5 +1,5 @@
-import { ASSET_TYPES, RELATIONSHIP_TYPES, createFeature, createProject, createRelationship, normalizeProject } from './core/schema.js';
-import { saveProject, loadProject, listProjects } from './core/store.js';
+import { ASSET_TYPES, RELATIONSHIP_TYPES, createFeature, createProject, createRelationship, createId, normalizeProject } from './core/schema.js';
+import { saveProject, loadProject, listProjects, deleteProject } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './network/graph.js';
@@ -58,7 +58,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-cable-undo-01');
+    const { MapController } = await import('./map/MapController.js?v=20261225-editor-history-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
@@ -512,20 +512,15 @@ async function loadPalermoScenario() {
   const button = $('#load-palermo-scenario-button');
   if (button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = 'Caricamento dati…'; }
-  setStatus('Caricamento edifici e strade da OpenStreetMap…');
+  setStatus('Importazione edifici e strade dall’area attualmente visibile…');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
   try {
-    const result = await loadPalermoCentroScenario({ signal: controller.signal });
+    const result = await loadPalermoCentroScenario({ signal: controller.signal, bounds: map.getCurrentExtent4326() });
     const existing = new Set(state.project.features.map(feature => feature.properties?.attributes?.osmRef).filter(Boolean));
     const additions = result.features.filter(feature => !existing.has(feature.properties.attributes.osmRef));
     if (!additions.length) {
-      state.project.settings.map = {
-        center: PALERMO_CENTRO_SCENARIO.center,
-        zoom: PALERMO_CENTRO_SCENARIO.zoom,
-        basemap: 'satellite',
-      };
-      map.setProjectView(state.project.settings.map);
+      setStatus('Area già importata: le geometrie OSM presenti sono state conservate.');
       map.updateSize();
       setMobilePanel('map');
       markDirty('Scenario di Palermo già presente: inquadratura ripristinata');
@@ -533,13 +528,9 @@ async function loadPalermoScenario() {
       return;
     }
     state.project.features.push(...additions);
-    state.project.settings.map = {
-      center: PALERMO_CENTRO_SCENARIO.center,
-      zoom: PALERMO_CENTRO_SCENARIO.zoom,
-      basemap: 'satellite',
-    };
+    state.project.settings.map = map.getProjectView();
     state.project.metadata.source = 'Fiber-Connect / OpenStreetMap';
-    state.project.metadata.notes = 'Scenario didattico Palermo · Teatro Massimo. Geometrie OSM importate su richiesta; verificare in campo.';
+    state.project.metadata.notes = `Geometrie OSM importate dall’area visibile: ${result.bounds.west.toFixed(5)}, ${result.bounds.south.toFixed(5)} – ${result.bounds.east.toFixed(5)}, ${result.bounds.north.toFixed(5)}. Dati non verificati sul campo.`;
     map.loadProject(state.project);
     map.setProjectView(state.project.settings.map);
     map.setBasemap('satellite');
@@ -549,11 +540,11 @@ async function loadPalermoScenario() {
     markDirty(`Scenario Palermo caricato · ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade aggiunti`);
     toast(`Importati ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade da OpenStreetMap.`, 'success');
   } catch (error) {
-    toast(error.message || 'Impossibile caricare lo scenario.', 'error');
+    toast(error.message || 'Impossibile importare l’area visibile.', 'error');
     setStatus('Caricamento scenario non riuscito');
   } finally {
     clearTimeout(timeout);
-    if (button) { button.disabled = false; button.textContent = 'Carica scenario di Palermo'; }
+    if (button) { button.disabled = false; button.textContent = 'Importa OSM nell’area visibile'; }
   }
 }
 
