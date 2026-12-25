@@ -128,6 +128,7 @@ const ERROR_PENALTIES = Object.freeze({
   BROKEN_REFERENCE: 15,
   CAPACITY_EXCEEDED: 10,
   UNKNOWN_RELATIONSHIP: 10,
+  INVALID_SPLICE_ENDPOINTS: 10,
 });
 
 const VALIDATION_HINTS = Object.freeze({
@@ -140,6 +141,7 @@ const VALIDATION_HINTS = Object.freeze({
   BROKEN_REFERENCE: 'Apri Relazioni e ricrea il collegamento usando due elementi che esistono ancora nel progetto.',
   CAPACITY_EXCEEDED: 'Verifica la capacità dichiarata del cavidotto/cameretta e riduci gli elementi contenuti oppure correggi la capacità sulla base dei dati tecnici.',
   UNKNOWN_RELATIONSHIP: 'Ricrea il collegamento scegliendo una relazione disponibile: Contiene, Connesso a, Giuntato a, Termina in, Alimenta o Serve.',
+  INVALID_SPLICE_ENDPOINTS: 'Per Giuntato a seleziona un Cavo ottico e un Giunto ottico. Collega ogni tratta che deve proseguire allo stesso giunto.',
 });
 
 export function evaluateChallenge(project) {
