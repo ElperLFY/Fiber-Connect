@@ -1,0 +1,137 @@
+import { createFeature } from '../core/schema.js';
+
+export const PALERMO_CENTRO_SCENARIO = Object.freeze({
+  id: 'palermo-teatro-massimo',
+  name: 'Palermo · Teatro Massimo',
+  subtitle: 'Piazza Giuseppe Verdi e isolati circostanti',
+  center: [13.35712, 38.12016],
+  zoom: 18,
+  bounds: { south: 38.1187, west: 13.3555, north: 38.1217, east: 13.3592 },
+  location: 'Piazza Giuseppe Verdi, Palermo, Italia',
+});
+
+const OVERPASS_ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
+export function buildPalermoOverpassQuery(bounds = PALERMO_CENTRO_SCENARIO.bounds) {
+  const { south, west, north, east } = bounds;
+  const bbox = [south, west, north, east].join(',');
+  return [
+    '[out:json][timeout:25];',
+    '(',
+    `way["building"](${bbox});`,
+    `way["highway"](${bbox});`,
+    ');',
+    'out tags geom;',
+  ].join('\n');
+}
+
+function validWayGeometry(geometry) {
+  return Array.isArray(geometry)
+    ? geometry.filter(point => Number.isFinite(point?.lat) && Number.isFinite(point?.lon))
+      .map(point => [point.lon, point.lat])
+    : [];
+}
+
+function samePosition(a, b) {
+  return Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
+}
+
+function streetTypeLabel(value) {
+  const labels = {
+    motorway: 'Autostrada', trunk: 'Strada principale', primary: 'Strada primaria',
+    secondary: 'Strada secondaria', tertiary: 'Strada locale', residential: 'Via residenziale',
+    living_street: 'Area residenziale', pedestrian: 'Area pedonale', footway: 'Percorso pedonale',
+    path: 'Sentiero', cycleway: 'Pista ciclabile', service: 'Strada di servizio',
+    unclassified: 'Strada locale',
+  };
+  return labels[value] || 'Strada';
+}
+
+export function parseOverpassScenario(payload) {
+  if (!payload || !Array.isArray(payload.elements)) {
+    throw new Error('La risposta OpenStreetMap non contiene un elenco di elementi valido.');
+  }
+
+  const features = [];
+  const seen = new Set();
+
+  for (const element of payload.elements) {
+    if (element?.type !== 'way' || !Number.isInteger(element.id) || seen.has(element.id)) continue;
+    const tags = element.tags || {};
+    const coordinates = validWayGeometry(element.geometry);
+    if (coordinates.length < 2) continue;
+
+    const osmRef = `way/${element.id}`;
+    const common = {
+      status: 'surveyed',
+      notes: 'Geometria importata da OpenStreetMap. Verificare sul posto prima di usarla come dato esecutivo.',
+      attributes: { source: 'OpenStreetMap', osmRef, osmTags: tags },
+    };
+
+    if (tags.building && coordinates.length >= 4) {
+      if (!samePosition(coordinates[0], coordinates[coordinates.length - 1])) {
+        coordinates.push([...coordinates[0]]);
+      }
+      if (coordinates.length < 4) continue;
+      const street = tags['addr:street'] || '';
+      const houseNumber = tags['addr:housenumber'] || '';
+      const address = [street, houseNumber].filter(Boolean).join(' ');
+      const label = tags.name || address || `Edificio OSM · ${element.id}`;
+      features.push(createFeature('building_footprint', {
+        type: 'Polygon',
+        coordinates: [coordinates],
+      }, { ...common, label }));
+      seen.add(element.id);
+      continue;
+    }
+
+    if (tags.highway) {
+      const label = tags.name || `${streetTypeLabel(tags.highway)} · OSM ${element.id}`;
+      features.push(createFeature('road', {
+        type: 'LineString',
+        coordinates,
+      }, { ...common, label }));
+      seen.add(element.id);
+    }
+  }
+
+  return features;
+}
+
+export async function loadPalermoCentroScenario({ fetchImpl = globalThis.fetch, signal } = {}) {
+  if (typeof fetchImpl !== 'function') {
+    throw new Error('Il browser non supporta il caricamento dei dati cartografici.');
+  }
+
+  const query = buildPalermoOverpassQuery();
+  const errors = [];
+
+  for (const endpoint of OVERPASS_ENDPOINTS) {
+    try {
+      const response = await fetchImpl(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+        body: new URLSearchParams({ data: query }),
+        signal,
+      });
+      if (!response.ok) throw new Error(`Risposta HTTP ${response.status}`);
+      const payload = await response.json();
+      const features = parseOverpassScenario(payload);
+      if (!features.length) throw new Error('Nessuna sagoma di edificio o strada trovata nell’area selezionata.');
+      return {
+        features,
+        source: 'OpenStreetMap',
+        location: PALERMO_CENTRO_SCENARIO.location,
+        bounds: PALERMO_CENTRO_SCENARIO.bounds,
+      };
+    } catch (error) {
+      if (signal?.aborted) throw new Error('Caricamento dello scenario annullato.');
+      errors.push(error?.message || String(error));
+    }
+  }
+
+  throw new Error(`Impossibile caricare lo scenario di Palermo dai server OpenStreetMap. ${errors.join(' · ')}`);
+}
