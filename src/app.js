@@ -202,7 +202,7 @@ function defaultAttributes(type) {
 function startDrawing(type) {
   if (!state.project) return;
   if (!map) { toast('Disegno non disponibile: la mappa non è stata caricata.', 'error'); return; }
-  if (window.matchMedia('(max-width: 780px)').matches) setMobilePanel('map');
+  if (window.matchMedia('(max-width: 900px)').matches) setMobilePanel('map');
   state.drawingType = type; state.activeMode = 'draw';
   map.startDrawing(type);
   $('#drawing-banner-text').textContent = `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · ${ASSET_TYPES[type].geometry === 'Point' ? 'tocca la mappa per posizionare' : 'tocca per aggiungere punti, doppio tocco per terminare'}`;
@@ -220,7 +220,7 @@ function cancelDrawing() { state.drawingType = null; map?.stopDrawing(); finishD
 
 function renderInspector(id) {
   state.selectedId = id;
-  if (id && window.matchMedia('(max-width: 780px)').matches) setMobilePanel('inspector');
+  if (id && window.matchMedia('(max-width: 900px)').matches) setMobilePanel('inspector');
   const feature = state.project?.features.find(item => item.id === id);
   $('#inspector-empty').classList.toggle('hidden', Boolean(feature));
   $('#inspector-form').classList.toggle('hidden', !feature);
