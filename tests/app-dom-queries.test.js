@@ -57,7 +57,8 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
   assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-building-capacity-02"></script>'));
-  assert.ok(app.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
+  const inspector = await readFile(new URL('../src/ui/inspector.js', import.meta.url), 'utf8');
+  assert.ok(inspector.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
     'la categoria feeder deve essere nominata esplicitamente nel selettore del cavo');
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
 });
