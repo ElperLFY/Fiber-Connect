@@ -9,13 +9,15 @@ test('le iterazioni sulle collezioni DOM usano querySelectorAll', async () => {
   const requiredCollectionBindings = [
     "$$('.mobile-nav-button').forEach",
     "$$('.asset-button').forEach",
-    "$$('[data-draw-type]').forEach",
     "$$('[data-map-mode]').forEach",
     "$$('[data-layer]').forEach",
   ];
   for (const binding of requiredCollectionBindings) {
     assert.ok(app.includes(binding), 'binding mancante o errato: ' + binding);
   }
+  assert.ok(app.includes("delegate('[data-draw-type]', 'click'"), 'gli elementi disegnabili devono usare event delegation');
+  assert.ok(app.includes("delegate('[data-map-mode]', 'click'"), 'le modalità mappa devono usare event delegation');
+  assert.ok(app.includes("delegate('[data-layer]', 'change'"), 'i livelli devono usare event delegation');
 
   const lines = app.split(String.fromCharCode(10));
   const invalidLoops = lines.filter(line =>
