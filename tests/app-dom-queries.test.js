@@ -56,7 +56,7 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-ftth-challenge-01"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-ftth-rating-hints-01"></script>'));
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
 });
 
