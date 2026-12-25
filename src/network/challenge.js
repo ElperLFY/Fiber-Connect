@@ -277,7 +277,7 @@ export function evaluateChallenge(project) {
       hint: reversed
         ? `La relazione è invertita: controlla il verso e ricrea Alimenta dalla tappa più vicina alla centrale verso quella successiva. Dopo “${stageLabels[to]}” la tappa ammessa è “${stageLabels[nextAfterTargetIndex] || 'nessuna tappa diretta'}”.${nextAfterTargetIndex === 1 ? ` ${FEEDER_SETUP_HINT}` : ''}`
         : expectedIndex === 1
-          ? `Come indicato dal manuale, dopo “${stageLabels[from]}” serve “${expected}”. ${FEEDER_SETUP_HINT}`
+          ? FEEDER_SETUP_HINT
           : `Come indicato dal manuale, la prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
       points: 10,
       featureId: relation.from,
