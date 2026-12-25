@@ -16,7 +16,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .field-label{color:#52746d}.text-input{min-height:38px;background:#fbfefd;border-color:#cfe3de;color:#183c39;border-radius:8px;font-size:12px}.text-input:focus{border-color:#26b7a7;box-shadow:0 0 0 3px #26b7a71b}.text-area{min-height:82px}.geometry-meta{background:#eef7f4;color:#4f7069;border:1px solid #e0efea;border-radius:7px}.relationship-item{background:#f3faf8;border-color:#deede8;color:#42635c}.muted-small{color:#819b94}
 .statusbar{background:#e2f1ee;border-color:var(--line);color:#54736c}.status-right{color:#719089}.modal-dialog{background:#fff;border-color:#c6dfd8;color:#183c39;border-radius:14px}.modal-dialog::backdrop{background:#103c37a8;backdrop-filter:blur(4px)}.modal-header{border-color:#e0eeea}.modal-header h2{color:#194f47}.modal-copy{color:#5c7972}.modal-field label{color:#55766f}.modal-table th{color:#53766e;border-color:#dbeae5}.modal-table td{color:#355b53;border-color:#e4efec}.issue-row{background:#f5fbf9;border-color:#dcece7}.issue-row strong{color:#31574f}.issue-row p{color:#69857e}.toast{background:#13564f;border-color:#347e74;color:#f0fffc}
 .mobile-nav{display:none}
-@media(max-width:780px){
+@media(max-width:900px){
  html,body{height:100%;min-width:320px;overflow:hidden;overscroll-behavior:none}.app-shell{width:100%;min-width:320px;height:100vh;height:100dvh}
  .topbar{height:56px;min-height:56px;padding:0 10px;gap:8px}.brand{min-width:auto;gap:7px}.brand-name{font-size:11px;letter-spacing:.8px}.brand-mark{width:24px;height:24px}
  .project-heading{min-width:0;flex:1 1 auto;gap:0}.project-heading .eyebrow{display:none}.project-heading strong{max-width:100%;font-size:11px}.save-state{flex:0 0 auto;padding-left:7px;margin-left:6px;font-size:0;border-left:1px solid #43847b}.save-state .state-dot{width:7px;height:7px}
@@ -49,13 +49,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 #basemap-toggle-button{width:auto;min-width:76px;padding:0 9px;font-size:9px;font-weight:700;letter-spacing:.1px}
 .asset-symbol.symbol-building{color:#477da7;background:#e8f1f8}
 .asset-symbol.symbol-duct{color:#8c6b36;background:#f4eddf}
-@media(max-width:780px){
+@media(max-width:900px){
   .scenario-card{margin-bottom:10px;padding:12px}
   #basemap-toggle-button{min-width:69px;padding:0 7px;font-size:9px}
 }
 
 .mobile-project-actions{display:none}
-@media(max-width:780px){
+@media(max-width:900px){
   .mobile-project-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 12px}
   .mobile-project-actions .button{min-height:42px;padding:8px;font-size:10px}
   .map-title{max-width:112px}
@@ -68,7 +68,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .ellipsis-icon{width:16px;height:16px;display:flex;align-items:center;justify-content:center;gap:3px}
 .ellipsis-icon i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor;flex:none}
 .project-menu-button:focus-visible{outline:2px solid #65cfc2;outline-offset:2px}
-@media(max-width:780px){
+@media(max-width:900px){
   .project-menu-button{width:36px;height:36px;min-width:36px}
   .ellipsis-icon{width:18px;height:18px;gap:3px}
   .ellipsis-icon i{width:3.5px;height:3.5px}
