@@ -1,6 +1,21 @@
 import { RELATIONSHIP_TYPES } from '../core/schema.js';
 
 const OPTICAL_RELATIONSHIPS = new Set(['connected', 'spliced_to', 'terminates_at', 'feeds', 'serves']);
+const CONTAINMENT_HOST_TYPES = new Set(['duct', 'chamber']);
+
+export function orientRelationshipEndpoints(selectedFeature, targetFeature, kind) {
+  if (!selectedFeature?.id || !targetFeature?.id) {
+    throw new Error('Per creare una relazione servono due elementi validi.');
+  }
+
+  if (kind === 'contains'
+      && CONTAINMENT_HOST_TYPES.has(selectedFeature.type)
+      && !CONTAINMENT_HOST_TYPES.has(targetFeature.type)) {
+    return { from: targetFeature.id, to: selectedFeature.id };
+  }
+
+  return { from: selectedFeature.id, to: targetFeature.id };
+}
 
 export function buildAdjacency(project, { opticalOnly = false } = {}) {
   const byId = new Map(project.features.map(feature => [feature.id, feature]));
