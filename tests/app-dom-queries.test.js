@@ -17,7 +17,7 @@ test('le iterazioni su collezioni DOM usano querySelectorAll', async () => {
     assert.ok(app.includes(binding), 'binding mancante o errato: ' + binding);
   }
 
-  const lines = app.split('\\n');
+  const lines = app.split(String.fromCharCode(10));
   const invalidLoops = lines.filter(line =>
     line.includes('querySelector(') && line.includes('.forEach(')
   );
