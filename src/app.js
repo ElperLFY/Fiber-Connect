@@ -229,7 +229,7 @@ function startDrawing(type) {
   $('#drawing-banner-text').textContent = isPoint
     ? `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · tocca la mappa per posizionare`
     : isRoad
-      ? 'Strada · sposta la mappa per portare il punto desiderato sotto il mirino'
+      ? 'Trascina la mappa sotto il mirino'
       : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · aggiungi punti, poi termina`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
   $('#draw-hint').textContent = isPoint
@@ -384,7 +384,7 @@ bind('#road-anchor-button', 'click', () => {
     const point = map.captureRoadAnchor();
     if (point === 'A') {
       $('#road-anchor-button').textContent = 'Fissa punto B';
-      $('#drawing-banner-text').textContent = 'Punto A fissato · sposta la mappa per inquadrare B';
+      $('#drawing-banner-text').textContent = 'A fissato · inquadra il punto B';
       $('#draw-hint').textContent = 'A è ancorato sulla mappa. Trascina la cartografia finché il punto B desiderato è sotto il mirino, poi premi “Fissa punto B”.';
       setStatus('Strada · punto A fissato, inquadra B');
     } else {
