@@ -538,7 +538,7 @@ async function loadPalermoScenario() {
     state.project.metadata.notes = `Geometrie OSM importate dall’area visibile: ${result.bounds.west.toFixed(5)}, ${result.bounds.south.toFixed(5)} – ${result.bounds.east.toFixed(5)}, ${result.bounds.north.toFixed(5)}. Dati non verificati sul campo.`;
     map.loadProject(state.project);
     map.setProjectView(state.project.settings.map);
-    map.setBasemap('satellite');
+    // Keep the basemap selected by the user; OSM import only adds vector features.
     map.updateSize();
     renderAll();
     setMobilePanel('map');
