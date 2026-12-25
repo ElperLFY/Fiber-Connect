@@ -500,6 +500,7 @@ bind('#delete-feature-button', 'click', () => {
   const feature = state.project.features.find(item => item.id === state.selectedId); if (!feature) return;
   if (!confirm(`Eliminare “${feature.properties.label}” e le relative relazioni? L’operazione non può essere annullata.`)) return;
   const id = feature.id;
+  removeOpticalInventoryForAsset(state.project, id);
   state.project.features = state.project.features.filter(item => item.id !== id);
   state.project.relationships = state.project.relationships.filter(item => item.from !== id && item.to !== id);
   state.selectedId = null; map?.loadProject(state.project); renderAll(); markDirty('Elemento eliminato'); toast('Elemento eliminato');
@@ -1112,6 +1113,7 @@ function startFtthChallenge() {
     });
     state.project.features.push(source);
   }
+  ensureOpticalInventory(state.project);
   state.project.settings.challenge = {
     active: true,
     score: 0,
