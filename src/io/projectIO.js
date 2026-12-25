@@ -14,17 +14,78 @@ export async function importProjectFile(file) {
   return normalizeProject(parsed);
 }
 
-export function exportAssetCsv(project) {
+export function buildAssetCsv(project) {
   const rows = [
-    ['id', 'tipo', 'nome', 'stato', 'tipo_geometria', 'longitudine', 'latitudine', 'note'],
+    ['id', 'tipo', 'nome', 'stato', 'tipo_geometria', 'longitudine_riferimento', 'latitudine_riferimento', 'geometria_geojson', 'attributi_json', 'note'],
     ...project.features.map(feature => {
-      const coordinates = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : [];
+      const [longitude, latitude] = geometryReferenceCoordinate(feature.geometry);
       const statusLabels = { planned: 'Pianificato', surveyed: 'Rilevato', designed: 'Progettato', installed: 'Installato', verified: 'Verificato', blocked: 'Bloccato' };
-      return [feature.id, feature.type, feature.properties.label, statusLabels[feature.properties.status] || feature.properties.status, feature.geometry?.type || '', coordinates[0] ?? '', coordinates[1] ?? '', feature.properties.notes || ''];
+      return [
+        feature.id,
+        feature.type,
+        feature.properties.label,
+        statusLabels[feature.properties.status] || feature.properties.status,
+        feature.geometry?.type || '',
+        longitude ?? '',
+        latitude ?? '',
+        JSON.stringify(feature.geometry ?? null),
+        JSON.stringify(feature.properties.attributes || {}),
+        feature.properties.notes || '',
+      ];
     }),
   ];
-  const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
-  downloadBlob(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }), `${safeName(project.name)}-elementi.csv`);
+  const csv = rows.map(row => row.map(csvCell).join(',')).join('\\r\\n');
+  return `\\uFEFF${csv}`;
+}
+
+export function exportAssetCsv(project) {
+  const csv = buildAssetCsv(project);
+  downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `${safeName(project.name)}-elementi.csv`);
+}
+
+function geometryReferenceCoordinate(geometry) {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return [null, null];
+  if (geometry.type === 'Point') return geometry.coordinates.slice(0, 2);
+
+  if (geometry.type === 'Polygon') {
+    const ring = geometry.coordinates[0] || [];
+    const points = ring.length > 1
+      && ring[0][0] === ring.at(-1)[0]
+      && ring[0][1] === ring.at(-1)[1]
+      ? ring.slice(0, -1)
+      : ring;
+    if (points.length < 3) return averageCoordinate(points);
+
+    let areaTwice = 0;
+    let centroidX = 0;
+    let centroidY = 0;
+    for (let index = 0; index < points.length; index += 1) {
+      const current = points[index];
+      const next = points[(index + 1) % points.length];
+      const cross = current[0] * next[1] - next[0] * current[1];
+      areaTwice += cross;
+      centroidX += (current[0] + next[0]) * cross;
+      centroidY += (current[1] + next[1]) * cross;
+    }
+    if (Math.abs(areaTwice) > 1e-12) {
+      return [centroidX / (3 * areaTwice), centroidY / (3 * areaTwice)];
+    }
+    return averageCoordinate(points);
+  }
+
+  if (geometry.type === 'LineString') return averageCoordinate(geometry.coordinates);
+  return [null, null];
+}
+
+function averageCoordinate(points) {
+  const valid = Array.isArray(points)
+    ? points.filter(point => Array.isArray(point) && Number.isFinite(point[0]) && Number.isFinite(point[1]))
+    : [];
+  if (!valid.length) return [null, null];
+  return [
+    valid.reduce((total, point) => total + point[0], 0) / valid.length,
+    valid.reduce((total, point) => total + point[1], 0) / valid.length,
+  ];
 }
 
 function csvCell(value) {
