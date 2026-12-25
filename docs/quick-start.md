@@ -59,7 +59,7 @@ Consulta anche il [manuale utente completo](manuale-utente.md) per la descrizion
 
 - *Livelli*: attiva o nasconde le categorie Infrastruttura civile, Rete ottica, Edifici e Nodi funzionali.
 - *Dettagli*: seleziona un elemento nella mappa per aprire il pannello delle proprietà. Puoi cambiarne nome, stato, note e attributi tecnici; premi *Salva proprietà*.
-- *Aggiungi relazione*: nel pannello Dettagli collega esplicitamente l'elemento selezionato a un altro elemento. La vicinanza geometrica, da sola, non crea una relazione di rete.
+- *Aggiungi relazione*: nel pannello Dettagli collega esplicitamente l'elemento selezionato a un altro elemento. La vicinanza geometrica, da sola, non crea una relazione di rete. Per una giunzione, collega ciascun Cavo ottico allo stesso **Giunto ottico** con **Giuntato a**: il giunto permette al percorso ottico di proseguire da un segmento di cavo all'altro. Le relazioni possono essere eliminate singolarmente dall'ispettore o dalla scheda *Relazioni*, senza cancellare gli elementi collegati.
 
 ## 5. Importare ed esportare un progetto
 
