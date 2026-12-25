@@ -66,7 +66,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-ftth-emulator-02');
+    const { MapController } = await import('./map/MapController.js?v=20261225-ftth-emulator-03');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
