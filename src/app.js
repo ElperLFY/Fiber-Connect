@@ -347,6 +347,9 @@ async function loadPalermoScenario() {
 }
 
 $('#load-palermo-scenario-button').addEventListener('click', loadPalermoScenario);
+$('#mobile-new-project-button').addEventListener('click', () => $('#new-project-button').click());
+$('#mobile-open-project-button').addEventListener('click', () => $('#open-project-button').click());
+$('#mobile-export-csv-button').addEventListener('click', () => $('#export-csv-button').click());
 
 $('#export-project-button').addEventListener('click', () => { exportProjectFile(state.project); setStatus('Progetto JSON esportato'); toast('Progetto esportato'); });
 $('#export-csv-button').addEventListener('click', () => { exportAssetCsv(state.project); toast('Registro elementi esportato'); });
