@@ -237,7 +237,7 @@ function startDrawing(type) {
     : isRoad
       ? 'Trascina la mappa: il mirino resta al centro. Quando il punto desiderato è sotto il mirino, premi “Fissa punto A”. Poi sposta la mappa e premi “Fissa punto B”.'
       : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
-  $('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
+  $$('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
   setStatus(isRoad ? 'Strada · inquadra il punto A al centro' : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
 }
 function finishDrawingUI() {
