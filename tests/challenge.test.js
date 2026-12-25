@@ -109,6 +109,33 @@ test('a forward link that skips a required FTTH stage is penalised as a manual v
   assert.ok(mistake.hint.includes('manuale'));
 });
 
+test('hints recognise completed stages even when an earlier duplicate asset is unconnected', () => {
+  const { project, splitter, distribution } = makeCompleteNetwork();
+  const unconnectedSplitter = createFeature('splitter', point(13.355, 38.12), { attributes: { splitterRatio: '1:8' } });
+  const unconnectedDistribution = createFeature('cable', line(0.006), {
+    attributes: { fiberCount: 48, cableCategory: 'distribution' },
+  });
+  project.features.splice(project.features.indexOf(splitter), 0, unconnectedSplitter);
+  project.features.splice(project.features.indexOf(distribution), 0, unconnectedDistribution);
+
+  const evaluation = evaluateChallenge(project);
+  assert.ok(evaluation.compliantFeedLinks.some(item => item.title.includes('Splitter → cavo Distribuzione')));
+  const hints = getChallengeHints(project);
+  assert.equal(hints.some(item => item.title.includes('Collega lo splitter al cavo')), false);
+  assert.equal(hints.some(item => item.detail.includes('Crea Alimenta dallo Splitter al cavo')), false);
+});
+
+test('hints accept any connected PCN when the project contains multiple PCN assets', () => {
+  const { project, olt } = makeCompleteNetwork();
+  const unconnectedPcn = createFeature('pcn', point(13.349, 38.12));
+  const connectedPcn = createFeature('pcn', point(13.348, 38.12));
+  project.features.push(unconnectedPcn, connectedPcn);
+  project.relationships.push(createRelationship(connectedPcn.id, olt.id, 'connected'));
+
+  const hints = getChallengeHints(project);
+  assert.equal(hints.some(item => item.title === 'Collega il PCN'), false);
+});
+
 test('hints guide an OLT-only project to create the feeder stage first', async () => {
   const { getChallengeHints } = await import('../src/network/challenge.js');
   const project = createProject();
