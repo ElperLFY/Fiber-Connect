@@ -43,7 +43,7 @@ export function createProject(name = 'Progetto senza titolo') {
     updatedAt: now,
     settings: {
       coordinateReferenceSystem: 'EPSG:4326',
-      map: { center: [13.35712, 38.12016], zoom: 18, basemap: 'streets' },
+      map: { center: [13.35712, 38.12016], zoom: 17, basemap: 'streets' },
       architectureProfile: 'generic-ftth',
       units: 'metric',
     },
@@ -93,7 +93,7 @@ export function normalizeProject(input) {
   project.id ||= createId('project');
   project.name = String(project.name || 'Progetto importato').slice(0, 120);
   project.settings ||= createProject().settings;
-  project.settings.map ||= { center: [13.35712, 38.12016], zoom: 18, basemap: 'streets' };
+  project.settings.map ||= { center: [13.35712, 38.12016], zoom: 17, basemap: 'streets' };
   project.metadata ||= { source: 'Imported project', notes: '' };
   for (const feature of project.features) {
     if (!feature || typeof feature.id !== 'string' || !ASSET_TYPES[feature.type] || !feature.geometry || !feature.properties) {
