@@ -5,9 +5,18 @@ import Stroke from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/style/Stroke.js';
 import Text from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/style/Text.js';
 
 const palette = {
-  chamber: '#bd914c', cabinet: '#b9853e', pole: '#a97736', duct: '#9a753d',
-  building: '#568ebc', cable: '#139d92', splice_closure: '#0d897f', splitter: '#2ab7a8',
-  pte: '#4e789f', olt: '#7563a8',
+  chamber: '#bd914c',
+  cabinet: '#b9853e',
+  pole: '#a97736',
+  duct: '#9a753d',
+  road: '#899a98',
+  building: '#568ebc',
+  building_footprint: '#568ebc',
+  cable: '#139d92',
+  splice_closure: '#0d897f',
+  splitter: '#2ab7a8',
+  pte: '#4e789f',
+  olt: '#7563a8',
 };
 
 export function featureStyle(feature, selected = false) {
