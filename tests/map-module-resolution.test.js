@@ -11,13 +11,13 @@ test('OpenLayers full build loads before the application and assets are cache-bu
     '<script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>',
   );
   const appModule = indexHtml.indexOf(
-    '<script type="module" src="./src/app.js?v=20261225-cable-snap-01"></script>',
+    '<script type="module" src="./src/app.js?v=20261225-cable-undo-01"></script>',
   );
 
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-cable-snap-01'\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-cable-undo-01'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
@@ -46,6 +46,12 @@ test('roads collect continuous map-centre vertices and finish as one LineString'
   assert.doesNotMatch(mapController, /captureRoadAnchor/);
 });
 
+
+test('the optical cable draw interaction can remove only its last in-progress vertex', () => {
+  assert.match(mapController, /undoLastCablePoint\(\)/);
+  assert.match(mapController, /this\.activeDrawingType !== 'cable'/);
+  assert.match(mapController, /this\.activeDraw\.removeLastPoint\(\)/);
+});
 
 test('point assets snap to the nearest visible optical cable centre line', () => {
   assert.match(mapController, /const Snap = ol\.interaction\.Snap/);
