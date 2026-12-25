@@ -17,16 +17,16 @@ test('OpenLayers full build loads before the application and assets are cache-bu
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\\('\\.\\/map\\/MapController\\.js\\?v=20261225-view-promise-fix-01'\\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-view-promise-fix-01'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
-  assert.match(mapController, /view:\\s*Promise\\.resolve\\(\\{/);
-  assert.match(mapController, /center:\\s*transform\\(\\[13\\.35712, 38\\.12016\\]/);
-  assert.match(mapController, /zoom:\\s*17/);
-  assert.doesNotMatch(mapController, /new View\\s*\\(/);
-  assert.doesNotMatch(mapController, /const View = ol\\.View/);
-  assert.match(mapController, /const Map = ol\\.Map/);
-  assert.match(mapController, /import \\{ ASSET_TYPES \\} from ['"]\\.\\.\\/core\\/schema\\.js['"];/);
-  assert.match(mapController, /import \\{ featureStyle \\} from ['"]\\.\\/styles\\.js['"];/);
+  assert.match(mapController, /view:\s*Promise\.resolve\(\{/);
+  assert.match(mapController, /center:\s*transform\(\[13\.35712, 38\.12016\]/);
+  assert.match(mapController, /zoom:\s*17/);
+  assert.doesNotMatch(mapController, /new View\s*\(/);
+  assert.doesNotMatch(mapController, /const View = ol\.View/);
+  assert.match(mapController, /const Map = ol\.Map/);
+  assert.match(mapController, /import \{ ASSET_TYPES \} from ['"]\.\.\/core\/schema\.js['"];/);
+  assert.match(mapController, /import \{ featureStyle \} from ['"]\.\/styles\.js['"];/);
 });
