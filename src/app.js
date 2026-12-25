@@ -58,7 +58,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-road-continuous-vertices-01');
+    const { MapController } = await import('./map/MapController.js?v=20261225-cable-snap-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
@@ -287,7 +287,7 @@ function startDrawing(type) {
       : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · aggiungi punti, poi termina`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
   $('#draw-hint').textContent = isPoint
-    ? 'Tocca la mappa per posizionare l’elemento.'
+    ? 'Tocca per posizionare. Vicino a un Cavo ottico visibile, il punto si aggancia al centro della linea.'
     : isRoad
       ? 'Il mirino resta fisso al centro: trascina la mappa per mirare un punto, poi tocca la mappa per aggiungerlo. Ripeti per A, B, C e gli altri vertici; premi Termina una sola volta per salvare un’unica strada continua.'
       : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
