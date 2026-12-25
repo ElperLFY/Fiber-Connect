@@ -99,7 +99,7 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
   const totalLossDb = fiberLossDb + spliceLossDb + connectorLossDb + splitterLossDb;
   const marginDb = profile.maxLossDb - totalLossDb;
 
-  const fibreRouteLabels = fibreRoute ? fibreRoute.route.path.map(id => {
+  const fiberRouteLabels = fibreRoute ? fibreRoute.route.path.map(id => {
     const port = (project.opticalPorts || []).find(item => item.id === id);
     if (port) {
       const owner = byId.get(port.assetId);
