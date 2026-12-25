@@ -73,14 +73,19 @@ export function simulateCableCut(project, cableId) {
   const affectedPtes = baselinePtes.filter(id =>
     !reachableFromAny(project, olts, id, [cableId])
   );
-  const servedBuildings = buildings.filter(building =>
-    baselinePtes.some(pteId => findPath(project, pteId, building.id, { opticalOnly: true }) !== null)
-  );
-  const affectedBuildings = servedBuildings.filter(building =>
-    !baselinePtes.some(pteId =>
-      findPath(project, pteId, building.id, { opticalOnly: true, excludedFeatureIds: [cableId] }) !== null
-    )
-  );
+  const servedPtesByBuilding = new Map();
+  for (const building of buildings) {
+    const servingPtes = baselinePtes.filter(pteId =>
+      findPath(project, pteId, building.id, { opticalOnly: true }) !== null
+    );
+    if (servingPtes.length) servedPtesByBuilding.set(building.id, servingPtes);
+  }
+  const servedBuildings = buildings.filter(building => servedPtesByBuilding.has(building.id));
+  const affectedBuildings = servedBuildings.filter(building => {
+    const servingPtes = servedPtesByBuilding.get(building.id) || [];
+    // A PTE only keeps the building in service if it remains reachable from at least one OLT.
+    return !servingPtes.some(pteId => reachableFromAny(project, olts, pteId, [cableId]));
+  });
   const fiberImpact = getFiberLevelImpact(project, cableId);
 
   return {
