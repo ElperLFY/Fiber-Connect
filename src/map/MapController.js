@@ -3,6 +3,7 @@ import View from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/View.js';
 import TileLayer from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/layer/Tile.js';
 import VectorLayer from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/layer/Vector.js';
 import OSM from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/OSM.js';
+import XYZ from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/XYZ.js';
 import VectorSource from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/Vector.js';
 import GeoJSON from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/format/GeoJSON.js';
 import Draw from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/interaction/Draw.js';
@@ -17,17 +18,30 @@ const format = new GeoJSON();
 const layerForType = type => ASSET_TYPES[type]?.layer || 'civil';
 
 export class MapController {
-  constructor({ target, onDrawEnd, onSelect, onPointerMove, onViewChange }) {
+  constructor({ target, onDrawEnd, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError }) {
     this.source = new VectorSource();
-    this.baseLayer = new TileLayer({ source: new OSM(), properties: { title: 'OpenStreetMap' } });
+    this.osmSource = new OSM();
+    this.baseLayer = new TileLayer({ source: this.osmSource, properties: { title: 'OpenStreetMap' } });
+    this.satelliteSource = new XYZ({
+      url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      attributions: 'Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community',
+      attributionsCollapsible: false,
+      maxZoom: 23,
+      crossOrigin: 'anonymous',
+    });
+    this.satelliteLayer = new TileLayer({
+      source: this.satelliteSource,
+      visible: false,
+      properties: { title: 'Esri World Imagery' },
+    });
     this.vectorLayer = new VectorLayer({
       source: this.source,
       style: feature => featureStyle(feature, feature.get('selected') === true),
     });
     this.map = new Map({
       target,
-      layers: [this.baseLayer, this.vectorLayer],
-      view: new View({ center: [1391493, 5146011], zoom: 6, minZoom: 2, maxZoom: 22 }),
+      layers: [this.baseLayer, this.satelliteLayer, this.vectorLayer],
+      view: new View({ center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'), zoom: 18, minZoom: 2, maxZoom: 22 }),
       controls: [],
     });
     this.onDrawEnd = onDrawEnd;
@@ -161,18 +175,28 @@ export class MapController {
       this.map.getView().setCenter(projected);
     }
     if (Number.isFinite(mapSettings?.zoom)) this.map.getView().setZoom(mapSettings.zoom);
+    this.setBasemap(mapSettings?.basemap || 'streets');
   }
 
   getProjectView() {
     const center = this.map.getView().getCenter() || [0, 0];
     const coordinate = transform(center, 'EPSG:3857', 'EPSG:4326');
-    return { center: coordinate, zoom: this.map.getView().getZoom() };
+    return { center: coordinate, zoom: this.map.getView().getZoom(), basemap: this.basemap };
   }
 
   fitProject() {
     const extent = this.source.getExtent();
     if (extent.every(Number.isFinite)) this.map.getView().fit(extent, { padding: [80, 90, 80, 90], maxZoom: 18, duration: 350 });
   }
+
+  setBasemap(mode) {
+    this.basemap = mode === 'satellite' ? 'satellite' : 'streets';
+    this.baseLayer.setVisible(this.basemap === 'streets');
+    this.satelliteLayer.setVisible(this.basemap === 'satellite');
+    this.onBasemapChange?.(this.basemap);
+  }
+
+  getBasemap() { return this.basemap; }
 
   zoomBy(delta) { this.map.getView().animate({ zoom: this.map.getView().getZoom() + delta, duration: 180 }); }
   resetNorth() { this.map.getView().animate({ rotation: 0, duration: 180 }); }
