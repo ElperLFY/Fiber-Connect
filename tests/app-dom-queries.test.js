@@ -223,6 +223,7 @@ test('la UI include il mission HUD, il manuale, il PCN e gli indicatori di lungh
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const schema = await readFile(new URL('../src/core/schema.js', import.meta.url), 'utf8');
   const manual = await readFile(new URL('../docs/manuale-utente.md', import.meta.url), 'utf8');
+  const challenge = await readFile(new URL('../src/network/challenge.js', import.meta.url), 'utf8');
 
   assert.ok(html.includes('id="open-challenge-button"'));
   assert.ok(html.includes('id="challenge-score-display"'));
@@ -232,7 +233,7 @@ test('la UI include il mission HUD, il manuale, il PCN e gli indicatori di lungh
   assert.ok(html.includes('docs/manuale-utente.md'));
   assert.ok(app.includes('function startFtthChallenge()'));
   assert.ok(app.includes('function updateChallengeScore()'));
-  assert.ok(app.includes('Errore corretto'));
+  assert.ok(challenge.includes('Errore corretto'));
   assert.ok(schema.includes("pcn: { label: 'PCN"));
   assert.ok(manual.includes('## 7. Esercitazione FTTH, punteggio e chilometraggi'));
   assert.ok(manual.includes('Derivazione utente'));
@@ -251,10 +252,10 @@ test('the FTTH HUD exposes signed score changes, a positive/negative history and
   assert.ok(html.includes('id="challenge-last-title"'));
   assert.ok(html.includes('id="challenge-hint-button"'));
   assert.ok(html.includes('id="challenge-hud-hint-text"'));
-  assert.ok(app.includes("import { evaluateChallenge, getChallengeHints, measureProject }"));
+  assert.ok(app.includes("import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating }"));
   assert.ok(app.includes("latest.delta > 0 ? '+' : '-'"));
   assert.ok(app.includes("event.delta > 0 ? '+' : '-'"));
-  assert.ok(app.includes('manualCompliancePoints'));
+  assert.ok(challenge.includes('manualCompliancePoints'));
   assert.ok(app.includes("bind('#challenge-hint-button', 'click', openChallengeModal)"));
   assert.ok(app.includes('SUGGERIMENTI OPERATIVI'));
   assert.ok(challenge.includes('MANUAL_SEQUENCE'));
