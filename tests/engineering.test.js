@@ -146,7 +146,8 @@ test('material takeoff totals road, duct, cable and fibre-kilometres', () => {
   const report = buildMaterialTakeoff(project);
   assert.equal(report.totals.cableCount, 1);
   assert.equal(report.totals.ductCount, 1);
-  assert.equal(report.totals.fibreKm, Number((report.totals.cableKm * 24).toFixed(3)));
+  assert.equal(report.totals.fibreKm, report.cableGroups[0].fibreKm,
+    'fibre-km uses unrounded geometry length, not rounded display kilometres');
   assert.equal(report.cableGroups[0].category, 'feeder');
   assert.equal(report.ductGroups[0].material, 'HDPE');
 });
