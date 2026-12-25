@@ -237,3 +237,30 @@ test('la UI include il mission HUD, il manuale, il PCN e gli indicatori di lungh
   assert.ok(manual.includes('## 7. Esercitazione FTTH, punteggio e chilometraggi'));
   assert.ok(manual.includes('Derivazione utente'));
 });
+
+
+test('the FTTH HUD exposes signed score changes, a positive/negative history and operational hints', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const challenge = await readFile(new URL('../src/network/challenge.js', import.meta.url), 'utf8');
+  const mainCss = await readFile(new URL('../styles/main.css', import.meta.url), 'utf8');
+  const aquaCss = await readFile(new URL('../styles/aqua.css', import.meta.url), 'utf8');
+
+  assert.ok(html.includes('id="challenge-score-feedback"'));
+  assert.ok(html.includes('id="challenge-last-delta"'));
+  assert.ok(html.includes('id="challenge-last-title"'));
+  assert.ok(html.includes('id="challenge-hint-button"'));
+  assert.ok(html.includes('id="challenge-hud-hint-text"'));
+  assert.ok(app.includes("import { evaluateChallenge, getChallengeHints, measureProject }"));
+  assert.ok(app.includes("latest.delta > 0 ? '+' : '-'"));
+  assert.ok(app.includes("event.delta > 0 ? '+' : '-'"));
+  assert.ok(app.includes('manualCompliancePoints'));
+  assert.ok(app.includes("bind('#challenge-hint-button', 'click', openChallengeModal)"));
+  assert.ok(app.includes('SUGGERIMENTI OPERATIVI'));
+  assert.ok(challenge.includes('MANUAL_SEQUENCE'));
+  assert.ok(challenge.includes('function getChallengeHints(project)'));
+  assert.ok(mainCss.includes('.network-hud-feedback.positive'));
+  assert.ok(mainCss.includes('.network-hud-feedback.negative'));
+  assert.ok(mainCss.includes('.challenge-hint.correction'));
+  assert.ok(aquaCss.includes('.network-hud-feedback.positive'));
+});
