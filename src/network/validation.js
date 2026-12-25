@@ -6,16 +6,22 @@ const isNumber = value => typeof value === 'number' && Number.isFinite(value);
 
 function validGeometry(geometry, expectedType) {
   if (!geometry || geometry.type !== expectedType || !Array.isArray(geometry.coordinates)) return false;
-  const positions = [];
-  const visit = value => {
-    if (!Array.isArray(value)) return;
-    if (value.length >= 2 && isNumber(value[0]) && isNumber(value[1])) positions.push(value);
-    else value.forEach(visit);
-  };
-  visit(geometry.coordinates);
-  if (expectedType === 'Point') return positions.length === 1;
-  if (expectedType === 'LineString') return positions.length >= 2;
-  return positions.length > 0;
+  const isPosition = value => Array.isArray(value)
+    && value.length >= 2 && isNumber(value[0]) && isNumber(value[1]);
+
+  if (expectedType === 'Point') return isPosition(geometry.coordinates);
+  if (expectedType === 'LineString') {
+    return geometry.coordinates.length >= 2 && geometry.coordinates.every(isPosition);
+  }
+  if (expectedType === 'Polygon') {
+    return geometry.coordinates.length > 0 && geometry.coordinates.every(ring =>
+      Array.isArray(ring) && ring.length >= 4
+      && ring.every(isPosition)
+      && ring[0][0] === ring.at(-1)[0]
+      && ring[0][1] === ring.at(-1)[1]
+    );
+  }
+  return false;
 }
 
 export function validateProject(project) {
