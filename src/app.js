@@ -6,6 +6,7 @@ import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './ne
 import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-hint-candidate-fix-01';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
+import { createModalController } from './ui/windows.js';
 import { ensureOpticalInventory, connectOpticalEntities, removeOpticalInventoryForAsset } from './network/optics.js';
 import { buildMaterialTakeoff } from './network/engineering.js';
 import { loadOpticalProfile, calculateOpticalBudget } from './network/opticalBudget.js';
@@ -134,6 +135,15 @@ function toast(message, type = '') {
   const item = document.createElement('div'); item.className = `toast ${type}`; item.textContent = message;
   $('#toast-region').append(item); setTimeout(() => item.remove(), 3400);
 }
+
+const openModal = createModalController({
+  dialog: $('#modal-dialog'),
+  eyebrow: $('#modal-eyebrow'),
+  title: $('#modal-title'),
+  body: $('#modal-body'),
+  footer: $('#modal-footer'),
+  onError: error => toast(error?.message || 'Operazione non riuscita.', 'error'),
+});
 function setSaveState(text, tone = 'normal') {
   $('#save-state').innerHTML = `<span class="state-dot"></span>${text}`;
   $('#save-state').style.color = tone === 'error' ? 'var(--red)' : tone === 'saving' ? 'var(--orange)' : 'var(--muted)';
@@ -1076,28 +1086,7 @@ function openCableCutSimulation() {
   openModal({ eyebrow: 'SIMULAZIONE GUASTI', title: 'Interruzione di un cavo ottico', body, buttons: [{ label: 'Chiudi', primary: true }] });
 }
 
-function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
-  $('#modal-eyebrow').textContent = eyebrow; $('#modal-title').textContent = title;
-  $('#modal-body').replaceChildren(); $('#modal-footer').replaceChildren();
-  if (typeof body === 'string') { const p = document.createElement('p'); p.className = 'modal-copy'; p.textContent = body; $('#modal-body').append(p); }
-  else $('#modal-body').append(body);
-  for (const item of buttons) {
-    const button = document.createElement('button'); button.className = `button ${item.primary ? 'button-primary' : 'button-quiet'}`; button.textContent = item.label;
-    button.addEventListener('click', async () => {
-      button.disabled = true;
-      try {
-        await item.action?.();
-        if (item.close !== false && $('#modal-dialog').open) $('#modal-dialog').close();
-      } catch (error) {
-        toast(error?.message || 'Operazione non riuscita.', 'error');
-      } finally {
-        button.disabled = false;
-      }
-    });
-    $('#modal-footer').append(button);
-  }
-  $('#modal-dialog').showModal();
-}
+
 function startFtthChallenge() {
   if (!map || !state.project) {
     toast('Impossibile avviare l’esercitazione: la mappa non è disponibile.', 'error');
