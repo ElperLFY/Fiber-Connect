@@ -4,37 +4,20 @@ import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/proje
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
+import { createEventBindings } from './ui/events.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
-function invokeHandler(selector, eventName, handler, event, element) {
-  const reportError = error => {
-    console.error(`[Fiber-Connect] Errore durante ${eventName} su ${selector}.`, error);
-    toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
-  };
-  try {
-    const result = handler(event, element);
-    if (result && typeof result.then === 'function') result.catch(reportError);
-  } catch (error) {
-    reportError(error);
-  }
-}
-function bind(selector, eventName, handler) {
-  const element = $(selector);
-  if (!element) {
+const { bind, delegate } = createEventBindings({
+  root: document,
+  onMissing: (selector, eventName) => {
     console.error(`[Fiber-Connect] Controllo ${selector} non trovato: evento ${eventName} non registrato.`);
-    return false;
-  }
-  element.addEventListener(eventName, event => invokeHandler(selector, eventName, handler, event, element));
-  return true;
-}
-function delegate(selector, eventName, handler) {
-  document.addEventListener(eventName, event => {
-    const element = event.target?.closest?.(selector);
-    if (!element) return;
-    invokeHandler(selector, eventName, handler, event, element);
-  });
-}
+  },
+  onError: (error, context) => {
+    console.error(`[Fiber-Connect] Errore durante ${context.eventName} su ${context.selector}.`, error);
+    toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
+  },
+});
 const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
 let map = null;
 const CURRENT_PROJECT_KEY = 'fiber-connect-current-project';
