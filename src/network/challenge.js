@@ -201,19 +201,52 @@ export function evaluateChallenge(project) {
   }));
 
   const byId = new Map(features.map(feature => [feature.id, feature]));
+  const expectedNextStage = new Map([[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7]]);
+  const stageLabels = [
+    'Centrale OLT',
+    'cavo Primario (feeder)',
+    'Armadio',
+    'Splitter',
+    'cavo Distribuzione',
+    'PTE / ROE',
+    'cavo Derivazione utente',
+    'Accesso edificio',
+  ];
+  const compliantFeedLinks = [];
+
   for (const relation of relationships.filter(item => item.kind === 'feeds')) {
-    const from = networkStage(byId.get(relation.from));
-    const to = networkStage(byId.get(relation.to));
-    if (from !== null && to !== null && from > to) {
-      mistakes.push({
-        id: `feed-direction:${relation.id}`,
-        code: 'FEED_DIRECTION',
-        title: 'Direzione di alimentazione invertita',
-        detail: 'La relazione Alimenta procede da un elemento più a valle verso uno precedente nella catena FTTH.',
-        points: 10,
-        featureId: relation.from,
+    const fromFeature = byId.get(relation.from);
+    const toFeature = byId.get(relation.to);
+    const from = networkStage(fromFeature);
+    const to = networkStage(toFeature);
+    if (from === null || to === null) continue;
+
+    if (expectedNextStage.get(from) === to) {
+      compliantFeedLinks.push({
+        id: `manual-feed:${relation.id}`,
+        title: `Manuale rispettato: ${stageLabels[from]} → ${stageLabels[to]}`,
+        detail: 'Collegamento Alimenta nel verso e nell’ordine previsti dalla catena FTTH descritta nel manuale.',
+        points: 5,
+        relationshipId: relation.id,
       });
+      continue;
     }
+
+    const reversed = from > to;
+    const expected = stageLabels[expectedNextStage.get(from)] || 'nessun collegamento diretto previsto';
+    mistakes.push({
+      id: `feed-sequence:${relation.id}`,
+      code: reversed ? 'FEED_DIRECTION' : 'MANUAL_SEQUENCE',
+      title: reversed ? 'Direzione di alimentazione invertita' : 'Sequenza FTTH non conforme al manuale',
+      detail: reversed
+        ? `La relazione Alimenta va nel verso opposto. Verifica che il flusso proceda dalla centrale verso l’utente; da “${stageLabels[from]}” il passaggio previsto è “${expected}”.`
+        : `Dopo “${stageLabels[from]}” il manuale prevede “${expected}”, non “${stageLabels[to]}”. Inserisci l’elemento intermedio corretto e collega i due tratti in sequenza.`,
+      hint: reversed
+        ? `Seleziona “${stageLabels[from]}” come origine e “${stageLabels[to]}” come destinazione corretta solo dopo aver verificato la sequenza. La relazione Alimenta deve seguire OLT → utente.`
+        : `La prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
+      points: 10,
+      featureId: relation.from,
+    });
   }
 
   if (pcnFeatures.length && !pcnLinked) {
@@ -222,10 +255,111 @@ export function evaluateChallenge(project) {
       code: 'PCN_NOT_CONNECTED',
       title: 'PCN non collegato alla centrale',
       detail: 'Il PCN inserito nella missione deve avere una relazione Connesso a con il nodo OLT.',
+      hint: 'Seleziona il PCN, premi Aggiungi relazione, scegli la centrale OLT e imposta Connesso a. Non usare Alimenta per questo collegamento.',
       points: 5,
       featureId: pcnFeatures[0].id,
     });
   }
 
-  return { objectives, mistakes, metrics };
+  return { objectives, mistakes, metrics, compliantFeedLinks };
+}
+
+export function getChallengeHints(project) {
+  const evaluation = evaluateChallenge(project);
+  const features = project?.features || [];
+  const relationships = project?.relationships || [];
+  const hints = [];
+  const byId = new Map(features.map(feature => [feature.id, feature]));
+  const add = (title, detail, kind = 'next') => {
+    if (hints.length < 3) hints.push({ title, detail, kind });
+  };
+
+  for (const mistake of evaluation.mistakes) {
+    add(`Correggi: ${mistake.title}`, mistake.hint || mistake.detail, 'correction');
+  }
+  if (hints.length) return hints;
+
+  const get = predicate => features.find(predicate) || null;
+  const hasFeed = (from, to) => Boolean(from && to && relationships.some(relation =>
+    relation.kind === 'feeds' && relation.from === from.id && relation.to === to.id
+  ));
+  const olt = get(feature => feature.type === 'olt');
+  if (!olt) {
+    add('Posiziona la centrale TLC / OLT', 'Aggiungi il nodo Centrale TLC / POP (OLT): è il punto di origine della rete nell’esercitazione.');
+  } else {
+    const feeder = get(feature => feature.type === 'cable' && cableCategory(feature) === 'feeder');
+    const cabinet = get(feature => feature.type === 'cabinet');
+    const splitter = get(feature => feature.type === 'splitter');
+    const distribution = get(feature => feature.type === 'cable' && cableCategory(feature) === 'distribution');
+    const pte = get(feature => feature.type === 'pte');
+    const drop = get(feature => feature.type === 'cable' && cableCategory(feature) === 'drop');
+    const building = get(feature => feature.type === 'building');
+
+    if (!feeder) {
+      add('Crea la tratta primaria', 'Aggiungi un Cavo ottico e imposta Tipologia cavo = Primario (feeder). Poi crea Alimenta dalla centrale OLT verso il cavo.');
+    } else if (!hasFeed(olt, feeder)) {
+      add('Collega la centrale al feeder', 'Seleziona la centrale OLT → Aggiungi relazione → seleziona il cavo Primario → Alimenta.');
+    } else if (!cabinet) {
+      add('Inserisci l’armadio', 'Aggiungi un Armadio di distribuzione dopo il feeder e collegalo con Alimenta dal cavo Primario verso l’armadio.');
+    } else if (!hasFeed(feeder, cabinet)) {
+      add('Completa la tratta primaria', 'Crea la relazione Alimenta dal cavo Primario verso l’armadio. Il cavo deve essere un elemento intermedio, non solo una linea vicina al nodo.');
+    }
+
+    if (!splitter) {
+      add('Aggiungi lo splitter', 'Dopo l’armadio inserisci uno Splitter passivo. Scegli un rapporto previsto dal componente, per esempio 1:8 o 1:16.');
+    } else if (cabinet && !hasFeed(cabinet, splitter)) {
+      add('Collega armadio e splitter', 'Crea la relazione Alimenta dall’Armadio allo Splitter: non invertire origine e destinazione.');
+    }
+
+    if (!distribution) {
+      add('Disegna il cavo di distribuzione', 'Aggiungi un Cavo ottico e imposta Tipologia cavo = Distribuzione. La catena prosegue dallo splitter.');
+    } else if (splitter && !hasFeed(splitter, distribution)) {
+      add('Collega lo splitter al cavo', 'Crea Alimenta dallo Splitter al cavo con categoria Distribuzione.');
+    }
+
+    if (!pte) {
+      add('Posiziona il PTE / ROE', 'Aggiungi il PTE / ROE come punto terminale della distribuzione, poi collegalo al cavo Distribuzione con Alimenta.');
+    } else if (distribution && !hasFeed(distribution, pte)) {
+      add('Termina la distribuzione al PTE', 'Crea la relazione Alimenta dal cavo Distribuzione al PTE / ROE.');
+    }
+
+    if (!drop) {
+      add('Aggiungi il cavo di derivazione', 'Disegna un Cavo ottico e imposta Tipologia cavo = Derivazione utente (drop).');
+    } else if (pte && !hasFeed(pte, drop)) {
+      add('Collega il PTE al drop', 'Crea la relazione Alimenta dal PTE / ROE al cavo di Derivazione utente.');
+    }
+
+    if (!building) {
+      add('Aggiungi l’accesso edificio', 'Posiziona il punto Accesso edificio. Non basta la sagoma poligonale: serve il punto d’ingresso della rete.');
+    } else if (drop && !hasFeed(drop, building)) {
+      add('Completa il collegamento edificio', 'Crea Alimenta dal cavo di Derivazione utente verso l’Accesso edificio.');
+    }
+  }
+
+  if (!features.some(feature => feature.type === 'road' && lineLengthKm(feature.geometry) > 0)) {
+    add('Aggiungi un riferimento stradale', 'Disegna almeno un asse Strada: il manuale lo usa come base geografica per leggere e pianificare i percorsi.');
+  }
+
+  const cables = features.filter(feature => feature.type === 'cable');
+  const ducts = features.filter(feature => feature.type === 'duct');
+  const hasContainment = relationships.some(relation => relation.kind === 'contains'
+    && byId.get(relation.from)?.type === 'cable'
+    && byId.get(relation.to)?.type === 'duct');
+  if (!hasContainment && cables.length && ducts.length) {
+    add('Associa il cavo al cavidotto', 'Seleziona il cavo → Aggiungi relazione → scegli il cavidotto → Contiene. Il verso corretto è cavo → cavidotto.');
+  } else if (!hasContainment && cables.length && !ducts.length) {
+    add('Modella la posa civile', 'Aggiungi un Percorso cavidotto e collega il cavo al cavidotto con la relazione Contiene per documentare il contenimento.');
+  }
+
+  const pcn = features.find(feature => feature.type === 'pcn');
+  const connectedPcn = pcn && features.some(oltFeature => oltFeature.type === 'olt'
+    && relationships.some(relation => relation.kind === 'connected'
+      && ((relation.from === pcn.id && relation.to === oltFeature.id)
+        || (relation.from === oltFeature.id && relation.to === pcn.id))));
+  if (pcn && !connectedPcn) {
+    add('Collega il PCN', 'Seleziona il PCN → Aggiungi relazione → seleziona il nodo OLT → Connesso a.');
+  }
+
+  if (!hints.length) add('Progetto completato', 'La catena principale è completa e non risultano violazioni attive delle regole controllate. Ricontrolla i dati sul campo prima di considerare il progetto esecutivo.', 'complete');
+  return hints.slice(0, 3);
 }
