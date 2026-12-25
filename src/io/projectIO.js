@@ -88,8 +88,14 @@ function averageCoordinate(points) {
   ];
 }
 
+export function sanitizeCsvValue(value) {
+  if (typeof value !== 'string') return value == null ? '' : String(value);
+  // Neutralize spreadsheet formulas even when preceded by whitespace/control characters.
+  return /^[\u0000-\u0020\u007f]*[=+@-]/.test(value) ? `'${value}` : value;
+}
+
 function csvCell(value) {
-  const text = String(value ?? '');
+  const text = sanitizeCsvValue(value);
   return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 function safeName(value) { return String(value || 'project').toLowerCase().replace(/[^a-z0-9-_]+/g, '-').replace(/^-|-$/g, '') || 'project'; }
