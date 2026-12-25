@@ -160,7 +160,7 @@ Per ogni passaggio seleziona il primo elemento, premi **Aggiungi relazione**, se
 
 ### Come viene calcolato il punteggio
 
-Il punteggio è derivato dallo stato corrente del progetto. Gli obiettivi completati sono verdi e assegnano punti; gli errori tecnici sono rossi e applicano penalità. Gli obiettivi non ancora svolti rimangono in stato neutro e non sottraggono punti.
+Il punteggio è derivato dallo stato corrente del progetto. Il riquadro FTTH Planner mostra il totale con segno (per esempio **+35 PT** o **-10 PT**) e, subito sotto, l'ultima variazione registrata. Ogni variazione è visualizzata esplicitamente come **+XX PT** in verde oppure **-XX PT** in rosso. Gli obiettivi completati sono verdi e assegnano punti; gli errori tecnici e le violazioni del manuale sono rossi e applicano penalità. Gli obiettivi non ancora svolti rimangono in stato neutro e non sottraggono punti.
 
 | Obiettivo | Punti |
 |---|---:|
@@ -172,9 +172,11 @@ Il punteggio è derivato dallo stato corrente del progetto. Gli obiettivi comple
 | Cavo associato a un cavidotto tramite Contiene | +5 |
 | PCN collegato alla centrale OLT (facoltativo) | +5 |
 
-Gli errori strutturali rilevati dal validatore (per esempio geometria non coerente, numero di fibre non valido, rapporto splitter non valido, riferimento interrotto o capacità superata) producono penalità, normalmente da **−10 a −15 punti**. Anche una relazione **Alimenta** invertita rispetto alla sequenza FTTH prevista produce **−10 punti**. Quando l'errore viene corretto, la penalità attiva viene recuperata e viene assegnato un ulteriore **bonus correzione di +5 punti**. Se un obiettivo già completato non è più soddisfatto, il relativo punteggio viene sottratto.
+Gli errori strutturali rilevati dal validatore (per esempio geometria non coerente, numero di fibre non valido, rapporto splitter non valido, riferimento interrotto o capacità superata) producono penalità, normalmente da **-10 a -15 punti**. Una relazione **Alimenta** che inverte il flusso oppure salta una tappa obbligatoria della sequenza produce **-10 punti**: nell'esercitazione ogni collegamento diretto deve rispettare la successione indicata nella catena. Ogni collegamento **Alimenta** correttamente orientato e tra due tappe consecutive assegna anche un bonus di conformità al manuale pari a **+5 punti**. Non basta quindi collegare nodi qualsiasi: l'ordine deve essere OLT → feeder → armadio → splitter → distribuzione → PTE → drop → accesso edificio.
 
-Il registro punti mostra gli incrementi e le penalità recenti. Il punteggio non è una certificazione: valuta soltanto le regole didattiche esplicitate qui e i controlli strutturali già implementati.
+Quando un errore viene corretto, la penalità attiva viene recuperata e viene assegnato un ulteriore **bonus correzione di +5 punti**. Se un obiettivo già completato o un collegamento conforme viene rimosso o modificato, il relativo punteggio viene sottratto. Il PCN è penalizzato solo dopo che è stato inserito e rimane non collegato; non è obbligatorio nei progetti che non lo prevedono.
+
+Il riquadro sulla mappa mostra la variazione più recente; aprendo FTTH Planner trovi il registro dettagliato con il valore **+XX / -XX PT** e la motivazione. I suggerimenti operativi vengono aggiornati in base agli errori attivi e alla prossima tappa mancante: i suggerimenti di correzione hanno priorità. Il punteggio non è una certificazione: valuta soltanto le regole didattiche esplicitate qui e i controlli strutturali già implementati.
 
 ### Chilometraggi
 
