@@ -53,3 +53,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .scenario-card{margin-bottom:10px;padding:12px}
   #basemap-toggle-button{min-width:69px;padding:0 7px;font-size:9px}
 }
+
+.mobile-project-actions{display:none}
+@media(max-width:780px){
+  .mobile-project-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0 0 12px}
+  .mobile-project-actions .button{min-height:42px;padding:8px;font-size:10px}
+  .mobile-project-actions .button:last-child{grid-column:1/-1}
+  .map-title{max-width:112px}
+  .map-title strong,.map-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
