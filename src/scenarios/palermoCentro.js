@@ -131,6 +131,7 @@ export async function loadPalermoCentroScenario({
   fetchImpl = globalThis.fetch,
   signal,
   timeoutMs = OVERPASS_ATTEMPT_TIMEOUT_MS,
+  bounds = PALERMO_CENTRO_SCENARIO.bounds,
 } = {}) {
   if (typeof fetchImpl !== 'function') {
     throw new Error('Il browser non supporta il caricamento dei dati cartografici.');
@@ -139,7 +140,14 @@ export async function loadPalermoCentroScenario({
     throw new Error('Il timeout dei server Overpass deve essere un numero positivo.');
   }
 
-  const query = buildPalermoOverpassQuery();
+  if (!bounds || !['south', 'west', 'north', 'east'].every(key => Number.isFinite(bounds[key]))
+      || bounds.south >= bounds.north || bounds.west >= bounds.east) {
+    throw new Error('L’area visibile della mappa non ha un riquadro geografico valido.');
+  }
+  if ((bounds.north - bounds.south) > 0.06 || (bounds.east - bounds.west) > 0.06) {
+    throw new Error('L’area visibile è troppo estesa per una singola richiesta Overpass. Ingrandisci la mappa e riprova.');
+  }
+  const query = buildPalermoOverpassQuery(bounds);
   const errors = [];
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
@@ -171,8 +179,8 @@ export async function loadPalermoCentroScenario({
       return {
         features,
         source: 'OpenStreetMap',
-        location: PALERMO_CENTRO_SCENARIO.location,
-        bounds: PALERMO_CENTRO_SCENARIO.bounds,
+        location: 'Area visibile della mappa',
+        bounds: { ...bounds },
       };
     } catch (error) {
       if (signal?.aborted) throw new Error('Caricamento dello scenario annullato.');
