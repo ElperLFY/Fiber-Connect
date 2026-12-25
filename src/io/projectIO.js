@@ -6,24 +6,25 @@ export function exportProjectFile(project) {
 }
 
 export async function importProjectFile(file) {
-  if (!file) throw new Error('No file selected.');
-  if (file.size > 25 * 1024 * 1024) throw new Error('Project files larger than 25 MB are not accepted by this build.');
+  if (!file) throw new Error('Nessun file selezionato.');
+  if (file.size > 25 * 1024 * 1024) throw new Error('Questa versione non accetta progetti più grandi di 25 MB.');
   let parsed;
   try { parsed = JSON.parse(await file.text()); }
-  catch { throw new Error('The selected file is not valid JSON.'); }
+  catch { throw new Error('Il file selezionato non contiene JSON valido.'); }
   return normalizeProject(parsed);
 }
 
 export function exportAssetCsv(project) {
   const rows = [
-    ['id', 'type', 'label', 'status', 'geometry_type', 'longitude', 'latitude', 'notes'],
+    ['id', 'tipo', 'nome', 'stato', 'tipo_geometria', 'longitudine', 'latitudine', 'note'],
     ...project.features.map(feature => {
       const coordinates = feature.geometry?.type === 'Point' ? feature.geometry.coordinates : [];
-      return [feature.id, feature.type, feature.properties.label, feature.properties.status, feature.geometry?.type || '', coordinates[0] ?? '', coordinates[1] ?? '', feature.properties.notes || ''];
+      const statusLabels = { planned: 'Pianificato', surveyed: 'Rilevato', designed: 'Progettato', installed: 'Installato', verified: 'Verificato', blocked: 'Bloccato' };
+      return [feature.id, feature.type, feature.properties.label, statusLabels[feature.properties.status] || feature.properties.status, feature.geometry?.type || '', coordinates[0] ?? '', coordinates[1] ?? '', feature.properties.notes || ''];
     }),
   ];
   const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
-  downloadBlob(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }), `${safeName(project.name)}-assets.csv`);
+  downloadBlob(new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' }), `${safeName(project.name)}-elementi.csv`);
 }
 
 function csvCell(value) {
