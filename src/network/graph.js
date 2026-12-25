@@ -3,10 +3,18 @@ import { RELATIONSHIP_TYPES } from '../core/schema.js';
 const OPTICAL_RELATIONSHIPS = new Set(['connected', 'spliced_to', 'terminates_at', 'feeds', 'serves']);
 
 export function buildAdjacency(project, { opticalOnly = false } = {}) {
+  const byId = new Map(project.features.map(feature => [feature.id, feature]));
   const adjacency = new Map(project.features.map(feature => [feature.id, []]));
   for (const relation of project.relationships) {
     if (opticalOnly && !OPTICAL_RELATIONSHIPS.has(relation.kind)) continue;
     if (!adjacency.has(relation.from) || !adjacency.has(relation.to)) continue;
+    if (relation.kind === 'spliced_to') {
+      const from = byId.get(relation.from);
+      const to = byId.get(relation.to);
+      const cableToClosure = from?.type === 'cable' && to?.type === 'splice_closure';
+      const closureToCable = from?.type === 'splice_closure' && to?.type === 'cable';
+      if (!cableToClosure && !closureToCable) continue;
+    }
     adjacency.get(relation.from).push({ id: relation.to, relationship: relation });
     if (relation.kind !== 'feeds' && relation.kind !== 'serves') {
       adjacency.get(relation.to).push({ id: relation.from, relationship: relation });
