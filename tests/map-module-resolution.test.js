@@ -11,13 +11,13 @@ test('OpenLayers full build loads before the application and assets are cache-bu
     '<script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>',
   );
   const appModule = indexHtml.indexOf(
-    '<script type="module" src="./src/app.js?v=20261225-road-crosshair-manual-01"></script>',
+    '<script type="module" src="./src/app.js?v=20261225-road-continuous-vertices-01"></script>',
   );
 
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-road-crosshair-manual-01'\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-road-continuous-vertices-01'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
@@ -31,15 +31,17 @@ test('Map receives Promise<ViewOptions>, allowing its own internal View construc
   assert.match(mapController, /import \{ featureStyle \} from ['"]\.\/styles\.js['"];/);
 });
 
-test('roads use the fixed map-centre reticle and capture two geographic anchors', () => {
-  assert.match(mapController, /const Overlay = ol\.Overlay/);
-  assert.match(mapController, /this\.roadAnchorOverlay = new Overlay/);
-  assert.match(mapController, /captureRoadAnchor\(\)/);
-  assert.match(mapController, /this\.map\.getView\(\)\.getCenter\(\)/);
+test('roads collect continuous map-centre vertices and finish as one LineString', () => {
+  assert.match(mapController, /this\.map\.on\('singleclick'/);
+  assert.match(mapController, /getCoordinateFromPixel\(\[size\[0\] \/ 2, size\[1\] \/ 2\]\)/);
+  assert.match(mapController, /addRoadVertex\(centerCoordinate\)/);
+  assert.match(mapController, /this\.roadCoordinates\.push\(point\)/);
+  assert.match(mapController, /this\.roadDraftFeature\.getGeometry\(\)\.setCoordinates\(this\.roadCoordinates\)/);
+  assert.match(mapController, /getRoadVertexCount\(\)/);
+  assert.match(mapController, /this\.roadCoordinates\.length < 2/);
   assert.match(mapController, /type: 'LineString', coordinates/);
-  assert.match(mapController, /transform\(coordinate, 'EPSG:3857', 'EPSG:4326'\)/);
-  assert.match(mapController, /distance < 0\.5/);
+  assert.match(mapController, /onRoadPoint\?\.\(this\.roadCoordinates\.length\)/);
   assert.match(indexHtml, /id="road-crosshair"/);
-  assert.match(indexHtml, /id="road-anchor-button"/);
-  assert.doesNotMatch(mapController, /drawOptions\.maxPoints/);
+  assert.doesNotMatch(indexHtml, /road-anchor-button/);
+  assert.doesNotMatch(mapController, /captureRoadAnchor/);
 });
