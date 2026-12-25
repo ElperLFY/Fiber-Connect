@@ -1,3 +1,6 @@
+import { ASSET_TYPES } from '../core/schema.js';
+import { featureStyle } from './styles.js';
+
 // Load every OpenLayers class from the same full build. Mixing separately bundled
 // Map.js and View.js modules creates distinct constructors and breaks Map's instanceof check.
 const ol = globalThis.ol;
@@ -27,8 +30,6 @@ const Select = ol.interaction.Select;
 const click = ol.events.condition.click;
 const transform = ol.proj.transform;
 const { Style, Fill, Stroke } = ol.style;
-
-import { featureStyle } from './styles.js';
 
 const format = new GeoJSON();
 const layerForType = type => ASSET_TYPES[type]?.layer || 'civil';
