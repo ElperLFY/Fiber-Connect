@@ -25,6 +25,7 @@
       <div class="top-actions">
         <a class="button button-quiet manual-button" href="https://github.com/ElperLFY/Fiber-Connect/blob/Major-Fix/docs/manuale-utente.md" target="_blank" rel="noopener">Manuale</a>
         <button class="button button-quiet" id="new-project-button" title="Crea un nuovo progetto">Nuovo</button>
+        <button class="button button-quiet" id="project-library-button" title="Apri o elimina un progetto locale">Progetti</button>
         <button class="button button-quiet" id="open-project-button" title="Importa un progetto JSON">Importa</button>
         <button class="button button-quiet" id="export-csv-button" title="Esporta il registro elementi in CSV">Registro CSV</button>
         <button class="button button-primary" id="export-project-button" title="Esporta il progetto completo">Esporta</button>
@@ -99,16 +100,17 @@
             <div class="section-heading"><span>ESPORTAZIONE E PROGETTO</span></div>
             <div class="mobile-project-actions">
               <button class="button button-outline" id="mobile-new-project-button" type="button">Nuovo progetto</button>
+              <button class="button button-outline" id="mobile-project-library-button" type="button">Apri progetti salvati</button>
               <button class="button button-outline" id="mobile-open-project-button" type="button">Importa progetto</button>
               <button class="button button-outline" id="mobile-export-project-button" type="button">Esporta progetto JSON</button>
               <button class="button button-outline" id="mobile-export-csv-button" type="button">Esporta registro CSV</button>
             </div>
             <div class="scenario-card">
               <span class="scenario-tag">SCENARIO REALE</span>
-              <strong>Palermo · Teatro Massimo</strong>
-              <p>Carica gli assi stradali e le sagome degli edifici da OpenStreetMap. Poi passa alla vista satellitare per pianificare i percorsi.</p>
-              <button class="button button-primary button-full" id="load-palermo-scenario-button" type="button">Carica scenario di Palermo</button>
-              <small>Area pubblica · Piazza Giuseppe Verdi</small>
+              <strong>OpenStreetMap · area visibile</strong>
+              <p>Importa edifici e strade dal riquadro geografico attualmente inquadrato. Ingrandisci la mappa per limitare la richiesta.</p>
+              <button class="button button-primary button-full" id="load-palermo-scenario-button" type="button">Importa OSM nell’area visibile</button>
+              <small>Usa l’estensione corrente · massimo 0,06° per asse</small>
             </div>
             <button class="nav-row" id="open-validation-button"><span class="nav-icon">✓</span><span>Rapporto di verifica</span><span class="nav-chevron">›</span></button>
             <button class="nav-row" id="open-asset-list-button"><span class="nav-icon">☷</span><span>Registro elementi</span><span class="nav-chevron">›</span></button>
