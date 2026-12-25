@@ -137,3 +137,5 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .challenge-hint.complete>b{color:#16875f}
 .challenge-event-copy strong{color:#31574f}
 .challenge-event-copy small{color:#69857e}
+.relationship-remove-button{border-color:#efc7c9;background:#fff2f2;color:#b83845;border-radius:6px}
+.relationship-remove-button:hover{background:#ffe5e7;border-color:#dc969d}
