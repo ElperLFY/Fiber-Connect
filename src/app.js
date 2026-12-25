@@ -1,5 +1,5 @@
 import { ASSET_TYPES, RELATIONSHIP_TYPES, createFeature, createProject, createRelationship, createId, normalizeProject } from './core/schema.js';
-import { saveProject, loadProject, listProjects } from './core/store.js';
+import { saveProject, loadProject, listProjects, deleteProject } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './network/graph.js';
@@ -191,7 +191,7 @@ const {
   saveProject,
   loadProject,
   listProjects,
-  deleteProject: (await import('./core/store.js')).deleteProject,
+  deleteProject,
   persistProject,
   setStoredProjectId,
   renderAll,
