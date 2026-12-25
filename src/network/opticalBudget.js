@@ -16,34 +16,47 @@ export async function loadOpticalProfile(fetchImpl = globalThis.fetch) {
   return profile;
 }
 
-export function calculateOpticalBudget(project, oltId, pteId, profile) {
-  if (!profile) throw new Error('Carica prima un profilo ottico.');
-  const path = findPath(project, oltId, pteId, { opticalOnly: true });
-  if (!path) return { reachable: false, path: null, acceptable: false, reason: 'Nessun percorso ottico esplicito tra OLT e PTE.' };
-
-  const byId = new Map(project.features.map(feature => [feature.id, feature]));
-  const pathFeatures = path.map(id => byId.get(id)).filter(Boolean);
-  const cableFeatures = pathFeatures.filter(feature => feature.type === 'cable');
-  const splitterFeatures = pathFeatures.filter(feature => feature.type === 'splitter');
-  const assetCableKm = cableFeatures.reduce((total, feature) => total + lineLengthKm(feature.geometry), 0);
-
+function getPortLevelRoute(project, oltId, pteId) {
   const oltPorts = (project.opticalPorts || []).filter(port =>
     port.assetId === oltId && port.direction === 'pon' && port.status !== 'retired'
   );
   const ptePorts = (project.opticalPorts || []).filter(port =>
     port.assetId === pteId && port.direction === 'customer' && port.status !== 'retired'
   );
-  const fibreRoutes = [];
+  const routes = [];
   for (const oltPort of oltPorts) {
     for (const ptePort of ptePorts) {
       const route = traceOpticalPortPath(project, oltPort.id, ptePort.id);
-      if (route) fibreRoutes.push({ oltPort, ptePort, route });
+      if (route) routes.push({ oltPort, ptePort, route });
     }
   }
-  const fibreRoute = fibreRoutes.sort((a, b) => a.route.fibers.length - b.route.fibers.length)[0] || null;
+  return routes.sort((a, b) => a.route.fibers.length - b.route.fibers.length)[0] || null;
+}
+
+export function calculateOpticalBudget(project, oltId, pteId, profile) {
+  if (!profile) throw new Error('Carica prima un profilo ottico.');
+  const byId = new Map(project.features.map(feature => [feature.id, feature]));
+  const assetPath = findPath(project, oltId, pteId, { opticalOnly: true });
+  const fibreRoute = getPortLevelRoute(project, oltId, pteId);
+  if (!assetPath && !fibreRoute) {
+    return {
+      reachable: false,
+      path: null,
+      acceptable: false,
+      reason: 'Nessun percorso ottico esplicito tra OLT e PTE. Aggiungi le relazioni tra apparati oppure collega porte e terminazioni fibra-per-fibra.',
+    };
+  }
+
+  const path = assetPath || [];
+  const pathFeatures = path.map(id => byId.get(id)).filter(Boolean);
+  const assetCableIds = pathFeatures.filter(feature => feature.type === 'cable').map(feature => feature.id);
+  const assetCableKm = pathFeatures
+    .filter(feature => feature.type === 'cable')
+    .reduce((total, feature) => total + lineLengthKm(feature.geometry), 0);
   const fibreCableIds = fibreRoute
     ? [...new Set(fibreRoute.route.fibers.map(item => item.cableId))]
     : [];
+  const cableIds = fibreRoute ? fibreCableIds : assetCableIds;
   const cableKm = fibreRoute
     ? fibreCableIds.reduce((total, id) => {
       const feature = byId.get(id);
@@ -53,12 +66,9 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
 
   const splitterIds = fibreRoute
     ? fibreRoute.route.splitters
-    : splitterFeatures.map(feature => feature.id);
-  const budgetSplitters = splitterIds.map(id => byId.get(id)).filter(Boolean);
-  const spliceCount = fibreRoute
-    ? fibreRoute.route.edges.filter(edge => edge.kind === 'splice').length
-    : pathFeatures.filter(feature => feature.type === 'splice_closure').length;
-  const splitterBreakdown = budgetSplitters.map(feature => {
+    : pathFeatures.filter(feature => feature.type === 'splitter').map(feature => feature.id);
+  const splitterFeatures = splitterIds.map(id => byId.get(id)).filter(Boolean);
+  const splitterBreakdown = splitterFeatures.map(feature => {
     const ratio = String(feature.properties?.attributes?.splitterRatio || '');
     return {
       assetId: feature.id,
@@ -68,17 +78,40 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
     };
   });
   const unknownSplitters = splitterBreakdown.filter(item => !Number.isFinite(item.lossDb));
-  const explicitConnectors = pathFeatures.reduce((total, feature) => {
-    const count = Number(feature.properties?.attributes?.connectorCount);
-    return total + (Number.isInteger(count) && count >= 0 ? count : 0);
-  }, 0);
-  const connectorCount = explicitConnectors || Number(profile.assumedConnectorCount || 0);
+
+  const explicitConnectorCount = fibreRoute
+    ? fibreRoute.route.edges.filter(edge => edge.kind === 'connector' || edge.kind === 'patch').length
+    : pathFeatures.reduce((total, feature) => {
+      const count = Number(feature.properties?.attributes?.connectorCount);
+      return total + (Number.isInteger(count) && count >= 0 ? count : 0);
+    }, 0);
+  const connectorCount = explicitConnectorCount || Number(profile.assumedConnectorCount || 0);
+  const spliceCount = fibreRoute
+    ? fibreRoute.route.edges.filter(edge => edge.kind === 'splice').length
+    : pathFeatures.filter(feature => feature.type === 'splice_closure').length;
+
   const fiberLossDb = cableKm * profile.attenuationDbPerKm;
   const spliceLossDb = spliceCount * profile.spliceLossDb;
   const connectorLossDb = connectorCount * profile.connectorLossDb;
-  const splitterLossDb = splitterBreakdown.reduce((total, item) => total + (Number.isFinite(item.lossDb) ? item.lossDb : 0), 0);
+  const splitterLossDb = splitterBreakdown.reduce((total, item) =>
+    total + (Number.isFinite(item.lossDb) ? item.lossDb : 0), 0
+  );
   const totalLossDb = fiberLossDb + spliceLossDb + connectorLossDb + splitterLossDb;
   const marginDb = profile.maxLossDb - totalLossDb;
+
+  const fibreRouteLabels = fibreRoute ? fibreRoute.route.path.map(id => {
+    const port = (project.opticalPorts || []).find(item => item.id === id);
+    if (port) {
+      const owner = byId.get(port.assetId);
+      return (owner?.properties?.label || port.assetId) + ' · ' + port.label;
+    }
+    const termination = (project.fiberTerminations || []).find(item => item.id === id);
+    if (!termination) return id;
+    const fiber = (project.fiberEntities || []).find(item => item.id === termination.fiberId);
+    return (byId.get(termination.cableId)?.properties?.label || termination.cableId)
+      + ' · Fibra ' + (fiber?.fiberNumber || '?') + ' ' + termination.end;
+  }) : [];
+
   return {
     reachable: true,
     path,
@@ -90,14 +123,7 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
       oltPort: fibreRoute.oltPort.label,
       ptePort: fibreRoute.ptePort.label,
       fiberCount: fibreRoute.route.fibers.length,
-      fiberRouteLabels: fibreRoute.route.path.map(id => {
-        const port = (project.opticalPorts || []).find(item => item.id === id);
-        if (port) return port.label;
-        const termination = (project.fiberTerminations || []).find(item => item.id === id);
-        if (!termination) return id;
-        const fiber = (project.fiberEntities || []).find(item => item.id === termination.fiberId);
-        return (byId.get(termination.cableId)?.properties?.label || termination.cableId) + ' · Fibra ' + (fiber?.fiberNumber || '?') + ' ' + termination.end;
-      }),
+      fiberRouteLabels,
     } : null,
     spliceCount,
     connectorCount,
@@ -112,8 +138,8 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
     marginDb,
     acceptable: unknownSplitters.length === 0 && marginDb >= 0,
     note: (fibreRoute
-      ? 'Percorso fibra-per-fibra tracciato tra una porta PON OLT e una porta utente PTE.'
-      : 'Percorso stimato usando le relazioni tra apparati; non è stata trovata una connessione esplicita tra singole porte e fibre.')
+      ? 'Budget calcolato sul percorso esplicito delle singole fibre e porte.'
+      : 'Budget stimato sulle relazioni tra apparati: la continuità fibra-per-fibra non è ancora definita.')
       + ' Connettori assunti dal profilo se non specificati. Perdite e soglia devono essere sostituite con i dati dei componenti reali.',
   };
 }
