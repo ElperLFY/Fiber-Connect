@@ -1,18 +1,33 @@
-// esm.sh rewrites OpenLayers' transitive npm imports (including "rbush") to browser-resolvable URLs.
-import Map from 'https://esm.sh/ol@10.11.0/Map.js';
-import View from 'https://esm.sh/ol@10.11.0/View.js';
-import TileLayer from 'https://esm.sh/ol@10.11.0/layer/Tile.js';
-import VectorLayer from 'https://esm.sh/ol@10.11.0/layer/Vector.js';
-import OSM from 'https://esm.sh/ol@10.11.0/source/OSM.js';
-import XYZ from 'https://esm.sh/ol@10.11.0/source/XYZ.js';
-import VectorSource from 'https://esm.sh/ol@10.11.0/source/Vector.js';
-import GeoJSON from 'https://esm.sh/ol@10.11.0/format/GeoJSON.js';
-import Draw from 'https://esm.sh/ol@10.11.0/interaction/Draw.js';
-import Select from 'https://esm.sh/ol@10.11.0/interaction/Select.js';
-import { click } from 'https://esm.sh/ol@10.11.0/events/condition.js';
-import { transform } from 'https://esm.sh/ol@10.11.0/proj.js';
-import { Style, Fill, Stroke } from 'https://esm.sh/ol@10.11.0/style.js';
-import { ASSET_TYPES } from '../core/schema.js';
+// Load every OpenLayers class from the same full build. Mixing separately bundled
+// Map.js and View.js modules creates distinct constructors and breaks Map's instanceof check.
+const ol = globalThis.ol;
+if (
+  !ol?.Map || !ol?.View ||
+  !ol?.layer?.Tile || !ol?.layer?.Vector ||
+  !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
+  !ol?.format?.GeoJSON ||
+  !ol?.interaction?.Draw || !ol?.interaction?.Select ||
+  !ol?.events?.condition?.click ||
+  !ol?.proj?.transform ||
+  !ol?.style?.Style || !ol?.style?.Fill || !ol?.style?.Stroke
+) {
+  throw new Error('OpenLayers 10.11.0 non è stato caricato correttamente.');
+}
+
+const Map = ol.Map;
+const View = ol.View;
+const TileLayer = ol.layer.Tile;
+const VectorLayer = ol.layer.Vector;
+const OSM = ol.source.OSM;
+const XYZ = ol.source.XYZ;
+const VectorSource = ol.source.Vector;
+const GeoJSON = ol.format.GeoJSON;
+const Draw = ol.interaction.Draw;
+const Select = ol.interaction.Select;
+const click = ol.events.condition.click;
+const transform = ol.proj.transform;
+const { Style, Fill, Stroke } = ol.style;
+
 import { featureStyle } from './styles.js';
 
 const format = new GeoJSON();
