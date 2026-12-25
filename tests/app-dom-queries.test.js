@@ -288,3 +288,22 @@ test('le relazioni possono essere eliminate singolarmente senza cancellare gli e
   assert.ok(app.includes("bind('#open-relations-button', 'click'"));
   assert.ok(app.includes('Giunzione ottica: collega un Cavo ottico a un Giunto ottico'));
 });
+
+ 
+test('the project library can open existing local projects and remove them', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(app.includes('async function openProjectLibrary()'));
+  assert.ok(app.includes('async function switchToStoredProject(id)'));
+  assert.ok(app.includes('deleteProject(id)'));
+  assert.ok(html.includes('id="project-library-button"'));
+  assert.ok(html.includes('id="mobile-project-library-button"'));
+});
+
+test('importing an existing project ID offers copy, explicit replacement and cancel', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('const collision = await loadProject(imported.id)'));
+  assert.ok(app.includes('Importa come copia'));
+  assert.ok(app.includes('Sostituisci progetto locale'));
+  assert.ok(app.includes('saveProject(project, { overwrite })'));
+});
