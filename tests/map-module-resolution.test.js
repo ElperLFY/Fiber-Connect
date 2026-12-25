@@ -11,13 +11,13 @@ test('OpenLayers full build loads before the application and assets are cache-bu
     '<script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>',
   );
   const appModule = indexHtml.indexOf(
-    '<script type="module" src="./src/app.js?v=20261225-optical-splice-01"></script>',
+    '<script type="module" src="./src/app.js?v=20261225-cable-snap-01"></script>',
   );
 
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-road-continuous-vertices-01'\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-cable-snap-01'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
@@ -44,4 +44,23 @@ test('roads collect continuous map-centre vertices and finish as one LineString'
   assert.match(indexHtml, /id="road-crosshair"/);
   assert.doesNotMatch(indexHtml, /road-anchor-button/);
   assert.doesNotMatch(mapController, /captureRoadAnchor/);
+});
+
+
+test('point assets snap to the nearest visible optical cable centre line', () => {
+  assert.match(mapController, /const Snap = ol\.interaction\.Snap/);
+  assert.match(mapController, /this\.cableSnapSource = new VectorSource\(\)/);
+  assert.match(mapController, /feature\.get\('assetType'\) !== 'cable'/);
+  assert.match(mapController, /geometry\.clone\(\)/);
+  assert.match(mapController, /pixelTolerance: 18/);
+  assert.match(mapController, /vertex: false/);
+  assert.match(mapController, /edge: true/);
+  assert.match(mapController, /if \(definition\.geometry === 'Point'/);
+  assert.match(mapController, /this\.map\.addInteraction\(this\.snapInteraction\)/);
+  assert.match(mapController, /if \(this\.snapInteraction\) this\.map\.removeInteraction\(this\.snapInteraction\)/);
+  assert.match(mapController, /this\.syncCableSnapSource\(\)/);
+  assert.ok(
+    mapController.indexOf('this.map.addInteraction(interaction)') < mapController.indexOf('this.map.addInteraction(this.snapInteraction)'),
+    'Snap must be added after Draw to adjust its pointer coordinates first',
+  );
 });
