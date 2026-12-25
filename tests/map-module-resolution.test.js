@@ -16,7 +16,9 @@ test('OpenLayers is loaded once as a pinned full build before application module
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
 });
 
-test('MapController uses the same global OpenLayers constructors for Map and View', () => {
+test('MapController uses one OpenLayers runtime and keeps its local dependencies', () => {
+  assert.match(mapController, /import \{ ASSET_TYPES \} from ['"]\.\.\/core\/schema\.js['"];/);
+  assert.match(mapController, /import \{ featureStyle \} from ['"]\.\/styles\.js['"];/);
   assert.match(mapController, /const ol = globalThis\.ol;/);
   assert.match(mapController, /const Map = ol\.Map;/);
   assert.match(mapController, /const View = ol\.View;/);
