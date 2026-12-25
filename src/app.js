@@ -13,7 +13,18 @@ function bind(selector, eventName, handler) {
     console.error(`[Fiber-Connect] Controllo ${selector} non trovato: evento ${eventName} non registrato.`);
     return false;
   }
-  element.addEventListener(eventName, handler);
+  element.addEventListener(eventName, event => {
+    const reportError = error => {
+      console.error(`[Fiber-Connect] Errore durante ${eventName} su ${selector}.`, error);
+      toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
+    };
+    try {
+      const result = handler(event);
+      if (result && typeof result.then === 'function') result.catch(reportError);
+    } catch (error) {
+      reportError(error);
+    }
+  });
   return true;
 }
 const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
