@@ -14,10 +14,9 @@ Fiber-Connect is a static, browser-based engineering workspace. GitHub Pages can
 
 The project model has a geographic feature collection and a relationship collection. Geometry answers *where an object is*. Relationships answer *how objects relate*. A line crossing a point does not imply a connection. A cable sharing a chamber coordinate with a closure does not imply a splice.
 
-The first release does not infer connections from geometry. Future tools will explicitly create:
+The application does not infer connections from geometry: a line crossing a point or sharing its coordinates does not automatically create a link. Connectivity must be added explicitly through the relationship model.
 
-1. A civil graph for route continuity, chambers, ducts, subducts and occupancy.
-2. An optical graph for cable fibres, ports, splices, splitters and terminations.
+The current optical asset graph supports directed service progression through `feeds` and bidirectional cable continuity through `spliced_to`: a splice closure is a transparent graph node between separate cable features. The graph remains asset-level; fibre-by-fibre mapping, splice trays, individual ports, pigtails and splitter port assignments require a later domain-model iteration. A dedicated civil graph for route continuity, chambers, ducts, subducts and occupancy is also future work.
 
 ## Browser and deployment constraints
 
