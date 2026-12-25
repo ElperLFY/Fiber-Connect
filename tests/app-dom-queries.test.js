@@ -51,12 +51,12 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-cable-snap-01')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-cable-undo-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-cable-snap-01"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-cable-undo-01"></script>'));
   assert.ok(app.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
     'la categoria feeder deve essere nominata esplicitamente nel selettore del cavo');
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
@@ -268,6 +268,16 @@ test('the FTTH HUD exposes signed score changes, a positive/negative history and
   assert.ok(aquaCss.includes('.network-hud-feedback.positive'));
 });
 
+
+test('il banner di disegno offre Indietro soltanto per il cavo ottico', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="undo-cable-point-button"'));
+  assert.ok(html.includes('↶ Indietro'));
+  assert.ok(app.includes("$('#undo-cable-point-button').classList.toggle('hidden', !isCable)"));
+  assert.ok(app.includes("bind('#undo-cable-point-button', 'click'"));
+  assert.ok(app.includes('map?.undoLastCablePoint()'));
+});
 
 test('le relazioni possono essere eliminate singolarmente senza cancellare gli elementi', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
