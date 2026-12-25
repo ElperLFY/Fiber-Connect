@@ -1,0 +1,77 @@
+# Guida rapida — usare Fiber-Connect
+
+Questa guida descrive le funzioni realmente disponibili nella versione corrente. In particolare, distingue la cartografia di sfondo dai dati vettoriali del progetto: **non sono la stessa cosa**.
+
+## 1. Aprire un progetto e capire la mappa
+
+Apri Fiber-Connect in un browser con connessione Internet. Il progetto viene salvato nel database locale IndexedDB del browser.
+
+La cartografia di sfondo viene caricata automaticamente:
+- **Mappa stradale**: tile OpenStreetMap.
+- **Satellite**: Esri World Imagery, attivabile con il pulsante *Satellite* in alto a destra.
+
+Non devi scaricare o caricare un'immagine per vedere queste mappe. Sono servizi online; senza connessione la cartografia può non apparire. La vista di sfondo non viene copiata nel file del progetto.
+
+## 2. Caricare il solo scenario già pronto
+
+La versione attuale include un esempio per **Palermo, Piazza Giuseppe Verdi / Teatro Massimo**.
+
+- Desktop: trova la scheda *Scenario reale* nell'area progetto del pannello sinistro.
+- Smartphone: apri la scheda inferiore *Esporta* e trova *Carica scenario di Palermo*.
+
+Premendo il pulsante, l'applicazione interroga OpenStreetMap tramite Overpass e importa le geometrie disponibili nel riquadro configurato:
+- edifici OSM come poligoni *Sagoma edificio*;
+- strade OSM come linee *Strada*.
+
+Non è un caricamento di un'immagine: vengono importati oggetti vettoriali che puoi selezionare e modificare. È un esempio limitato a quell'area di Palermo, non un importatore generico per qualsiasi città.
+
+Le geometrie OSM non sono un rilievo certificato. Verifica confini, accessi, posizioni e condizioni sul campo prima di usarle per un progetto esecutivo.
+
+## 3. Disegnare una rete o un'area
+
+Apri *Aggiungi* nella barra inferiore dello smartphone. Su desktop, usa la sezione *Inserisci infrastruttura* del pannello sinistro.
+
+Scegli una categoria:
+- **Oggetti puntuali**: Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, OLT/POP. Dopo aver scelto l'oggetto, tocca/clicca una volta sulla mappa per posizionarlo.
+- **Linee**: Strada, Percorso cavidotto e Cavo ottico. Tocca/clicca i punti del tracciato; servono almeno due punti. Chiudi con *Termina* nel banner del disegno o con doppio clic.
+- **Poligono**: Sagoma edificio. Tocca/clicca almeno tre vertici del contorno e chiudi con *Termina* o doppio clic.
+
+Per spostare la mappa usa *Sposta* nella barra degli strumenti superiore. Per selezionare un elemento usa *Seleziona*.
+
+## 4. Livelli e dettagli
+
+- *Livelli*: attiva o nasconde le categorie Infrastruttura civile, Rete ottica, Edifici e Nodi funzionali.
+- *Dettagli*: seleziona un elemento nella mappa per aprire il pannello delle proprietà. Puoi cambiarne nome, stato, note e attributi tecnici; premi *Salva proprietà*.
+- *Aggiungi relazione*: nel pannello Dettagli collega esplicitamente l'elemento selezionato a un altro elemento. La vicinanza geometrica, da sola, non crea una relazione di rete.
+
+## 5. Importare ed esportare un progetto
+
+Il pulsante *Importa* apre un file picker che accetta **un progetto Fiber-Connect in JSON** (schema versione 1), precedentemente esportato dall'applicazione. Non è un importatore di mappe.
+
+Il pulsante *Esporta* salva il progetto completo in JSON. *Registro CSV* salva l'elenco degli elementi e le rispettive geometrie/attributi in CSV.
+
+I dati restano nel browser corrente finché non esporti una copia. Per trasferirli su un altro dispositivo, esporta il progetto JSON e poi importalo lì.
+
+## 6. Dove ottenere dati cartografici
+
+### Per l'esempio integrato
+
+Il pulsante Palermo recupera automaticamente strade ed edifici da OpenStreetMap tramite Overpass. Non devi procurarti file separati.
+
+### Per un'altra città o una zona personalizzata
+
+Fonti utili per preparare dati vettoriali:
+- **OpenStreetMap / Overpass Turbo**: cerca gli oggetti di un'area e usa *Export → Data → GeoJSON*. Overpass Turbo permette di esportare i risultati OSM come GeoJSON.
+- **Geofabrik**: fornisce estratti regionali OSM, ad esempio in formati PBF e GeoPackage; gli estratti pubblici sono normalmente aggiornati ogni giorno.
+
+Questi file **non possono ancora essere importati direttamente in Fiber-Connect**. Il programma non ha ancora un comando *Importa GeoJSON*, *Importa Shapefile*, *Importa GeoPackage* o *Importa immagine georeferenziata*. Per una zona diversa da Palermo, in questa versione puoi disegnare manualmente gli elementi sulla cartografia di sfondo, oppure preparare i dati esternamente in attesa di un futuro importatore GIS.
+
+Un flusso GIS comune è: scaricare/delimitare i dati OSM, aprirli in un software GIS come QGIS, selezionare solo l'area e gli oggetti necessari ed esportarli in GeoJSON con coordinate WGS84 (EPSG:4326). Questo prepara un file adatto a un futuro importatore, ma non rende il file importabile nella versione attuale.
+
+Non usare screenshot di Google Maps o di altri servizi come se fossero dati vettoriali, e non copiare geometrie da cartografie protette dentro OpenStreetMap senza autorizzazione.
+
+## 7. Licenze e limiti
+
+I dati OpenStreetMap sono distribuiti con licenza ODbL e richiedono attribuzione a OpenStreetMap e ai suoi contributori. I tile pubblici OSM sono un servizio best-effort, non un servizio con garanzia di disponibilità; non vanno scaricati in massa o pre-caricati. Anche Esri World Imagery è soggetto alle condizioni del relativo servizio.
+
+Fiber-Connect è un prototipo di pianificazione. Le geometrie cartografiche non sostituiscono rilievi sul campo, dati catastali ufficiali o verifiche tecniche e autorizzative.
