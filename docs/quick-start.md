@@ -74,21 +74,15 @@ Il pulsante *Esporta* salva il progetto completo in JSON. *Registro CSV* salva l
 
 I dati restano nel browser corrente finché non esporti una copia. Per trasferirli su un altro dispositivo, esporta il progetto JSON e poi importalo lì.
 
-## 7. Dove ottenere dati cartografici
+## 7. Dati cartografici e importazioni
 
-### Per l'esempio integrato
+Per importare un'altra zona non devi usare lo scenario di Palermo: porta la mappa sull'area desiderata e usa **Importa OSM nell'area visibile**. La richiesta include strade ed edifici OSM nel riquadro attualmente inquadrato, entro il limite geografico indicato nell'interfaccia.
 
-Il pulsante Palermo recupera automaticamente strade ed edifici da OpenStreetMap tramite Overpass. Non devi procurarti file separati.
+Fonti utili per verificare e preparare dati:
+- **OpenStreetMap / Overpass Turbo**: consente di esplorare gli oggetti cartografici e controllare i tag disponibili.
+- **Geofabrik**: fornisce estratti regionali OSM per attività GIS esterne.
 
-### Per un'altra città o una zona personalizzata
-
-Fonti utili per preparare dati vettoriali:
-- **OpenStreetMap / Overpass Turbo**: cerca gli oggetti di un'area e usa *Export → Data → GeoJSON*. Overpass Turbo permette di esportare i risultati OSM come GeoJSON.
-- **Geofabrik**: fornisce estratti regionali OSM, ad esempio in formati PBF e GeoPackage; gli estratti pubblici sono normalmente aggiornati ogni giorno.
-
-Questi file **non possono ancora essere importati direttamente in Fiber-Connect**. Il programma non ha ancora un comando *Importa GeoJSON*, *Importa Shapefile*, *Importa GeoPackage* o *Importa immagine georeferenziata*. Per una zona diversa da Palermo, in questa versione puoi disegnare manualmente gli elementi sulla cartografia di sfondo, oppure preparare i dati esternamente in attesa di un futuro importatore GIS.
-
-Un flusso GIS comune è: scaricare/delimitare i dati OSM, aprirli in un software GIS come QGIS, selezionare solo l'area e gli oggetti necessari ed esportarli in GeoJSON con coordinate WGS84 (EPSG:4326). Questo prepara un file adatto a un futuro importatore, ma non rende il file importabile nella versione attuale.
+I file GeoJSON, Shapefile e GeoPackage non sono ancora importabili direttamente come progetti. L'importazione OSM nell'area visibile è il percorso supportato per acquisire nuove strade e sagome; per altre fonti o formati GIS occorre ancora disegnare manualmente gli elementi o prepararli esternamente.
 
 Non usare screenshot di Google Maps o di altri servizi come se fossero dati vettoriali, e non copiare geometrie da cartografie protette dentro OpenStreetMap senza autorizzazione.
 
