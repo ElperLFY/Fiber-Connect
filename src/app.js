@@ -3,6 +3,7 @@ import { saveProject, loadProject, listProjects } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
+import { evaluateChallenge, measureProject } from './network/challenge.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 
@@ -123,6 +124,7 @@ function markDirty(message = 'Modifiche in attesa') {
   setStatus(message);
   clearTimeout(state.saveTimer);
   state.saveTimer = setTimeout(persistProject, 700);
+  if (state.project.settings?.challenge?.active) updateChallengeScore();
   renderStats();
 }
 async function persistProject() {
@@ -185,7 +187,13 @@ async function boot() {
   setStatus(mapReady && map ? 'Pronto · Seleziona un elemento o inizia a disegnare' : 'Progetto pronto · Mappa non disponibile');
 }
 
-function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); }
+function renderAll() {
+  renderProjectName();
+  if (state.project.settings?.challenge?.active) updateChallengeScore();
+  renderStats();
+  renderAssetCounts();
+  renderInspector(state.selectedId);
+}
 function renderProjectName() {
   $('#project-name-top').textContent = state.project.name;
   $('#project-name-side').textContent = state.project.name;
@@ -198,6 +206,70 @@ function renderStats() {
   $('#stat-cables').textContent = features.filter(item => item.type === 'cable').length;
   $('#stat-buildings').textContent = features.filter(item => item.type === 'building' || item.type === 'building_footprint').length;
   $('#feature-count-status').textContent = `${features.length} element${features.length === 1 ? 'o' : 'i'} in mappa`;
+  renderChallengeHUD();
+}
+function renderChallengeHUD() {
+  if (!state.project) return;
+  const metrics = measureProject(state.project);
+  const session = state.project.settings?.challenge;
+  $('#challenge-score-display').textContent = session?.active ? `${Math.round(session.score || 0)} PT` : 'Non avviata';
+  $('#road-km-display').textContent = metrics.roadKm.toFixed(3);
+  $('#cable-km-display').textContent = metrics.cableKm.toFixed(3);
+  $('#challenge-hud-state').textContent = session?.active ? 'Missione attiva · apri obiettivi' : 'Apri missione e punteggio';
+  $('#network-hud').classList.toggle('negative', Boolean(session?.active && session.score < 0));
+}
+function addChallengeEvent(session, delta, title, detail) {
+  session.events ||= [];
+  session.events.unshift({
+    id: `event-${Date.now()}-${session.events.length}`,
+    delta,
+    title,
+    detail,
+    createdAt: new Date().toISOString(),
+  });
+  session.events = session.events.slice(0, 30);
+}
+function updateChallengeScore() {
+  if (!state.project?.settings?.challenge?.active) return;
+  const session = state.project.settings.challenge;
+  const evaluation = evaluateChallenge(state.project);
+  const previousRules = session.ruleStates || {};
+  const nextRules = {};
+  for (const objective of evaluation.objectives) {
+    nextRules[objective.id] = objective.complete;
+    if (objective.complete && previousRules[objective.id] !== true) {
+      addChallengeEvent(session, objective.points, objective.title, objective.detail);
+    } else if (!objective.complete && previousRules[objective.id] === true) {
+      addChallengeEvent(session, -objective.points, `Obiettivo non più soddisfatto: ${objective.title}`, 'Il punteggio riflette nuovamente lo stato attuale del progetto.');
+    }
+  }
+
+  const previousMistakes = session.activeMistakes || [];
+  const currentMistakes = evaluation.mistakes;
+  const currentIds = new Set(currentMistakes.map(item => item.id));
+  const previousIds = new Set(previousMistakes.map(item => item.id));
+  for (const mistake of currentMistakes) {
+    if (!previousIds.has(mistake.id)) {
+      addChallengeEvent(session, -mistake.points, mistake.title, mistake.detail);
+    }
+  }
+  session.resolvedMistakes ||= [];
+  for (const previous of previousMistakes) {
+    if (currentIds.has(previous.id)) continue;
+    if (session.resolvedMistakes.some(item => item.id === previous.id)) continue;
+    const repairBonus = 5;
+    session.resolvedMistakes.push({ id: previous.id, recovered: previous.points, bonus: repairBonus });
+    addChallengeEvent(session, previous.points + repairBonus, `Errore corretto: ${previous.title}`, `Penalità recuperata (+${previous.points}) e bonus correzione (+${repairBonus}).`);
+  }
+
+  const completedPoints = evaluation.objectives.filter(item => item.complete).reduce((sum, item) => sum + item.points, 0);
+  const activePenalties = currentMistakes.reduce((sum, item) => sum + item.points, 0);
+  const repairBonuses = session.resolvedMistakes.reduce((sum, item) => sum + item.bonus, 0);
+  session.score = completedPoints - activePenalties + repairBonuses;
+  session.ruleStates = nextRules;
+  session.activeMistakes = currentMistakes.map(item => ({ ...item }));
+  session.metrics = evaluation.metrics;
+  session.updatedAt = new Date().toISOString();
 }
 function renderAssetCounts() {
   const counts = { civil: 0, optical: 0, buildings: 0, functional: 0 };
@@ -220,6 +292,7 @@ function defaultAttributes(type) {
   if (type === 'duct') return { capacity: 4, material: 'HDPE', diameterMm: null };
   if (type === 'chamber') return { capacity: 8, chamberType: 'handhole' };
   if (type === 'splitter') return { splitterRatio: '1:16', technology: 'passive' };
+  if (type === 'pcn') return { serviceArea: '', handoffCapacity: null };
   if (type === 'cabinet') return { capacity: 288, cabinetType: 'distribution' };
   return {};
 }
@@ -325,6 +398,7 @@ function attributeDefinitions(type) {
     cabinet: [{ key: 'capacity', label: 'Capacità fibre / porte (dichiarata)', type: 'number', min: 0, default: 288 }, { key: 'cabinetType', label: 'Funzione armadio', options: [{ value: 'distribution', label: 'Distribuzione' }, { value: 'aggregation', label: 'Aggregazione' }, { value: 'cross-connect', label: 'Permutazione' }] }],
     splitter: [{ key: 'splitterRatio', label: 'Rapporto di divisione', options: ['1:2', '1:4', '1:8', '1:16', '1:32', '1:64'].map(value => ({ value, label: value })) }, { key: 'technology', label: 'Componente', type: 'text', default: 'passive' }],
     pte: [{ key: 'portCount', label: 'Porte di terminazione', type: 'number', min: 1, default: 16 }],
+    pcn: [{ key: 'serviceArea', label: 'Area servita', type: 'text' }, { key: 'handoffCapacity', label: 'Capacità di consegna', type: 'number', min: 0 }],
     olt: [{ key: 'ponPorts', label: 'Porte PON', type: 'number', min: 1 }],
     road: [
       { key: 'roadClass', label: 'Classe stradale / tag highway', type: 'text' },
@@ -503,6 +577,194 @@ function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   }
   $('#modal-dialog').showModal();
 }
+function startFtthChallenge() {
+  if (!map || !state.project) {
+    toast('Impossibile avviare l’esercitazione: la mappa non è disponibile.', 'error');
+    return;
+  }
+  let source = state.project.features.find(feature => feature.type === 'olt');
+  if (!source) {
+    const center = map.getProjectView().center;
+    source = createFeature('olt', { type: 'Point', coordinates: center }, {
+      label: 'Centrale TLC / POP · OLT — Origine esercitazione',
+      notes: 'Nodo sintetico inserito per l’esercitazione FTTH. Non rappresenta una centrale reale o una posizione verificata sul campo.',
+      attributes: { ponPorts: 16, exerciseAnchor: true },
+    });
+    state.project.features.push(source);
+  }
+  state.project.settings.challenge = {
+    active: true,
+    score: 0,
+    ruleStates: {},
+    activeMistakes: [],
+    resolvedMistakes: [],
+    events: [],
+    startedAt: new Date().toISOString(),
+  };
+  map.loadProject(state.project);
+  map.selectById(source.id);
+  setMobilePanel('map');
+  renderAll();
+  markDirty('Esercitazione FTTH avviata · collega la centrale alla rete di accesso');
+  toast('Esercitazione FTTH avviata. La centrale iniziale è pronta.', 'success');
+}
+
+function openChallengeModal() {
+  if (!state.project) return;
+  const session = state.project.settings?.challenge;
+  const active = Boolean(session?.active);
+  const evaluation = evaluateChallenge(state.project);
+  const metrics = measureProject(state.project);
+  const body = document.createElement('div');
+
+  const summary = document.createElement('div');
+  summary.className = 'challenge-summary';
+  const score = document.createElement('strong');
+  score.className = 'challenge-summary-score';
+  score.textContent = active ? `${Math.round(session.score || 0)} PT` : '—';
+  if (active && session.score < 0) score.classList.add('negative');
+  const copy = document.createElement('div');
+  const title = document.createElement('strong');
+  title.textContent = active ? 'Punteggio missione' : 'Missione non avviata';
+  const description = document.createElement('p');
+  description.textContent = active
+    ? 'Il punteggio combina obiettivi completati, errori tecnici attivi e bonus per le correzioni.'
+    : 'Avvia una simulazione di progettazione FTTH: verrà inserito un nodo centrale didattico al centro della mappa corrente.';
+  copy.append(title, description);
+  summary.append(score, copy);
+  body.append(summary);
+
+  const distances = document.createElement('div');
+  distances.className = 'challenge-distance-grid';
+  for (const [label, value] of [
+    ['Strade', metrics.roadKm],
+    ['Cavi ottici', metrics.cableKm],
+    ['Cavidotti', metrics.ductKm],
+  ]) {
+    const item = document.createElement('div');
+    item.className = 'challenge-distance';
+    const number = document.createElement('strong');
+    number.textContent = `${value.toFixed(3)} km`;
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    item.append(number, caption);
+    distances.append(item);
+  }
+  body.append(distances);
+
+  const explanation = document.createElement('p');
+  explanation.className = 'challenge-copy';
+  explanation.textContent = 'Catena richiesta: Centrale OLT → cavo Primario → Armadio → Splitter → cavo Distribuzione → PTE/ROE → cavo Derivazione utente → Accesso edificio. Ogni freccia va registrata con la relazione “Alimenta” nel verso indicato.';
+  body.append(explanation);
+
+  if (active) {
+    const objectivesHeading = document.createElement('div');
+    objectivesHeading.className = 'challenge-section-title';
+    objectivesHeading.textContent = 'OBIETTIVI E PUNTEGGIO';
+    body.append(objectivesHeading);
+    const objectiveList = document.createElement('div');
+    objectiveList.className = 'challenge-objective-list';
+    for (const objective of evaluation.objectives) {
+      const row = document.createElement('div');
+      row.className = `challenge-objective ${objective.complete ? 'complete' : objective.optional ? 'optional' : 'pending'}`;
+      const marker = document.createElement('span');
+      marker.className = 'challenge-objective-marker';
+      marker.textContent = objective.complete ? '✓' : objective.optional ? '○' : '·';
+      const text = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = objective.title;
+      const detail = document.createElement('p');
+      detail.textContent = objective.detail;
+      text.append(name, detail);
+      const points = document.createElement('b');
+      points.textContent = objective.complete ? `+${objective.points} PT` : objective.available === false ? 'FACOLTATIVO' : `+${objective.points} PT`;
+      row.append(marker, text, points);
+      objectiveList.append(row);
+    }
+    body.append(objectiveList);
+
+    const mistakesHeading = document.createElement('div');
+    mistakesHeading.className = 'challenge-section-title';
+    mistakesHeading.textContent = `ERRORI TECNICI · ${evaluation.mistakes.length}`;
+    body.append(mistakesHeading);
+    const mistakesList = document.createElement('div');
+    mistakesList.className = 'challenge-mistake-list';
+    if (!evaluation.mistakes.length) {
+      const okay = document.createElement('p');
+      okay.className = 'challenge-empty';
+      okay.textContent = 'Nessun errore tecnico attivo.';
+      mistakesList.append(okay);
+    }
+    for (const mistake of evaluation.mistakes) {
+      const row = document.createElement('div');
+      row.className = 'challenge-mistake';
+      const points = document.createElement('b');
+      points.textContent = `−${mistake.points} PT`;
+      const text = document.createElement('div');
+      const name = document.createElement('strong');
+      name.textContent = mistake.title;
+      const detail = document.createElement('p');
+      detail.textContent = mistake.detail;
+      text.append(name, detail);
+      row.append(points, text);
+      if (mistake.featureId) row.addEventListener('click', () => {
+        $('#modal-dialog').close();
+        map?.selectById(mistake.featureId);
+      });
+      mistakesList.append(row);
+    }
+    body.append(mistakesList);
+
+    const eventsHeading = document.createElement('div');
+    eventsHeading.className = 'challenge-section-title';
+    eventsHeading.textContent = 'REGISTRO PUNTI';
+    body.append(eventsHeading);
+    const eventsList = document.createElement('div');
+    eventsList.className = 'challenge-event-list';
+    const events = (session.events || []).slice(0, 8);
+    if (!events.length) {
+      const empty = document.createElement('p');
+      empty.className = 'challenge-empty';
+      empty.textContent = 'Completa il primo obiettivo per registrare i punti.';
+      eventsList.append(empty);
+    }
+    for (const event of events) {
+      const row = document.createElement('div');
+      row.className = `challenge-event ${event.delta >= 0 ? 'positive' : 'negative'}`;
+      const points = document.createElement('b');
+      points.textContent = `${event.delta > 0 ? '+' : ''}${event.delta} PT`;
+      const text = document.createElement('span');
+      text.textContent = event.title;
+      row.append(points, text);
+      eventsList.append(row);
+    }
+    body.append(eventsList);
+  } else {
+    const startNote = document.createElement('p');
+    startNote.className = 'challenge-copy';
+    startNote.textContent = 'Prima di avviare, sposta e ingrandisci la mappa sull’area in cui vuoi collocare il nodo iniziale: il punto didattico verrà inserito al centro della vista. Puoi usare lo scenario OSM di Palermo o disegnare una tua base cartografica.';
+    body.append(startNote);
+  }
+
+  const manual = document.createElement('a');
+  manual.className = 'challenge-manual-link';
+  manual.href = 'https://github.com/ElperLFY/Fiber-Connect/blob/Major-Fix/docs/manuale-utente.md';
+  manual.target = '_blank';
+  manual.rel = 'noopener';
+  manual.textContent = 'Apri il manuale completo di Fiber-Connect ↗';
+  body.append(manual);
+
+  openModal({
+    eyebrow: 'FTTH LAB · PIANIFICAZIONE RETE',
+    title: 'Esercitazione FTTH',
+    body,
+    buttons: active
+      ? [{ label: 'Chiudi', primary: true }]
+      : [{ label: 'Avvia esercitazione', primary: true, action: startFtthChallenge }, { label: 'Chiudi' }],
+  });
+}
+bind('#open-challenge-button', 'click', openChallengeModal);
+
 bind('#modal-close-button', 'click', () => $('#modal-dialog').close());
 bind('#new-project-button', 'click', () => {
   const wrap = document.createElement('div'); wrap.className = 'modal-field';
