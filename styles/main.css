@@ -128,3 +128,20 @@
 
 /* Project library and geometry editing controls */
 .project-library{display:grid;gap:8px}.project-library-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #2e414c;border-radius:6px;background:#1d2d37}.project-library-copy{display:grid;gap:4px;min-width:0}.project-library-copy strong{font-size:11px;overflow-wrap:anywhere}.project-library-copy small{font-size:9px;color:#91a5af}.project-library-actions{display:flex;align-items:center;gap:5px;flex:none}.project-library-actions .button{padding:6px 8px}.tool-button.active#modify-geometry-button{border-color:#4da997;color:var(--accent);background:#20383b}
+
+
+/* Building-to-PTE capacity estimation */
+.building-estimate-tools{display:grid;gap:6px;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2)}
+.randomize-building-button{font-size:10px}
+.building-estimate-note,.pte-capacity-note{margin:5px 0 0;color:var(--muted);font-size:9px;line-height:1.55}
+.pte-capacity-panel{display:grid;gap:7px;margin-top:16px;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--panel-2)}
+.pte-capacity-panel .section-heading{margin:0 0 2px}
+.pte-open-building{justify-self:start;text-align:left;padding:2px 0}
+.pte-capacity-values{display:grid;gap:5px}
+.pte-capacity-row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;font-size:9px}
+.pte-capacity-row span{color:var(--muted)}
+.pte-capacity-row strong{text-align:right;font:500 10px var(--mono);color:var(--text)}
+.pte-capacity-status{margin:0;padding:7px 8px;border-radius:5px;font-size:10px;font-weight:650}
+.pte-capacity-status.adequate{background:#173d35;color:#8ce0bb}
+.pte-capacity-status.insufficient{background:#4a292d;color:#ffaaaa}
+.pte-apply-capacity{font-size:10px}
