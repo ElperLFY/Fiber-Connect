@@ -310,3 +310,22 @@ test('importing an existing project ID offers copy, explicit replacement and can
   assert.ok(app.includes('Sostituisci progetto locale'));
   assert.ok(library.includes('await saveProject(importedProject, { overwrite })'));
 });
+
+
+test('the inspector exposes building unit randomization and PTE-to-building capacity estimates', async () => {
+  const inspector = await readFile(new URL('../src/ui/inspector.js', import.meta.url), 'utf8');
+  const capacity = await readFile(new URL('../src/network/buildingCapacity.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+
+  assert.ok(inspector.includes('Randomizza unità'));
+  assert.ok(inspector.includes('assessPteCapacity'));
+  assert.ok(inspector.includes('Fibre equivalenti P2P'));
+  assert.ok(inspector.includes('Imposta '));
+  assert.ok(capacity.includes('findBuildingForPte'));
+  assert.ok(capacity.includes('maxDistanceM = 15'));
+  assert.ok(capacity.includes('randomizeBuildingUnits'));
+  assert.ok(html.includes('Rileva edifici + strade (OSM)'));
+  assert.ok(app.includes('unitsPerFloor: null'));
+  assert.ok(app.includes('unitEstimateSource = estimateSource'));
+});
