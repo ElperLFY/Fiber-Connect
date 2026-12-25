@@ -51,12 +51,12 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-view-promise-fix-01')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-view-promise-fix-01"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-road-ab-overlay-cleanup-01"></script>'));
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
 });
 
@@ -186,4 +186,26 @@ test('delegate raggiunge il pulsante anche quando il click parte da un figlio', 
   listeners.get('click')({ type: 'click', target: { closest: () => null } });
   assert.equal(selected, null);
   assert.deepEqual(errors, []);
+});
+
+test('la mappa vuota non mostra più un riquadro centrale che blocca l’area di lavoro', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const mainCss = await readFile(new URL('../styles/main.css', import.meta.url), 'utf8');
+  const aquaCss = await readFile(new URL('../styles/aqua.css', import.meta.url), 'utf8');
+
+  assert.equal(html.includes('empty-map-hint'), false);
+  assert.equal(app.includes('empty-map-hint'), false);
+  assert.equal(app.includes('updateEmptyHint'), false);
+  assert.equal(mainCss.includes('.empty-map-hint'), false);
+  assert.equal(aquaCss.includes('.empty-map-hint'), false);
+});
+
+test('la creazione manuale di una strada spiega chiaramente i due punti A-B', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+
+  assert.ok(html.includes('Strade: due punti A–B.'));
+  assert.ok(app.includes('Strada: tocca il punto iniziale A e poi il punto finale B.'));
+  assert.ok(app.includes('segmento rettilineo'));
 });
