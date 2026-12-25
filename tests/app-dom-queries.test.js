@@ -76,8 +76,9 @@ test('la barra mobile ha cinque schede e resta disponibile anche senza cartograf
   assert.ok(nav.includes('data-mobile-panel="data"'));
   assert.ok(nav.includes('aria-controls="mobile-export-panel"'));
   assert.ok(app.includes("delegate('.mobile-nav-button[data-mobile-panel]', 'click'"));
-  assert.ok(app.includes('function delegate(selector, eventName, handler)'));
-  assert.ok(app.includes('event.target?.closest?.(selector)'));
+  const events = await readFile(new URL('../src/ui/events.js', import.meta.url), 'utf8');
+  assert.ok(events.includes('function delegate(selector, eventName, handler)'));
+  assert.ok(events.includes('event.target?.closest?.(selector)'));
   assert.ok(panelFunction.includes("workspace.dataset.mobilePanel = panel"));
   assert.ok(panelFunction.includes("if (!map) return"));
   assert.ok(css.includes('@media(max-width:900px)'));
@@ -92,7 +93,7 @@ test('un errore di localStorage non blocca il rendering iniziale', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.ok(app.includes('function getStoredProjectId()'));
   assert.ok(app.includes('function setStoredProjectId(id)'));
-  assert.ok(app.includes('try { window.localStorage.getItem(CURRENT_PROJECT_KEY); }'));
+  assert.ok(app.includes('try { return window.localStorage.getItem(CURRENT_PROJECT_KEY); }'));
   assert.ok(app.includes('try { window.localStorage.setItem(CURRENT_PROJECT_KEY, id); return true; }'));
   assert.equal(app.includes("localStorage.setItem('fiber-connect-current-project'"), false);
   assert.ok(app.includes('renderAll();\n  setStatus(\'Progetto locale pronto'));
