@@ -4,7 +4,9 @@ export const APP_VERSION = '0.1.0';
 export const ASSET_TYPES = Object.freeze({
   chamber: { label: 'Cameretta', geometry: 'Point', layer: 'civil', symbol: '▦' },
   cabinet: { label: 'Armadio', geometry: 'Point', layer: 'civil', symbol: '▤' },
-  building: { label: 'Edificio', geometry: 'Point', layer: 'buildings', symbol: '▥' },
+  building: { label: 'Edificio / accesso', geometry: 'Point', layer: 'buildings', symbol: '▥' },
+  building_footprint: { label: 'Sagoma edificio', geometry: 'Polygon', layer: 'buildings', symbol: '▧' },
+  road: { label: 'Strada', geometry: 'LineString', layer: 'civil', symbol: '═' },
   pole: { label: 'Palo', geometry: 'Point', layer: 'civil', symbol: '⊥' },
   duct: { label: 'Percorso cavidotto', geometry: 'LineString', layer: 'civil', symbol: '━' },
   cable: { label: 'Cavo ottico', geometry: 'LineString', layer: 'optical', symbol: '〰' },
@@ -41,7 +43,7 @@ export function createProject(name = 'Progetto senza titolo') {
     updatedAt: now,
     settings: {
       coordinateReferenceSystem: 'EPSG:4326',
-      map: { center: [12.4964, 41.9028], zoom: 6 },
+      map: { center: [13.35712, 38.12016], zoom: 18, basemap: 'streets' },
       architectureProfile: 'generic-ftth',
       units: 'metric',
     },
@@ -84,14 +86,14 @@ export function createRelationship(from, to, kind, properties = {}) {
 export function normalizeProject(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Il file selezionato non contiene un progetto valido.');
   if (input.schemaVersion !== PROJECT_SCHEMA_VERSION) {
-    throw new Error(`Unsupported project schema version: ${input.schemaVersion ?? 'missing'}. This build supports version ${PROJECT_SCHEMA_VERSION}.`);
+    throw new Error(`Versione dello schema non supportata: ${input.schemaVersion ?? 'assente'}. Questa versione supporta lo schema ${PROJECT_SCHEMA_VERSION}.`);
   }
   if (!Array.isArray(input.features) || !Array.isArray(input.relationships)) throw new Error('Nel progetto mancano gli elenchi degli elementi o delle relazioni.');
   const project = structuredClone(input);
   project.id ||= createId('project');
-  project.name = String(project.name || 'Imported project').slice(0, 120);
+  project.name = String(project.name || 'Progetto importato').slice(0, 120);
   project.settings ||= createProject().settings;
-  project.settings.map ||= { center: [12.4964, 41.9028], zoom: 6 };
+  project.settings.map ||= { center: [13.35712, 38.12016], zoom: 18, basemap: 'streets' };
   project.metadata ||= { source: 'Imported project', notes: '' };
   for (const feature of project.features) {
     if (!feature || typeof feature.id !== 'string' || !ASSET_TYPES[feature.type] || !feature.geometry || !feature.properties) {
