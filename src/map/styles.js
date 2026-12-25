@@ -16,6 +16,19 @@ export function featureStyle(feature, selected = false) {
   const geometryType = feature.getGeometry()?.getType();
   const label = feature.get('label') || '';
   const width = selected ? 4 : 2.5;
+  if (geometryType === 'Polygon' || geometryType === 'MultiPolygon') {
+    return new Style({
+      fill: new Fill({ color: selected ? 'rgba(38,183,167,.34)' : 'rgba(75,145,185,.22)' }),
+      stroke: new Stroke({ color: selected ? '#087c71' : (palette[type] || '#568ebc'), width: selected ? 3 : 1.8 }),
+      text: new Text({
+        text: label,
+        font: '600 10px system-ui, sans-serif',
+        fill: new Fill({ color: '#143d39' }),
+        stroke: new Stroke({ color: 'rgba(255,255,255,.92)', width: 3 }),
+        overflow: true,
+      }),
+    });
+  }
   if (geometryType === 'LineString') {
     return [
       new Style({ stroke: new Stroke({ color: selected ? '#123f3b' : 'rgba(255,255,255,.96)', width: selected ? 8 : 6, lineCap: 'round', lineJoin: 'round' }) }),
