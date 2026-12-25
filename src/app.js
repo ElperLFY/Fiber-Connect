@@ -1082,7 +1082,18 @@ function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   else $('#modal-body').append(body);
   for (const item of buttons) {
     const button = document.createElement('button'); button.className = `button ${item.primary ? 'button-primary' : 'button-quiet'}`; button.textContent = item.label;
-    button.addEventListener('click', () => { item.action?.(); if (item.close !== false) $('#modal-dialog').close(); }); $('#modal-footer').append(button);
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        await item.action?.();
+        if (item.close !== false && $('#modal-dialog').open) $('#modal-dialog').close();
+      } catch (error) {
+        toast(error?.message || 'Operazione non riuscita.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    $('#modal-footer').append(button);
   }
   $('#modal-dialog').showModal();
 }
