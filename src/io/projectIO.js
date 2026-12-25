@@ -34,8 +34,8 @@ export function buildAssetCsv(project) {
       ];
     }),
   ];
-  const csv = rows.map(row => row.map(csvCell).join(',')).join('\\r\\n');
-  return `\\uFEFF${csv}`;
+    const csv = rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+  return `\uFEFF${csv}`;
 }
 
 export function exportAssetCsv(project) {
