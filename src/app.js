@@ -529,11 +529,11 @@ async function loadPalermoScenario() {
     const existing = new Set(state.project.features.map(feature => feature.properties?.attributes?.osmRef).filter(Boolean));
     const additions = result.features.filter(feature => !existing.has(feature.properties.attributes.osmRef));
     if (!additions.length) {
-      setStatus('Area già importata: le geometrie OSM presenti sono state conservate.');
+      setStatus('Nessuna nuova geometria: gli elementi OSM già presenti sono stati conservati.');
       map.updateSize();
       setMobilePanel('map');
-      markDirty('Scenario di Palermo già presente: inquadratura ripristinata');
-      toast('Lo scenario è già presente. Ho ripristinato la vista dell’area.', 'success');
+      markDirty('Rilevamento OSM già eseguito: inquadratura ripristinata');
+      toast('Le geometrie OSM sono già presenti. Ho ripristinato la vista dell’area.', 'success');
       return;
     }
     state.project.features.push(...additions);
@@ -547,10 +547,10 @@ async function loadPalermoScenario() {
     renderAll();
     setMobilePanel('map');
     markDirty(`Rilevamento OSM · ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade aggiunti`);
-    toast(`Importati ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade da OpenStreetMap.`, 'success');
+    toast(`Rilevate ${additions.filter(item => item.type === 'building_footprint').length} sagome edificio e ${additions.filter(item => item.type === 'road').length} strade da OpenStreetMap.`, 'success');
   } catch (error) {
     toast(error.message || 'Impossibile importare l’area visibile.', 'error');
-    setStatus('Caricamento scenario non riuscito');
+    setStatus('Rilevamento OSM non riuscito');
   } finally {
     clearTimeout(timeout);
     if (button) { button.disabled = false; button.textContent = 'Rileva edifici + strade (OSM)'; }
