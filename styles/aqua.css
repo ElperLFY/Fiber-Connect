@@ -141,3 +141,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .relationship-remove-button:hover{background:#ffe5e7;border-color:#dc969d}
 
 .project-library-row{border-color:var(--line);background:var(--panel)}.project-library-copy small{color:var(--muted)}
+
+
+/* Building-to-PTE capacity estimation */
+.building-estimate-tools,.pte-capacity-panel{background:#f4faf8;border-color:#d7eae4}
+.building-estimate-note,.pte-capacity-note,.pte-capacity-row span{color:#68857d}
+.pte-capacity-row strong{color:#244d45}
+.pte-capacity-status.adequate{background:#e0f4e9;color:#176346}
+.pte-capacity-status.insufficient{background:#fff0ee;color:#a83c42}
