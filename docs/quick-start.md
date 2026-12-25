@@ -43,6 +43,8 @@ Durante il posizionamento di una strada puoi trascinare direttamente la mappa e 
 
 Il riquadro **FTTH Planner** sulla mappa apre l'esercitazione. Prima di premere *Avvia esercitazione*, inquadra l'area scelta: se non esiste già un OLT, viene inserita una **Centrale TLC / POP (OLT)** didattica al centro della vista. Poi costruisci la catena OLT → cavo Primario → armadio → splitter → cavo Distribuzione → PTE/ROE → cavo Derivazione utente → accesso edificio.
 
+**Come creare il feeder:** non cercare un pulsante Feeder separato. Scegli **Aggiungi → Cavo ottico**, disegna la linea, selezionala e apri **Dettagli → Attributi tecnici → Tipologia cavo**; imposta **Primario (feeder)** e premi **Salva proprietà**. Il planner usa un unico oggetto Cavo ottico con categorie diverse, perché feeder, distribuzione e derivazione sono ruoli dello stesso tipo di elemento. I nuovi cavi partono da **Distribuzione**, quindi ricordati di cambiarne la categoria per la tratta primaria.
+
 Per ogni tratto usa la relazione **Alimenta** nel verso dalla centrale verso l'utente e senza saltare la tappa successiva. Ogni collegamento consecutivo conforme al manuale assegna **+5 PT**; le tappe completate assegnano ulteriori bonus. Gli errori tecnici, le relazioni invertite o i collegamenti che saltano una tappa diventano rossi e sottraggono punti (**-XX PT**). Correggere un errore recupera la penalità e assegna un bonus correzione di **+5 PT**. Il totale e l'ultima variazione **+XX / -XX PT** sono mostrati direttamente nel riquadro sulla mappa.
 
 Premi **Suggerimento** nel riquadro FTTH Planner per ricevere indicazioni contestuali. Le correzioni degli errori attivi hanno priorità; altrimenti il sistema mostra la prossima tappa da realizzare secondo il manuale.
