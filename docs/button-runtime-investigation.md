@@ -33,7 +33,7 @@ document.querySelector('#some-button').addEventListener('click', handler);
 
 If a selector returns `null`—for example after an HTML/JavaScript rename mismatch—calling `addEventListener` throws synchronously. In a long top-level registration sequence, that one exception prevents every later registration statement from running.
 
-This repository has already had selector-collection mistakes involving `querySelector` versus `querySelectorAll`. The current branch introduces one guarded `bind()` helper for static ID-based controls. It logs a missing control and continues registering the remaining handlers; it also reports synchronous and asynchronous handler failures through the console and the toast area.
+This repository has already had selector-collection mistakes involving `querySelector` versus `querySelectorAll`. The current branch introduces `src/ui/events.js`, a dependency-free event-binding utility. Its guarded `bind()` helper logs a missing control and continues registering the remaining handlers; it also reports synchronous and asynchronous handler failures through the console and the toast area. Its `delegate()` helper routes repeated controls through one root listener.
 
 ### 3. The responsive breakpoints disagreed
 
@@ -47,7 +47,9 @@ The branch aligns the mobile layout and JavaScript media checks at 900px.
 - The local project and DOM controls are initialized first. The map controller is then loaded with a dynamic import inside a `try/catch`.
 - If OpenLayers fails to load, project navigation, project creation/import/export, validation, and other non-map UI remain available. Map-specific operations report that cartography is unavailable rather than taking down the entire app.
 - Added a guarded `bind(selector, eventName, handler)` helper for static controls. A missing selector is logged and skipped without aborting later bindings.
-- Added error reporting for synchronous exceptions and rejected promises from bound controls.
+- Added error reporting for synchronous exceptions and rejected promises from bound and delegated controls.
+- Moved browser event binding into `src/ui/events.js` and added Node tests that dispatch mocked click/change events through the helper, including clicks on nested tab icons.
+- Guarded `localStorage` reads/writes so privacy restrictions cannot stop initial rendering or project switching.
 - Kept the mobile navigation delegated from the document using `closest('.mobile-nav-button')`. Event bubbling makes this a standard event-delegation pattern and it also handles taps on the icon/text inside the button.
 - Aligned responsive CSS and JavaScript checks at 900px.
 - Changed the app/CSS query strings so a stale cached entry file is less likely to keep the previous startup code.
@@ -65,7 +67,7 @@ Taken together, the source points more strongly to an app-startup/module-graph f
 
 ## Test coverage and remaining proof
 
-The existing CI previously ran Node tests and syntax checks, but did not instantiate the browser app, load the remote OpenLayers module graph, or exercise physical touchscreen hit-testing. The new tests are regression checks over the actual HTML/CSS/JavaScript source and verify the startup isolation and bindings. CI passing is useful evidence, but it is not the same thing as a real Android browser test.
+The existing CI previously ran Node tests and syntax checks, but did not instantiate the browser app, load the remote OpenLayers module graph, or exercise physical touchscreen hit-testing. The new tests combine source-level regression checks with runtime tests of the isolated event-binding module using fake DOM targets. They verify real handler invocation, missing-control behavior, synchronous/async error reporting, and delegated click targeting. CI passing is useful evidence, but it is not the same thing as a real Android browser test.
 
 To confirm the original live-device cause conclusively, a browser trace would still be needed: the first console error and any failed requests for `src/app.js`, `src/map/MapController.js`, and the jsDelivr OpenLayers modules.
 
