@@ -134,9 +134,9 @@ test('un annullamento esterno ferma il caricamento senza tentare il secondo endp
     calls.push({ url, options });
     controller.abort();
     return new Promise((resolve, reject) => {
-      options.signal.addEventListener('abort', () => {
-        reject(new DOMException('Request aborted', 'AbortError'));
-      }, { once: true });
+      const rejectOnAbort = () => reject(new DOMException('Request aborted', 'AbortError'));
+      if (options.signal.aborted) rejectOnAbort();
+      else options.signal.addEventListener('abort', rejectOnAbort, { once: true });
     });
   };
 
