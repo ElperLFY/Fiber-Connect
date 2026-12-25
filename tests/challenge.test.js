@@ -132,9 +132,10 @@ test('a skipped OLT-to-cabinet link explains that feeder is a cable category, no
 
   const mistake = evaluateChallenge(project).mistakes.find(item => item.code === 'MANUAL_SEQUENCE');
   assert.ok(mistake);
-  assert.match(mistake.hint, /non esiste nel menu Aggiungi/i);
-  assert.match(mistake.hint, /Cavo ottico classificato come Primario/i);
-  assert.match(mistake.hint, /Centrale OLT al cavo e dal cavo all’Armadio/i);
+  assert.match(mistake.hint, /Cavo ottico/);
+  assert.match(mistake.hint, /Primario \\(feeder\\)/);
+  assert.match(mistake.hint, /OLT → cavo → Armadio/);
+  assert.ok(mistake.hint.length < 150, 'anche l’hint di correzione deve restare breve');
 
   const hints = getChallengeHints(project);
   assert.equal(hints[0].kind, 'correction');
