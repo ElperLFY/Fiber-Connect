@@ -117,7 +117,7 @@ test('hints guide an OLT-only project to create the feeder stage first', async (
   assert.ok(hints.length > 0);
   assert.match(hints[0].title, /tratta primaria/i);
   assert.match(hints[0].detail, /Cavo ottico/);
-  assert.match(hints[0].detail, /Primario \\(feeder\\)/);
+  assert.ok(hints[0].detail.includes('Primario (feeder)'));
   assert.match(hints[0].detail, /OLT → cavo → Armadio/);
   assert.ok(hints[0].detail.length < 150, 'il suggerimento deve restare breve e operativo');
 });
@@ -133,13 +133,13 @@ test('a skipped OLT-to-cabinet link explains that feeder is a cable category, no
   const mistake = evaluateChallenge(project).mistakes.find(item => item.code === 'MANUAL_SEQUENCE');
   assert.ok(mistake);
   assert.match(mistake.hint, /Cavo ottico/);
-  assert.match(mistake.hint, /Primario \\(feeder\\)/);
+  assert.ok(mistake.hint.includes('Primario (feeder)'));
   assert.match(mistake.hint, /OLT → cavo → Armadio/);
   assert.ok(mistake.hint.length < 150, 'anche l’hint di correzione deve restare breve');
 
   const hints = getChallengeHints(project);
   assert.equal(hints[0].kind, 'correction');
-  assert.match(hints[0].detail, /Primario \\(feeder\\)/);
+  assert.ok(hints[0].detail.includes('Primario (feeder)'));
 });
 
 test('hints prioritise correcting a broken manual sequence', async () => {
