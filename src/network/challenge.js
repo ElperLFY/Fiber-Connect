@@ -255,8 +255,8 @@ export function evaluateChallenge(project) {
         ? `La relazione Alimenta va nel verso opposto. Verifica che il flusso proceda dalla centrale verso l’utente; da “${stageLabels[from]}” il passaggio previsto è “${expected}”.`
         : `Dopo “${stageLabels[from]}” il manuale prevede “${expected}”, non “${stageLabels[to]}”. Inserisci l’elemento intermedio corretto e collega i due tratti in sequenza.`,
       hint: reversed
-        ? `Seleziona “${stageLabels[from]}” come origine e “${stageLabels[to]}” come destinazione corretta solo dopo aver verificato la sequenza. La relazione Alimenta deve seguire OLT → utente.`
-        : `La prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
+        ? `La relazione è invertita: controlla il verso e ricrea Alimenta dalla tappa più vicina alla centrale verso quella successiva. Dopo “${stageLabels[to]}” la tappa ammessa è “${stageLabels[expectedNextStage.get(to)] || 'nessuna tappa diretta'}”.`
+        : `Come indicato dal manuale, la prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
       points: 10,
       featureId: relation.from,
     });
@@ -375,4 +375,78 @@ export function getChallengeHints(project) {
 
   if (!hints.length) add('Progetto completato', 'La catena principale è completa e non risultano violazioni attive delle regole controllate. Ricontrolla i dati sul campo prima di considerare il progetto esecutivo.', 'complete');
   return hints.slice(0, 3);
+}
+
+function pushScoreEvent(session, delta, title, detail) {
+  session.events ||= [];
+  session.events.unshift({
+    id: `event-${Date.now()}-${session.events.length}`,
+    delta,
+    title,
+    detail,
+    createdAt: new Date().toISOString(),
+  });
+  session.events = session.events.slice(0, 30);
+}
+
+export function updateChallengeRating(session, evaluation) {
+  if (!session || !evaluation) throw new Error('Sessione o valutazione dell’esercitazione non valida.');
+  const previousRules = session.ruleStates || {};
+  const nextRules = {};
+  for (const objective of evaluation.objectives || []) {
+    nextRules[objective.id] = objective.complete;
+    if (objective.complete && previousRules[objective.id] !== true) {
+      pushScoreEvent(session, objective.points, objective.title, objective.detail);
+    } else if (!objective.complete && previousRules[objective.id] === true) {
+      pushScoreEvent(session, -objective.points, `Obiettivo non più soddisfatto: ${objective.title}`, 'Il punteggio riflette nuovamente lo stato attuale del progetto.');
+    }
+  }
+
+  const currentManualLinks = evaluation.compliantFeedLinks || [];
+  const currentManualIds = new Set(currentManualLinks.map(item => item.id));
+  const previousManualIds = new Set(session.activeManualLinks || []);
+  for (const reward of currentManualLinks) {
+    if (!previousManualIds.has(reward.id)) {
+      pushScoreEvent(session, reward.points, reward.title, reward.detail);
+    }
+  }
+  for (const previousId of previousManualIds) {
+    if (!currentManualIds.has(previousId)) {
+      pushScoreEvent(session, -5, 'Collegamento conforme al manuale rimosso o modificato', 'Il bonus del collegamento corretto viene tolto perché la relazione non rispetta più la sequenza FTTH prevista.');
+    }
+  }
+
+  const previousMistakes = session.activeMistakes || [];
+  const currentMistakes = evaluation.mistakes || [];
+  const currentIds = new Set(currentMistakes.map(item => item.id));
+  const previousIds = new Set(previousMistakes.map(item => item.id));
+  for (const mistake of currentMistakes) {
+    if (!previousIds.has(mistake.id)) {
+      pushScoreEvent(session, -mistake.points, mistake.title, mistake.detail);
+    }
+  }
+
+  session.resolvedMistakes ||= [];
+  for (const previous of previousMistakes) {
+    if (currentIds.has(previous.id)) continue;
+    if (session.resolvedMistakes.some(item => item.id === previous.id)) continue;
+    const repairBonus = 5;
+    session.resolvedMistakes.push({ id: previous.id, recovered: previous.points, bonus: repairBonus });
+    pushScoreEvent(session, previous.points + repairBonus, `Errore corretto: ${previous.title}`, `Penalità recuperata (+${previous.points}) e bonus correzione (+${repairBonus}).`);
+  }
+
+  const completedPoints = (evaluation.objectives || [])
+    .filter(item => item.complete)
+    .reduce((sum, item) => sum + item.points, 0);
+  const activePenalties = currentMistakes.reduce((sum, item) => sum + item.points, 0);
+  const repairBonuses = session.resolvedMistakes.reduce((sum, item) => sum + item.bonus, 0);
+  const manualCompliancePoints = currentManualLinks.reduce((sum, item) => sum + item.points, 0);
+
+  session.score = completedPoints + manualCompliancePoints - activePenalties + repairBonuses;
+  session.ruleStates = nextRules;
+  session.activeMistakes = currentMistakes.map(item => ({ ...item }));
+  session.activeManualLinks = [...currentManualIds];
+  session.metrics = evaluation.metrics;
+  session.updatedAt = new Date().toISOString();
+  return session.score;
 }
