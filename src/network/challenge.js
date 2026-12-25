@@ -116,7 +116,7 @@ function networkStage(feature) {
   return null;
 }
 
-const FEEDER_SETUP_HINT = 'Non cercare un elemento separato chiamato “Feeder”: non esiste nel menu Aggiungi. Il feeder è un Cavo ottico classificato come Primario. Scegli Aggiungi → Cavo ottico (su desktop: Inserisci infrastruttura → Cavo ottico), disegna la linea, selezionala e in Dettagli → Attributi tecnici imposta Tipologia cavo = “Primario (feeder)”; poi premi Salva proprietà. Attenzione: i nuovi cavi partono da “Distribuzione”, quindi devi cambiarne la categoria. Infine crea Alimenta dalla Centrale OLT al cavo e dal cavo all’Armadio.';
+const FEEDER_SETUP_HINT = 'Crea un Cavo ottico, imposta Tipologia cavo = “Primario (feeder)” e collega OLT → cavo → Armadio con “Alimenta”.';
 
 const ERROR_PENALTIES = Object.freeze({
   DUPLICATE_OR_MISSING_ID: 15,
