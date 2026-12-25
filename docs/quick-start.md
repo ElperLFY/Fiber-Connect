@@ -14,13 +14,17 @@ Non devi scaricare o caricare un'immagine per vedere queste mappe. Sono servizi 
 
 ## 2. Importare OpenStreetMap nell'area visibile
 
-Inquadra sulla mappa la zona che vuoi importare, quindi apri il pannello *Progetto* e premi **Importa OSM nell'area visibile**. L'applicazione prende il riquadro geografico corrente (extent della vista), interroga Overpass e importa:
+Inquadra sulla mappa la zona che vuoi importare, quindi apri il pannello *Progetto* e premi **Rileva edifici + strade (OSM)**. L'applicazione prende il riquadro geografico corrente (extent della vista), interroga Overpass e importa:
 - edifici OSM come poligoni *Sagoma edificio*;
 - strade OSM come linee *Strada*.
 
 Non è un caricamento di un'immagine: vengono importati oggetti vettoriali che puoi selezionare e modificare. Il riquadro è limitato a 0,06° per asse; se compare un avviso di area troppo estesa, aumenta lo zoom e riprova. Se il primo endpoint Overpass va in timeout, l'app prova il secondo server con un timeout indipendente.
 
 Le geometrie OSM non sono un rilievo certificato. Verifica confini, accessi, posizioni e condizioni sul campo prima di usarle per un progetto esecutivo.
+
+### Stimare le porte del PTE in base al fabbricato
+
+Dopo aver importato gli edifici OSM, seleziona un PTE: Fiber-Connect cerca la sagoma che lo contiene oppure quella più vicina entro 15 m. Seleziona poi la sagoma associata e inserisci il numero di piani e le UI per piano; il pulsante **🎲 Randomizza unità** può generare una simulazione. Tornando sul PTE, vedrai le porte utente necessarie confrontate con quelle dichiarate. Per dati reali, sostituisci sempre la simulazione con il numero di unità rilevato.
 
 ## 3. Disegnare una rete o un'area
 
@@ -76,7 +80,7 @@ I dati restano nel browser corrente finché non esporti una copia. Per trasferir
 
 ## 7. Dati cartografici e importazioni
 
-Per importare un'altra zona non devi usare lo scenario di Palermo: porta la mappa sull'area desiderata e usa **Importa OSM nell'area visibile**. La richiesta include strade ed edifici OSM nel riquadro attualmente inquadrato, entro il limite geografico indicato nell'interfaccia.
+Per importare un'altra zona non devi usare lo scenario di Palermo: porta la mappa sull'area desiderata e usa **Rileva edifici + strade (OSM)**. La richiesta include strade ed edifici OSM nel riquadro attualmente inquadrato, entro il limite geografico indicato nell'interfaccia.
 
 Fonti utili per verificare e preparare dati:
 - **OpenStreetMap / Overpass Turbo**: consente di esplorare gli oggetti cartografici e controllare i tag disponibili.
