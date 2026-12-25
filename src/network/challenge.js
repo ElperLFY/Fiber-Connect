@@ -102,6 +102,8 @@ function networkStage(feature) {
   return null;
 }
 
+const FEEDER_SETUP_HINT = 'Non cercare un elemento separato chiamato “Feeder”: non esiste nel menu Aggiungi. Il feeder è un Cavo ottico classificato come Primario. Scegli Aggiungi → Cavo ottico (su desktop: Inserisci infrastruttura → Cavo ottico), disegna la linea, selezionala e in Dettagli → Attributi tecnici imposta Tipologia cavo = “Primario (feeder)”; poi premi Salva proprietà. Attenzione: i nuovi cavi partono da “Distribuzione”, quindi devi cambiarne la categoria. Infine crea Alimenta dalla Centrale OLT al cavo e dal cavo all’Armadio.';
+
 const ERROR_PENALTIES = Object.freeze({
   DUPLICATE_OR_MISSING_ID: 15,
   DUPLICATE_RELATIONSHIP_ID: 15,
@@ -246,7 +248,9 @@ export function evaluateChallenge(project) {
     }
 
     const reversed = from > to;
-    const expected = stageLabels[expectedNextStage.get(from)] || 'nessun collegamento diretto previsto';
+    const expectedIndex = expectedNextStage.get(from);
+    const expected = stageLabels[expectedIndex] || 'nessun collegamento diretto previsto';
+    const nextAfterTargetIndex = expectedNextStage.get(to);
     mistakes.push({
       id: `feed-sequence:${relation.id}`,
       code: reversed ? 'FEED_DIRECTION' : 'MANUAL_SEQUENCE',
@@ -255,8 +259,10 @@ export function evaluateChallenge(project) {
         ? `La relazione Alimenta va nel verso opposto. Verifica che il flusso proceda dalla centrale verso l’utente; da “${stageLabels[from]}” il passaggio previsto è “${expected}”.`
         : `Dopo “${stageLabels[from]}” il manuale prevede “${expected}”, non “${stageLabels[to]}”. Inserisci l’elemento intermedio corretto e collega i due tratti in sequenza.`,
       hint: reversed
-        ? `La relazione è invertita: controlla il verso e ricrea Alimenta dalla tappa più vicina alla centrale verso quella successiva. Dopo “${stageLabels[to]}” la tappa ammessa è “${stageLabels[expectedNextStage.get(to)] || 'nessuna tappa diretta'}”.`
-        : `Come indicato dal manuale, la prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
+        ? `La relazione è invertita: controlla il verso e ricrea Alimenta dalla tappa più vicina alla centrale verso quella successiva. Dopo “${stageLabels[to]}” la tappa ammessa è “${stageLabels[nextAfterTargetIndex] || 'nessuna tappa diretta'}”.${nextAfterTargetIndex === 1 ? ` ${FEEDER_SETUP_HINT}` : ''}`
+        : expectedIndex === 1
+          ? `Come indicato dal manuale, dopo “${stageLabels[from]}” serve “${expected}”. ${FEEDER_SETUP_HINT}`
+          : `Come indicato dal manuale, la prossima tappa dopo “${stageLabels[from]}” è “${expected}”. Aggiungila e collega prima l’origine alla tappa prevista.`,
       points: 10,
       featureId: relation.from,
     });
@@ -309,7 +315,7 @@ export function getChallengeHints(project) {
     const building = get(feature => feature.type === 'building');
 
     if (!feeder) {
-      add('Crea la tratta primaria', 'Aggiungi un Cavo ottico e imposta Tipologia cavo = Primario (feeder). Poi crea Alimenta dalla centrale OLT verso il cavo.');
+      add('Crea la tratta primaria', FEEDER_SETUP_HINT);
     } else if (!hasFeed(olt, feeder)) {
       add('Collega la centrale al feeder', 'Seleziona la centrale OLT → Aggiungi relazione → seleziona il cavo Primario → Alimenta.');
     } else if (!cabinet) {
