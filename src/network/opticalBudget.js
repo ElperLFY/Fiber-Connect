@@ -1,5 +1,6 @@
 import { findPath } from './graph.js';
 import { lineLengthKm } from './challenge.js';
+import { traceOpticalPortPath } from './optics.js';
 
 export async function loadOpticalProfile(fetchImpl = globalThis.fetch) {
   if (typeof fetchImpl !== 'function') throw new Error('Il browser non supporta il caricamento del profilo ottico.');
@@ -24,9 +25,40 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
   const pathFeatures = path.map(id => byId.get(id)).filter(Boolean);
   const cableFeatures = pathFeatures.filter(feature => feature.type === 'cable');
   const splitterFeatures = pathFeatures.filter(feature => feature.type === 'splitter');
-  const spliceCount = pathFeatures.filter(feature => feature.type === 'splice_closure').length;
-  const cableKm = cableFeatures.reduce((total, feature) => total + lineLengthKm(feature.geometry), 0);
-  const splitterBreakdown = splitterFeatures.map(feature => {
+  const assetCableKm = cableFeatures.reduce((total, feature) => total + lineLengthKm(feature.geometry), 0);
+
+  const oltPorts = (project.opticalPorts || []).filter(port =>
+    port.assetId === oltId && port.direction === 'pon' && port.status !== 'retired'
+  );
+  const ptePorts = (project.opticalPorts || []).filter(port =>
+    port.assetId === pteId && port.direction === 'customer' && port.status !== 'retired'
+  );
+  const fibreRoutes = [];
+  for (const oltPort of oltPorts) {
+    for (const ptePort of ptePorts) {
+      const route = traceOpticalPortPath(project, oltPort.id, ptePort.id);
+      if (route) fibreRoutes.push({ oltPort, ptePort, route });
+    }
+  }
+  const fibreRoute = fibreRoutes.sort((a, b) => a.route.fibers.length - b.route.fibers.length)[0] || null;
+  const fibreCableIds = fibreRoute
+    ? [...new Set(fibreRoute.route.fibers.map(item => item.cableId))]
+    : [];
+  const cableKm = fibreRoute
+    ? fibreCableIds.reduce((total, id) => {
+      const feature = byId.get(id);
+      return total + (feature ? lineLengthKm(feature.geometry) : 0);
+    }, 0)
+    : assetCableKm;
+
+  const splitterIds = fibreRoute
+    ? fibreRoute.route.splitters
+    : splitterFeatures.map(feature => feature.id);
+  const budgetSplitters = splitterIds.map(id => byId.get(id)).filter(Boolean);
+  const spliceCount = fibreRoute
+    ? fibreRoute.route.edges.filter(edge => edge.kind === 'splice').length
+    : pathFeatures.filter(feature => feature.type === 'splice_closure').length;
+  const splitterBreakdown = budgetSplitters.map(feature => {
     const ratio = String(feature.properties?.attributes?.splitterRatio || '');
     return {
       assetId: feature.id,
@@ -52,6 +84,21 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
     path,
     pathLabels: pathFeatures.map(feature => feature.properties?.label || feature.id),
     cableKm,
+    assetCableKm,
+    fiberRouteUsed: Boolean(fibreRoute),
+    fiberRoute: fibreRoute ? {
+      oltPort: fibreRoute.oltPort.label,
+      ptePort: fibreRoute.ptePort.label,
+      fiberCount: fibreRoute.route.fibers.length,
+      fiberRouteLabels: fibreRoute.route.path.map(id => {
+        const port = (project.opticalPorts || []).find(item => item.id === id);
+        if (port) return port.label;
+        const termination = (project.fiberTerminations || []).find(item => item.id === id);
+        if (!termination) return id;
+        const fiber = (project.fiberEntities || []).find(item => item.id === termination.fiberId);
+        return (byId.get(termination.cableId)?.properties?.label || termination.cableId) + ' · Fibra ' + (fiber?.fiberNumber || '?') + ' ' + termination.end;
+      }),
+    } : null,
     spliceCount,
     connectorCount,
     splitterBreakdown,
@@ -64,6 +111,9 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
     maxLossDb: profile.maxLossDb,
     marginDb,
     acceptable: unknownSplitters.length === 0 && marginDb >= 0,
-    note: 'Stima didattica: connettori assunti dal profilo se non specificati sugli elementi. Perdite e soglia devono essere sostituite con i dati dei componenti reali.',
+    note: (fibreRoute
+      ? 'Percorso fibra-per-fibra tracciato tra una porta PON OLT e una porta utente PTE.'
+      : 'Percorso stimato usando le relazioni tra apparati; non è stata trovata una connessione esplicita tra singole porte e fibre.')
+      + ' Connettori assunti dal profilo se non specificati. Perdite e soglia devono essere sostituite con i dati dei componenti reali.',
   };
 }
