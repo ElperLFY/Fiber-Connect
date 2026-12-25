@@ -39,3 +39,23 @@ test('il CSV mantiene la geometria di sagome edificio e strade', () => {
   assert.ok(csv.includes('way/123'));
   assert.ok(csv.includes('asphalt'));
 });
+
+ 
+test('CSV formula-like names are neutralized for spreadsheet applications', async () => {
+  const { sanitizeCsvValue } = await import('../src/io/projectIO.js');
+  assert.equal(sanitizeCsvValue('=1+1'), "'=1+1");
+  assert.equal(sanitizeCsvValue('  +SUM(A1:A2)'), "'  +SUM(A1:A2)");
+  assert.equal(sanitizeCsvValue('@HYPERLINK("https://example.test")'), String.fromCharCode(39) + '@HYPERLINK("https://example.test")');
+  assert.equal(sanitizeCsvValue('Nome normale'), 'Nome normale');
+  assert.equal(sanitizeCsvValue(42), '42');
+});
+
+test('exported OSM names cannot inject spreadsheet formulas', () => {
+  const project = createProject('OSM');
+  project.features.push(createFeature('building_footprint', {
+    type: 'Polygon',
+    coordinates: [[[13.35, 38.12], [13.351, 38.12], [13.351, 38.121], [13.35, 38.121], [13.35, 38.12]]],
+  }, { label: '=HYPERLINK("https://example.test","open")', attributes: { source: 'OpenStreetMap' } }));
+  const csv = buildAssetCsv(project);
+  assert.ok(csv.includes(String.fromCharCode(39) + '=HYPERLINK'));
+});
