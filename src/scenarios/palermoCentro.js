@@ -125,21 +125,44 @@ export function parseOverpassScenario(payload) {
   return features;
 }
 
-export async function loadPalermoCentroScenario({ fetchImpl = globalThis.fetch, signal } = {}) {
+const OVERPASS_ATTEMPT_TIMEOUT_MS = 25_000;
+
+export async function loadPalermoCentroScenario({
+  fetchImpl = globalThis.fetch,
+  signal,
+  timeoutMs = OVERPASS_ATTEMPT_TIMEOUT_MS,
+} = {}) {
   if (typeof fetchImpl !== 'function') {
     throw new Error('Il browser non supporta il caricamento dei dati cartografici.');
+  }
+  if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    throw new Error('Il timeout dei server Overpass deve essere un numero positivo.');
   }
 
   const query = buildPalermoOverpassQuery();
   const errors = [];
 
   for (const endpoint of OVERPASS_ENDPOINTS) {
+    if (signal?.aborted) throw new Error('Caricamento dello scenario annullato.');
+
+    const attemptController = new AbortController();
+    let timedOut = false;
+    const abortFromCaller = () => attemptController.abort(signal.reason);
+    if (signal) {
+      signal.addEventListener('abort', abortFromCaller, { once: true });
+      if (signal.aborted) abortFromCaller();
+    }
+    const timeout = setTimeout(() => {
+      timedOut = true;
+      attemptController.abort();
+    }, timeoutMs);
+
     try {
       const response = await fetchImpl(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
         body: new URLSearchParams({ data: query }),
-        signal,
+        signal: attemptController.signal,
       });
       if (!response.ok) throw new Error(`Risposta HTTP ${response.status}`);
       const payload = await response.json();
@@ -153,7 +176,12 @@ export async function loadPalermoCentroScenario({ fetchImpl = globalThis.fetch, 
       };
     } catch (error) {
       if (signal?.aborted) throw new Error('Caricamento dello scenario annullato.');
-      errors.push(error?.message || String(error));
+      errors.push(timedOut
+        ? `Timeout dopo ${timeoutMs} ms su ${endpoint}`
+        : (error?.message || String(error)));
+    } finally {
+      clearTimeout(timeout);
+      signal?.removeEventListener('abort', abortFromCaller);
     }
   }
 
