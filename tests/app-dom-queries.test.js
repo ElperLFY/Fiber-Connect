@@ -46,7 +46,7 @@ test('la barra mobile presenta le cinque sezioni italiane e instrada i tocchi', 
   assert.ok(app.includes("document.addEventListener('click', event =>"));
   assert.ok(app.includes("event.target?.closest?.('.mobile-nav-button')"));
   const panelFunction = app.slice(app.indexOf('function setMobilePanel'), app.indexOf('const map = new MapController'));
-  const selectorLoop = panelFunction.split(String.fromCharCode(10)).find(line => line.includes('.mobile-nav-button').forEach'));
+  const selectorLoop = panelFunction.split(String.fromCharCode(10)).find(line => line.includes('.mobile-nav-button') && line.includes('.forEach'));
   assert.ok(selectorLoop?.trim().startsWith("$$("), 'la funzione deve usare querySelectorAll');
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel'));
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel [data-mobile-section="data"]'));
