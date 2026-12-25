@@ -70,3 +70,25 @@ test('point assets snap to the nearest visible optical cable centre line', () =>
     'Snap must be added after Draw to adjust its pointer coordinates first',
   );
 });
+
+ 
+test('the editor exposes OpenLayers Modify with separate geometry undo and redo history', async () => {
+  const mapController = await readFile(new URL('../src/map/MapController.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(mapController, /const Modify = ol\.interaction\.Modify/);
+  assert.match(mapController, /new Modify\(/);
+  assert.match(mapController, /geometryHistory = \[\]/);
+  assert.match(mapController, /undoGeometry\(\)/);
+  assert.match(mapController, /redoGeometry\(\)/);
+  assert.match(mapController, /getCurrentExtent4326\(\)/);
+  assert.match(html, /id="modify-geometry-button"/);
+  assert.match(html, /id="undo-edit-button"/);
+  assert.match(html, /id="redo-edit-button"/);
+});
+
+test('snap targets include cables, ducts and chambers, and hidden layers are not selectable', async () => {
+  const mapController = await readFile(new URL('../src/map/MapController.js', import.meta.url), 'utf8');
+  assert.match(mapController, /new Set\(\['cable', 'duct', 'chamber'\]\)/);
+  assert.match(mapController, /feature\.get\('hiddenByLayer'\) \? null/);
+  assert.match(mapController, /filter: feature => !feature\.get\('hiddenByLayer'\)/);
+});
