@@ -5,7 +5,7 @@ export const PALERMO_CENTRO_SCENARIO = Object.freeze({
   name: 'Palermo · Teatro Massimo',
   subtitle: 'Piazza Giuseppe Verdi e isolati circostanti',
   center: [13.35712, 38.12016],
-  zoom: 18,
+  zoom: 17,
   bounds: { south: 38.1187, west: 13.3555, north: 38.1217, east: 13.3592 },
   location: 'Piazza Giuseppe Verdi, Palermo, Italia',
 });
@@ -66,8 +66,8 @@ export function parseOverpassScenario(payload) {
 
     const osmRef = `way/${element.id}`;
     const common = {
-      status: 'surveyed',
-      notes: 'Geometria importata da OpenStreetMap. Verificare sul posto prima di usarla come dato esecutivo.',
+      status: 'planned',
+      notes: 'Geometria cartografica importata da OpenStreetMap; non verificata sul campo. Controllare confini e posizione prima della progettazione esecutiva.',
       attributes: { source: 'OpenStreetMap', osmRef, osmTags: tags },
     };
 
