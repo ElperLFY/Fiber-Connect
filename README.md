@@ -66,6 +66,7 @@ Questo progetto è un prototipo di pianificazione, non un sistema di progettazio
 ## Documentazione
 
 - [Architettura applicativa](docs/architecture.md)
+- [Guida rapida: uso, cartografia e limiti di importazione](docs/quick-start.md)
 - [Modello dei dati](docs/data-model.md)
 - [Indagine sui pulsanti e sull'avvio dell'app](docs/button-runtime-investigation.md)
 
