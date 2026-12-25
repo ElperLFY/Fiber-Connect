@@ -62,3 +62,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .map-title{max-width:112px}
   .map-title strong,.map-title small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* Controls in the drawing banner must remain tappable over the map. */
+.drawing-banner{pointer-events:auto;touch-action:manipulation}
+.project-menu-button{width:30px;height:30px;min-width:30px;padding:0;display:grid;place-items:center;line-height:1}
+.ellipsis-icon{width:16px;height:16px;display:flex;align-items:center;justify-content:center;gap:3px}
+.ellipsis-icon i{display:block;width:3px;height:3px;border-radius:50%;background:currentColor;flex:none}
+.project-menu-button:focus-visible{outline:2px solid #65cfc2;outline-offset:2px}
+@media(max-width:780px){
+  .project-menu-button{width:36px;height:36px;min-width:36px}
+  .ellipsis-icon{width:18px;height:18px;gap:3px}
+  .ellipsis-icon i{width:3.5px;height:3.5px}
+}
