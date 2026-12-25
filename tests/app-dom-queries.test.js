@@ -209,7 +209,7 @@ test('la creazione di una strada usa un mirino centrale e due acquisizioni A-B',
   assert.ok(html.includes('id="road-crosshair"'));
   assert.ok(html.includes('id="road-anchor-button"'));
   assert.ok(app.includes("map.captureRoadAnchor()"));
-  assert.ok(app.includes('Punto A fissato'));
+  assert.ok(app.includes('A fissato · inquadra il punto B'));
   assert.ok(app.includes('Fissa punto B'));
   assert.ok(app.includes('Trascina la mappa'));
   assert.ok(mainCss.includes('.road-crosshair{'));
