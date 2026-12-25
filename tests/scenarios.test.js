@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildPalermoOverpassQuery, parseOverpassScenario } from '../src/scenarios/palermoCentro.js';
+import { buildPalermoOverpassQuery, parseOverpassScenario, loadPalermoCentroScenario } from '../src/scenarios/palermoCentro.js';
 
 test('lo scenario di Palermo interroga edifici e strade nel riquadro configurato', () => {
   const query = buildPalermoOverpassQuery();
@@ -43,4 +43,31 @@ test('la conversione ignora elementi non validi e geometrie non compatibili', ()
 
 test('la conversione rifiuta una risposta Overpass malformata', () => {
   assert.throws(() => parseOverpassScenario({}), /non contiene un elenco/);
+});
+
+test('il caricamento scenario usa POST e ripiega sul secondo endpoint se il primo fallisce', async () => {
+  const calls = [];
+  const payload = { elements: [
+    { type: 'way', id: 700, tags: { building: 'yes', name: 'Edificio mock' }, geometry: [
+      { lat: 38.12, lon: 13.357 }, { lat: 38.12, lon: 13.358 },
+      { lat: 38.121, lon: 13.358 }, { lat: 38.121, lon: 13.357 },
+    ] },
+    { type: 'way', id: 701, tags: { highway: 'residential', name: 'Via mock' }, geometry: [
+      { lat: 38.12, lon: 13.356 }, { lat: 38.121, lon: 13.357 },
+    ] },
+  ] };
+
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options });
+    if (calls.length === 1) return { ok: false, status: 503 };
+    return { ok: true, json: async () => payload };
+  };
+
+  const result = await loadPalermoCentroScenario({ fetchImpl });
+  assert.equal(calls.length, 2);
+  assert.match(calls[0].url, /overpass-api\\.de/);
+  assert.match(calls[1].url, /overpass\\.private\\.coffee/);
+  assert.equal(calls[1].options.method, 'POST');
+  assert.equal(result.source, 'OpenStreetMap');
+  assert.deepEqual(result.features.map(feature => feature.type), ['building_footprint', 'road']);
 });
