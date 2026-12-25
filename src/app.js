@@ -195,7 +195,9 @@ function renderInspector(id) {
   if (geometry.type === 'Point') {
     coordinates = geometry.coordinates.map(value => Number(value).toFixed(6)).join(', ');
   } else if (geometry.type === 'Polygon') {
-    coordinates = `${geometry.coordinates[0]?.length || 0} vertici · ${geometry.coordinates.length} anelli`;
+    const outerRing = geometry.coordinates[0] || [];
+    const outerVertices = outerRing.length > 1 ? outerRing.length - 1 : outerRing.length;
+    coordinates = `${outerVertices} vertici esterni · ${geometry.coordinates.length} anelli`;
   } else {
     coordinates = `${geometry.coordinates.length} vertici`;
   }
