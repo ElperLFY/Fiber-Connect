@@ -71,12 +71,13 @@ Un trascinamento sposta la cartografia e non aggiunge vertici; un tap/click aggi
 Non serve attivare **Sposta**: la mappa è già trascinabile durante il tracciamento. Per annullare l'intero disegno usa **Annulla disegno** o il tasto **Esc**. Servono almeno due vertici per terminare la strada.
 
 ### Cavidotti e cavi ottici
-Seleziona **Percorso cavidotto** o **Cavo ottico**, quindi clicca/tocca i vertici successivi del percorso. Servono almeno due punti. Premi **Termina** nel banner oppure fai doppio clic per concludere la linea. Diversamente dalle strade, queste geometrie possono contenere più vertici e quindi seguire percorsi non rettilinei.
+Seleziona **Percorso cavidotto** o **Cavo ottico**, quindi clicca/tocca i vertici successivi del percorso. Servono almeno due punti. Durante il tracciamento del **Cavo ottico**, il pulsante **↶ Indietro** nel banner rimuove l’ultimo vertice inserito, senza annullare gli altri punti. Premi **Termina** nel banner oppure fai doppio clic per concludere la linea. Diversamente dalle strade, queste geometrie possono contenere più vertici e quindi seguire percorsi non rettilinei.
 
 ### Sagome degli edifici
 Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il perimetro e concludi con **Termina** o doppio clic. Il poligono viene chiuso automaticamente.
 
 ### Annullare o concludere un disegno
+- **↶ Indietro** (solo Cavo ottico) rimuove l'ultimo vertice inserito e permette di continuare dal punto precedente.
 - **Annulla disegno** interrompe il comando corrente senza salvare l'elemento.
 - **Esc** annulla il disegno corrente.
 - **Termina** conclude una strada, un cavidotto, un cavo ottico o un poligono. Per una strada lo usi una sola volta, dopo aver aggiunto tutti i vertici.
