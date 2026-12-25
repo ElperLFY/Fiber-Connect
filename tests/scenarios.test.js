@@ -12,11 +12,11 @@ test('lo scenario di Palermo interroga edifici e strade nel riquadro configurato
 
 test('la conversione OSM crea sagome poligonali e strade lineari', () => {
   const payload = { elements: [
-    { type: 'way', id: 100, tags: { building: 'yes', name: 'Edificio di prova' }, geometry: [
+    { type: 'way', id: 100, tags: { building: 'residential', name: 'Edificio di prova', 'building:levels': '3', height: '10', 'addr:street': 'Via di prova', 'addr:housenumber': '4' }, geometry: [
       { lat: 38.12, lon: 13.357 }, { lat: 38.12, lon: 13.358 },
       { lat: 38.121, lon: 13.358 }, { lat: 38.121, lon: 13.357 },
     ] },
-    { type: 'way', id: 200, tags: { highway: 'residential', name: 'Via di prova' }, geometry: [
+    { type: 'way', id: 200, tags: { highway: 'residential', name: 'Via di prova', lanes: '2', surface: 'asphalt', width: '7.5' }, geometry: [
       { lat: 38.12, lon: 13.356 }, { lat: 38.121, lon: 13.357 },
     ] },
   ] };
@@ -26,10 +26,16 @@ test('la conversione OSM crea sagome poligonali e strade lineari', () => {
   assert.equal(building.geometry.type, 'Polygon');
   assert.deepEqual(building.geometry.coordinates[0][0], building.geometry.coordinates[0].at(-1));
   assert.equal(building.properties.label, 'Edificio di prova');
+  assert.equal(building.properties.attributes.levels, 3);
+  assert.equal(building.properties.attributes.heightM, 10);
+  assert.equal(building.properties.attributes.addressNumber, '4');
   const road = features.find(feature => feature.type === 'road');
   assert.equal(road.geometry.type, 'LineString');
   assert.equal(road.properties.label, 'Via di prova');
   assert.equal(road.properties.attributes.osmRef, 'way/200');
+  assert.equal(road.properties.attributes.lanes, 2);
+  assert.equal(road.properties.attributes.surface, 'asphalt');
+  assert.equal(road.properties.attributes.widthM, 7.5);
 });
 
 test('la conversione ignora elementi non validi e geometrie non compatibili', () => {
