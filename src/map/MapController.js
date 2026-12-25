@@ -113,8 +113,8 @@ export class MapController {
       this.onPointerMove?.(lonLat);
     });
     // While drawing a road, every map tap captures the geographic coordinate
-    // under the fixed centre reticle. Map drags do not emit singleclick events.
-    this.map.on('singleclick', () => {
+    // under the fixed centre reticle. Map drags do not emit click events.
+    this.map.on('click', () => {
       if (this.activeDrawingType !== 'road') return;
       const size = this.map.getSize();
       if (!size || !size[0] || !size[1]) return;
