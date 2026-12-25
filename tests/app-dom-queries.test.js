@@ -56,7 +56,7 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-feeder-guidance-02"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-optical-splice-01"></script>'));
   assert.ok(app.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
     'la categoria feeder deve essere nominata esplicitamente nel selettore del cavo');
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
@@ -266,4 +266,15 @@ test('the FTTH HUD exposes signed score changes, a positive/negative history and
   assert.ok(mainCss.includes('.network-hud-feedback.negative'));
   assert.ok(mainCss.includes('.challenge-hint.correction'));
   assert.ok(aquaCss.includes('.network-hud-feedback.positive'));
+});
+
+
+test('le relazioni possono essere eliminate singolarmente senza cancellare gli elementi', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function removeRelationshipById(id)'));
+  assert.ok(app.includes('state.project.relationships = state.project.relationships.filter(item => item.id !== id)'));
+  assert.ok(app.includes('Gli elementi resteranno nel progetto'));
+  assert.ok(app.includes('createRelationshipDeleteButton(relation.id)'));
+  assert.ok(app.includes("bind('#open-relations-button', 'click'"));
+  assert.ok(app.includes('Giunzione ottica: collega un Cavo ottico a un Giunto ottico'));
 });
