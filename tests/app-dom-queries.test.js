@@ -51,12 +51,12 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-crosshair-manual-01')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-continuous-vertices-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-road-crosshair-manual-01"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-road-continuous-vertices-01"></script>'));
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
 });
 
@@ -201,17 +201,18 @@ test('la mappa vuota non mostra più un riquadro centrale che blocca l’area di
   assert.equal(aquaCss.includes('.empty-map-hint'), false);
 });
 
-test('la creazione di una strada usa un mirino centrale e due acquisizioni A-B', async () => {
+test('le strade si disegnano con tap continui e un solo comando finale con conteggio', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const mainCss = await readFile(new URL('../styles/main.css', import.meta.url), 'utf8');
 
   assert.ok(html.includes('id="road-crosshair"'));
-  assert.ok(html.includes('id="road-anchor-button"'));
-  assert.ok(app.includes("map.captureRoadAnchor()"));
-  assert.ok(app.includes('A fissato · inquadra il punto B'));
-  assert.ok(app.includes('Fissa punto B'));
-  assert.ok(app.includes('Trascina la mappa'));
+  assert.ok(html.includes('id="finish-draw-button"'));
+  assert.equal(html.includes('road-anchor-button'), false);
+  assert.ok(app.includes("map.getRoadVertexCount() < 2"));
+  assert.ok(app.includes("$('#finish-draw-button').textContent = `Termina (${count})`"));
+  assert.ok(app.includes('tocca la mappa per aggiungerlo'));
+  assert.ok(app.includes('un’unica strada continua'));
   assert.ok(mainCss.includes('.road-crosshair{'));
-  assert.ok(mainCss.includes('.road-anchor-marker{'));
+  assert.ok(mainCss.includes('.road-vertex-marker{'));
 });
