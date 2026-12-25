@@ -47,14 +47,15 @@ Il pannello destro mostra le proprietà dell'elemento selezionato. Su smartphone
 | **Giunto ottico** | Punto | Rappresenta una chiusura/box in cui le fibre possono essere giuntate o organizzate. |
 | **Splitter** | Punto | Rappresenta uno splitter ottico passivo e il relativo rapporto di divisione, ad esempio 1:16 o 1:32. |
 | **PTE / ROE** | Punto | Rappresenta il punto terminale ottico dell'edificio o della rete di accesso (terminologia variabile secondo l'architettura). |
-| **OLT / POP** | Punto | Rappresenta un nodo funzionale: l'OLT è l'apparato di terminazione della rete PON; POP identifica un punto di presenza più generale. |
+| **PCN** | Punto | Punto di Consegna Neutro: nodo di interconnessione/consegna che permette agli operatori di accedere alla rete dell'infrastruttura wholesale. È una funzione distinta dalla centrale OLT. |
+| **Centrale TLC / POP (OLT)** | Punto | Rappresenta il sito/nodo di presenza in cui è collocato l'OLT, apparato attivo che termina le linee PON. Nel modello didattico è il punto di origine della rete di accesso. |
 
 La geometria descrive **dove si trova** l'elemento. Non crea automaticamente collegamenti logici o continuità ottica tra elementi.
 
 ## 3. Disegnare gli elementi
 
 ### Elementi puntuali
-Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE o OLT/POP, quindi fai un singolo clic/tocco sulla posizione desiderata. L'elemento viene creato e può essere modificato nel pannello Dettagli.
+Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, PCN o Centrale TLC/OLT, quindi fai un singolo clic/tocco sulla posizione desiderata. L'elemento viene creato e può essere modificato nel pannello Dettagli.
 
 ### Strade: tracciamento continuo con mirino centrale
 La strada è una singola geometria lineare che può contenere molti vertici. Il disegno è continuo: non si apre alcuna finestra o menu fra un punto e l'altro.
@@ -89,7 +90,7 @@ I livelli permettono di mostrare o nascondere categorie di oggetti senza cancell
 | **Infrastruttura civile** | Camerette, armadi, pali, strade e percorsi cavidotto. |
 | **Rete ottica** | Cavi ottici, giunti, splitter e PTE/ROE. |
 | **Buildings / Edifici** | Accessi e sagome degli edifici. |
-| **Nodi funzionali** | OLT/POP. |
+| **Nodi funzionali** | PCN e Centrale TLC / POP (OLT). |
 
 Il pulsante **Tutti attivi** rende nuovamente visibili tutti i livelli. Nascondere un livello non modifica il file di progetto e non elimina gli oggetti.
 
@@ -137,9 +138,55 @@ Le relazioni rappresentano il collegamento logico o funzionale tra due elementi.
 
 La vicinanza sulla mappa non crea automaticamente una relazione: bisogna registrarla esplicitamente. La relazione è un'informazione del modello e non verifica da sola la continuità fisica delle fibre o la compatibilità tecnica dei componenti.
 
+Per l'esercitazione FTTH, la relazione **Alimenta** è direzionale: va impostata dall'elemento a monte verso quello a valle. I cavi devono essere modellati come elementi intermedi della catena, non soltanto come linee disegnate vicino ai nodi. La sequenza didattica richiesta è: OLT → cavo primario → armadio → splitter → cavo distribuzione → PTE/ROE → cavo derivazione → accesso edificio.
+
 La scheda **Relazioni** elenca tutti i collegamenti del progetto.
 
-## 7. Verifica e registro elementi
+## 7. Esercitazione FTTH, punteggio e chilometraggi
+
+Il comando **FTTH Planner** sovrapposto alla mappa apre la scheda dell'esercitazione. Prima di avviarla, inquadra sulla mappa il luogo in cui vuoi collocare la centrale: all'avvio, se nel progetto non esiste già un OLT, viene creato un nodo didattico **Centrale TLC / POP (OLT)** al centro della vista corrente. Il nodo è sintetico e non rappresenta una centrale reale o una posizione verificata.
+
+L'esercitazione propone una topologia di riferimento a splitting distribuito, utile per imparare a modellare una catena FTTH. Non è l'unica architettura possibile: il profilo generico contempla anche splitting concentrato, punto-punto e architetture personalizzate. I dettagli effettivi dipendono dall'operatore, dal progetto e dalle specifiche dei componenti.
+
+### Catena da realizzare
+
+1. **Centrale OLT → cavo primario (feeder)**: disegna un cavo ottico e imposta *Tipologia cavo = Primario*.
+2. **Cavo primario → armadio**: aggiungi un armadio di distribuzione.
+3. **Armadio → splitter**: inserisci uno splitter passivo e scegli un rapporto valido, ad esempio 1:8 o 1:16.
+4. **Splitter → cavo di distribuzione → PTE/ROE**: disegna il secondo tratto ottico e imposta *Tipologia cavo = Distribuzione*.
+5. **PTE/ROE → cavo di derivazione → accesso edificio**: disegna il tratto finale e imposta *Tipologia cavo = Derivazione utente*. L'accesso edificio è un punto distinto dalla sagoma dell'edificio.
+
+Per ogni passaggio seleziona il primo elemento, premi **Aggiungi relazione**, seleziona quello successivo e imposta **Alimenta**. Il verso è importante: l'alimentazione deve procedere dalla centrale verso l'utente. Se vuoi modellare la posa in infrastruttura civile, aggiungi un cavidotto e una relazione **Contiene** dal cavo al cavidotto. Un PCN è facoltativo nel modello generico: se lo inserisci, collegalo alla centrale OLT con **Connesso a**.
+
+### Come viene calcolato il punteggio
+
+Il punteggio è derivato dallo stato corrente del progetto. Gli obiettivi completati sono verdi e assegnano punti; gli errori tecnici sono rossi e applicano penalità. Gli obiettivi non ancora svolti rimangono in stato neutro e non sottraggono punti.
+
+| Obiettivo | Punti |
+|---|---:|
+| Base stradale disponibile | +5 |
+| Tratta primaria OLT → feeder → armadio | +20 |
+| Tratta di distribuzione armadio → splitter → cavo → PTE | +20 |
+| Derivazione PTE → drop → accesso edificio | +15 |
+| Catena ottica completa fino all'edificio | +30 |
+| Cavo associato a un cavidotto tramite Contiene | +5 |
+| PCN collegato alla centrale OLT (facoltativo) | +5 |
+
+Gli errori strutturali rilevati dal validatore (per esempio geometria non coerente, numero di fibre non valido, rapporto splitter non valido, riferimento interrotto o capacità superata) producono penalità, normalmente da **−10 a −15 punti**. Anche una relazione **Alimenta** invertita rispetto alla sequenza FTTH prevista produce **−10 punti**. Quando l'errore viene corretto, la penalità attiva viene recuperata e viene assegnato un ulteriore **bonus correzione di +5 punti**. Se un obiettivo già completato non è più soddisfatto, il relativo punteggio viene sottratto.
+
+Il registro punti mostra gli incrementi e le penalità recenti. Il punteggio non è una certificazione: valuta soltanto le regole didattiche esplicitate qui e i controlli strutturali già implementati.
+
+### Chilometraggi
+
+Il riquadro FTTH Planner mostra la lunghezza planimetrica complessiva delle geometrie di **Strada** e **Cavo ottico**; nella scheda della missione è mostrato anche il totale dei **Percorsi cavidotto**. Il calcolo somma la distanza geodetica tra i vertici successivi di ogni LineString WGS84.
+
+Le misure sono lunghezze cartografiche stimate: non includono scorte, riserve, risalite verticali, curve non rilevate o maggiorazioni di posa. Non sono quindi una distinta di acquisto né una misura as-built. Se carichi lo scenario Palermo, il chilometraggio stradale comprende tutte le geometrie stradali importate da OpenStreetMap presenti nel progetto.
+
+Il collegamento **Manuale** nella barra superiore e il collegamento in questa scheda aprono il manuale completo.
+
+**Riferimenti terminologici:** [Glossario Open Fiber](https://openfiber.it/glossario/) (PCN e Punto di Distribuzione); [Processo di cablaggio: OLT, PCN, POP e splitting](https://openfiber.it/media/news/termini-utili-processo-di-cablaggio/); [Notiziario Tecnico TIM – architetture ODN a splitter distribuiti e concentrati](https://www.gruppotim.it/it/newsroom/notiziario-tecnico-tim/Anno-2023/n1-2023/Sperimentazioni-25GS-PON-e-50G-PON.html).
+
+## 8. Verifica e registro elementi
 
 **Verifica** esegue controlli automatici sulla struttura del progetto, sulle geometrie e sulle relazioni. Le segnalazioni sono classificate in errori, avvisi e informazioni. Se una segnalazione è associata a un elemento, selezionandola il programma prova a portare quell'elemento in evidenza.
 
@@ -147,7 +194,7 @@ Il rapporto è un controllo del modello dati: non misura attenuazione, potenza o
 
 Il **Registro elementi** apre l'elenco di tutti gli oggetti con nome, tipo e stato. Da qui è possibile selezionare una riga per richiamare l'elemento sulla mappa o esportare l'elenco in CSV.
 
-## 8. Scenario di Palermo e cartografia
+## 9. Scenario di Palermo e cartografia
 
 Il comando **Carica scenario di Palermo** importa un esempio nell'area di Piazza Giuseppe Verdi / Teatro Massimo. Recupera da OpenStreetMap, tramite Overpass, le geometrie disponibili di strade ed edifici nella zona configurata. Non occorre caricare preventivamente un file.
 
@@ -155,7 +202,7 @@ Le strade vengono aggiunte come linee e gli edifici come sagome modificabili. Se
 
 La cartografia di sfondo e gli elementi del progetto sono distinti: la cartografia OSM/Esri viene visualizzata da servizi online; gli elementi e le relazioni aggiunti dall'utente vengono salvati nel progetto locale; la mappa di sfondo non viene incorporata nel JSON.
 
-## 9. Progetti, importazione ed esportazione
+## 10. Progetti, importazione ed esportazione
 
 Fiber-Connect salva i progetti nel database **IndexedDB** del browser corrente. Non c'è sincronizzazione automatica tra browser o dispositivi.
 
@@ -166,7 +213,7 @@ Fiber-Connect salva i progetti nel database **IndexedDB** del browser corrente. 
 
 Per trasferire un lavoro su un altro dispositivo, esporta il JSON e poi importalo sul dispositivo di destinazione. È consigliabile conservare copie di sicurezza periodiche.
 
-## 10. Cosa non è ancora supportato
+## 11. Cosa non è ancora supportato
 
 Nella versione documentata non sono disponibili:
 - importazione diretta di GeoJSON, Shapefile, GeoPackage o immagini georeferenziate;
@@ -178,7 +225,7 @@ Nella versione documentata non sono disponibili:
 
 Per le aree diverse dallo scenario Palermo è possibile disegnare gli elementi manualmente sulla cartografia di sfondo. I dati cartografici esterni possono essere preparati con strumenti GIS, ma non possono essere importati direttamente finché non sarà aggiunta una funzione d'importazione dedicata.
 
-## 11. Dati, fonti e responsabilità
+## 12. Dati, fonti e responsabilità
 
 Le geometrie OpenStreetMap sono soggette alla licenza ODbL e richiedono l'attribuzione ai contributori. Le mappe di sfondo e le immagini satellitari sono servizi esterni soggetti ai rispettivi termini e limiti di utilizzo.
 
