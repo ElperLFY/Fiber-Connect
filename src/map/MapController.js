@@ -46,6 +46,13 @@ export class MapController {
     });
     this.onDrawEnd = onDrawEnd;
     this.onSelect = onSelect;
+    this.onPointerMove = onPointerMove;
+    this.onViewChange = onViewChange;
+    this.onBasemapChange = onBasemapChange;
+    this.onBasemapError = onBasemapError;
+    this.basemap = 'streets';
+    this.osmSource.on('tileloaderror', () => this.onBasemapError?.('streets'));
+    this.satelliteSource.on('tileloaderror', () => this.onBasemapError?.('satellite'));
     this.activeDraw = null;
     this.selectedFeature = null;
     this.visibleLayers = { civil: true, optical: true, buildings: true, functional: true };
