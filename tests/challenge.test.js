@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFeature, createProject, createRelationship } from '../src/core/schema.js';
-import { evaluateChallenge, lineLengthKm, measureProject } from '../src/network/challenge.js';
+import { evaluateChallenge, getChallengeHints, lineLengthKm, measureProject, updateChallengeRating } from '../src/network/challenge.js';
 
 const point = (lon = 13.35, lat = 38.12) => ({ type: 'Point', coordinates: [lon, lat] });
 const line = (offset = 0) => ({
@@ -136,4 +136,51 @@ test('technical validation errors include a practical corrective hint', async ()
   const hints = getChallengeHints(project);
   assert.equal(hints[0].kind, 'correction');
   assert.match(hints[0].detail, /Numero di fibre/);
+});
+
+
+test('the rating ledger shows -XX for a manual violation and +XX when it is corrected', () => {
+  const project = createProject();
+  const olt = createFeature('olt', point());
+  const feeder = createFeature('cable', line(), { attributes: { fiberCount: 48, cableCategory: 'feeder' } });
+  const pte = createFeature('pte', point(13.352, 38.12));
+  project.features.push(olt, feeder, pte);
+  project.relationships.push(createRelationship(olt.id, feeder.id, 'feeds'));
+
+  const session = {
+    ruleStates: {},
+    activeMistakes: [],
+    activeManualLinks: [],
+    resolvedMistakes: [],
+    events: [],
+  };
+
+  assert.equal(updateChallengeRating(session, evaluateChallenge(project)), 5);
+  assert.equal(session.events[0].delta, 5);
+  assert.match(session.events[0].title, /Manuale rispettato/);
+
+  project.relationships = [createRelationship(olt.id, pte.id, 'feeds')];
+  assert.equal(updateChallengeRating(session, evaluateChallenge(project)), -10);
+  assert.equal(session.events[0].delta, -10);
+  assert.match(session.events[0].title, /Sequenza FTTH non conforme/);
+
+  project.relationships = [createRelationship(olt.id, feeder.id, 'feeds')];
+  assert.equal(updateChallengeRating(session, evaluateChallenge(project)), 10);
+  assert.equal(session.events[0].delta, 15);
+  assert.match(session.events[0].title, /Errore corretto/);
+});
+
+test('the rating ledger reverses an earlier manual bonus when a compliant link is removed', () => {
+  const project = createProject();
+  const olt = createFeature('olt', point());
+  const feeder = createFeature('cable', line(), { attributes: { fiberCount: 48, cableCategory: 'feeder' } });
+  project.features.push(olt, feeder);
+  project.relationships.push(createRelationship(olt.id, feeder.id, 'feeds'));
+  const session = { ruleStates: {}, activeMistakes: [], activeManualLinks: [], resolvedMistakes: [], events: [] };
+
+  assert.equal(updateChallengeRating(session, evaluateChallenge(project)), 5);
+  project.relationships = [];
+  assert.equal(updateChallengeRating(session, evaluateChallenge(project)), 0);
+  assert.equal(session.events[0].delta, -5);
+  assert.match(session.events[0].title, /rimosso o modificato/);
 });
