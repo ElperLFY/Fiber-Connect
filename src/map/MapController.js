@@ -1,8 +1,8 @@
 import { ASSET_TYPES } from '../core/schema.js';
 import { featureStyle } from './styles.js';
 
-// Load every OpenLayers class from the same full build. Mixing separately bundled
-// Map.js and View.js modules creates distinct constructors and breaks Map's instanceof check.
+// Use one pinned OpenLayers build for map, layer, source, interaction and style classes.
+// The view is supplied as Promise<ViewOptions>, so Map creates it with its own internal View class.
 const ol = globalThis.ol;
 if (
   !ol?.Map ||
@@ -96,7 +96,15 @@ export class MapController {
       const lonLat = transform(event.coordinate, 'EPSG:3857', 'EPSG:4326');
       this.onPointerMove?.(lonLat);
     });
-    this.map.getView().on('change:resolution', () => this.onViewChange?.(this.map.getView().getZoom()));
+    const watchViewResolution = view => {
+      if (!view) return;
+      view.on('change:resolution', () => this.onViewChange?.(view.getZoom()));
+      this.onViewChange?.(view.getZoom());
+    };
+    // The Promise<ViewOptions> is resolved after Map's constructor returns. Rebind
+    // the zoom listener when OpenLayers installs the resolved internal View.
+    this.map.on('change:view', () => watchViewResolution(this.map.getView()));
+    watchViewResolution(this.map.getView());
   }
 
   loadProject(project) {
