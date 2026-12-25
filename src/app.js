@@ -146,8 +146,8 @@ function handleDrawEnd(drawn) {
 }
 function defaultAttributes(type) {
   if (type === 'cable') return { fiberCount: 48, cableCategory: 'distribution', installation: 'underground' };
-  if (type === 'road') return { roadClass: 'residential', source: 'manual' };
-  if (type === 'building_footprint') return { source: 'manual' };
+  if (type === 'road') return { roadClass: 'residential', source: 'manual', lanes: null, surface: '', maxspeed: '', widthM: null };
+  if (type === 'building_footprint') return { source: 'manual', buildingType: 'residential', levels: null, heightM: null, buildingUse: '', addressStreet: '', addressNumber: '', material: '' };
   if (type === 'duct') return { capacity: 4, material: 'HDPE', diameterMm: null };
   if (type === 'chamber') return { capacity: 8, chamberType: 'handhole' };
   if (type === 'splitter') return { splitterRatio: '1:16', technology: 'passive' };
@@ -236,6 +236,22 @@ function attributeDefinitions(type) {
     splitter: [{ key: 'splitterRatio', label: 'Rapporto di divisione', options: ['1:2', '1:4', '1:8', '1:16', '1:32', '1:64'].map(value => ({ value, label: value })) }, { key: 'technology', label: 'Componente', type: 'text', default: 'passive' }],
     pte: [{ key: 'portCount', label: 'Porte di terminazione', type: 'number', min: 1, default: 16 }],
     olt: [{ key: 'ponPorts', label: 'Porte PON', type: 'number', min: 1 }],
+    road: [
+      { key: 'roadClass', label: 'Classe stradale / tag highway', type: 'text' },
+      { key: 'surface', label: 'Pavimentazione', type: 'text' },
+      { key: 'lanes', label: 'Numero corsie', type: 'number', min: 1 },
+      { key: 'maxspeed', label: 'Limite di velocità', type: 'text' },
+      { key: 'widthM', label: 'Larghezza (m)', type: 'number', min: 0, step: 0.1 },
+    ],
+    building_footprint: [
+      { key: 'buildingType', label: 'Tipologia edificio', type: 'text' },
+      { key: 'buildingUse', label: 'Destinazione d’uso', type: 'text' },
+      { key: 'levels', label: 'Numero piani', type: 'number', min: 0 },
+      { key: 'heightM', label: 'Altezza (m)', type: 'number', min: 0, step: 0.1 },
+      { key: 'addressStreet', label: 'Via', type: 'text' },
+      { key: 'addressNumber', label: 'Numero civico', type: 'text' },
+      { key: 'material', label: 'Materiale', type: 'text' },
+    ],
   };
   return definitions[type] || [];
 }
@@ -311,14 +327,22 @@ async function loadPalermoScenario() {
   if (button) { button.disabled = true; button.textContent = 'Caricamento dati…'; }
   setStatus('Caricamento edifici e strade da OpenStreetMap…');
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 35000);
+  const timeout = setTimeout(() => controller.abort(), 60000);
   try {
     const result = await loadPalermoCentroScenario({ signal: controller.signal });
     const existing = new Set(state.project.features.map(feature => feature.properties?.attributes?.osmRef).filter(Boolean));
     const additions = result.features.filter(feature => !existing.has(feature.properties.attributes.osmRef));
     if (!additions.length) {
-      toast('Lo scenario è già presente nel progetto.', 'success');
-      setStatus('Scenario di Palermo già caricato');
+      state.project.settings.map = {
+        center: PALERMO_CENTRO_SCENARIO.center,
+        zoom: PALERMO_CENTRO_SCENARIO.zoom,
+        basemap: 'satellite',
+      };
+      map.setProjectView(state.project.settings.map);
+      map.updateSize();
+      setMobilePanel('map');
+      markDirty('Scenario di Palermo già presente: inquadratura ripristinata');
+      toast('Lo scenario è già presente. Ho ripristinato la vista dell’area.', 'success');
       return;
     }
     state.project.features.push(...additions);
