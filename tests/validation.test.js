@@ -78,3 +78,47 @@ test('declared duct capacity is checked against contains relationships', () => {
   project.relationships.push(createRelationship(cableB.id, duct.id, 'contains'));
   assert.ok(validateProject(project).some(issue => issue.code === 'CAPACITY_EXCEEDED'));
 });
+
+
+test('an optical splice joins two separate cable sections through one closure', () => {
+  const project = createProject();
+  const cableA = createFeature('cable', line(), { attributes: { fiberCount: 48 } });
+  const cableB = createFeature('cable', {
+    type: 'LineString',
+    coordinates: [[12.501, 41.901], [12.502, 41.902]],
+  }, { attributes: { fiberCount: 48 } });
+  const closure = createFeature('splice_closure', point(12.501, 41.901));
+  project.features.push(cableA, cableB, closure);
+  project.relationships.push(
+    createRelationship(cableA.id, closure.id, 'spliced_to'),
+    createRelationship(closure.id, cableB.id, 'spliced_to'),
+  );
+
+  assert.deepEqual(validateProject(project), []);
+  assert.deepEqual(findPath(project, cableA.id, cableB.id), [cableA.id, closure.id, cableB.id]);
+});
+
+test('a splice relation must connect a cable and an optical splice closure', () => {
+  const project = createProject();
+  const cable = createFeature('cable', line(), { attributes: { fiberCount: 48 } });
+  const pte = createFeature('pte', point());
+  project.features.push(cable, pte);
+  project.relationships.push(createRelationship(cable.id, pte.id, 'spliced_to'));
+  assert.ok(validateProject(project).some(issue =>
+    issue.code === 'INVALID_SPLICE_ENDPOINTS' && issue.severity === 'error'
+  ));
+});
+
+test('a splice closure with fewer than two cable sections is reported as incomplete, not as a hard error', () => {
+  const project = createProject();
+  const cable = createFeature('cable', line(), { attributes: { fiberCount: 48 } });
+  const closure = createFeature('splice_closure', point());
+  project.features.push(cable, closure);
+  project.relationships.push(createRelationship(cable.id, closure.id, 'spliced_to'));
+
+  const findings = validateProject(project);
+  assert.ok(findings.some(issue =>
+    issue.code === 'INCOMPLETE_OPTICAL_SPLICE' && issue.severity === 'warning'
+  ));
+  assert.equal(findings.some(issue => issue.severity === 'error'), false);
+});
