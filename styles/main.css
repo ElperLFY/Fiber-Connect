@@ -125,3 +125,6 @@
 .relationship-remove-button{flex:none;display:inline-grid;place-items:center;min-width:24px;min-height:24px;padding:2px 6px;border:1px solid #70454c;border-radius:4px;background:#30232a;color:#ff9a9e;font-size:15px;line-height:1}
 .relationship-remove-button:hover{background:#512d34;border-color:#a85c65}
 .modal-table .relationship-remove-button{min-height:26px;padding:3px 7px;font-size:9px}
+
+/* Project library and geometry editing controls */
+.project-library{display:grid;gap:8px}.project-library-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #2e414c;border-radius:6px;background:#1d2d37}.project-library-copy{display:grid;gap:4px;min-width:0}.project-library-copy strong{font-size:11px;overflow-wrap:anywhere}.project-library-copy small{font-size:9px;color:#91a5af}.project-library-actions{display:flex;align-items:center;gap:5px;flex:none}.project-library-actions .button{padding:6px 8px}.tool-button.active#modify-geometry-button{border-color:#4da997;color:var(--accent);background:#20383b}
