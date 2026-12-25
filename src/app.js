@@ -3,7 +3,7 @@ import { saveProject, loadProject, listProjects } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
-import { evaluateChallenge, getChallengeHints, measureProject } from './network/challenge.js';
+import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 
@@ -236,74 +236,11 @@ function renderChallengeHUD() {
     ? hint.detail
     : session?.active ? 'Nessun suggerimento disponibile.' : 'Avvia la missione per ricevere suggerimenti guidati.';
 }
-function addChallengeEvent(session, delta, title, detail) {
-  session.events ||= [];
-  session.events.unshift({
-    id: `event-${Date.now()}-${session.events.length}`,
-    delta,
-    title,
-    detail,
-    createdAt: new Date().toISOString(),
-  });
-  session.events = session.events.slice(0, 30);
-}
 function updateChallengeScore() {
   if (!state.project?.settings?.challenge?.active) return;
   const session = state.project.settings.challenge;
   const evaluation = evaluateChallenge(state.project);
-  const previousRules = session.ruleStates || {};
-  const nextRules = {};
-  for (const objective of evaluation.objectives) {
-    nextRules[objective.id] = objective.complete;
-    if (objective.complete && previousRules[objective.id] !== true) {
-      addChallengeEvent(session, objective.points, objective.title, objective.detail);
-    } else if (!objective.complete && previousRules[objective.id] === true) {
-      addChallengeEvent(session, -objective.points, `Obiettivo non più soddisfatto: ${objective.title}`, 'Il punteggio riflette nuovamente lo stato attuale del progetto.');
-    }
-  }
-
-  const previousMistakes = session.activeMistakes || [];
-  const currentMistakes = evaluation.mistakes;
-  const currentIds = new Set(currentMistakes.map(item => item.id));
-  const previousIds = new Set(previousMistakes.map(item => item.id));
-  for (const mistake of currentMistakes) {
-    if (!previousIds.has(mistake.id)) {
-      addChallengeEvent(session, -mistake.points, mistake.title, mistake.detail);
-    }
-  }
-  session.resolvedMistakes ||= [];
-  for (const previous of previousMistakes) {
-    if (currentIds.has(previous.id)) continue;
-    if (session.resolvedMistakes.some(item => item.id === previous.id)) continue;
-    const repairBonus = 5;
-    session.resolvedMistakes.push({ id: previous.id, recovered: previous.points, bonus: repairBonus });
-    addChallengeEvent(session, previous.points + repairBonus, `Errore corretto: ${previous.title}`, `Penalità recuperata (+${previous.points}) e bonus correzione (+${repairBonus}).`);
-  }
-
-  const currentManualLinks = evaluation.compliantFeedLinks || [];
-  const currentManualIds = new Set(currentManualLinks.map(item => item.id));
-  const previousManualIds = new Set(session.activeManualLinks || []);
-  for (const reward of currentManualLinks) {
-    if (!previousManualIds.has(reward.id)) {
-      addChallengeEvent(session, reward.points, reward.title, reward.detail);
-    }
-  }
-  for (const previousId of previousManualIds) {
-    if (!currentManualIds.has(previousId)) {
-      addChallengeEvent(session, -5, 'Collegamento conforme al manuale rimosso o modificato', 'Il bonus del collegamento corretto viene tolto perché la relazione non rispetta più la sequenza FTTH prevista.');
-    }
-  }
-
-  const completedPoints = evaluation.objectives.filter(item => item.complete).reduce((sum, item) => sum + item.points, 0);
-  const activePenalties = currentMistakes.reduce((sum, item) => sum + item.points, 0);
-  const repairBonuses = session.resolvedMistakes.reduce((sum, item) => sum + item.bonus, 0);
-  const manualCompliancePoints = currentManualLinks.reduce((sum, item) => sum + item.points, 0);
-  session.score = completedPoints + manualCompliancePoints - activePenalties + repairBonuses;
-  session.ruleStates = nextRules;
-  session.activeMistakes = currentMistakes.map(item => ({ ...item }));
-  session.activeManualLinks = [...currentManualIds];
-  session.metrics = evaluation.metrics;
-  session.updatedAt = new Date().toISOString();
+  updateChallengeRating(session, evaluation);
 }
 function renderAssetCounts() {
   const counts = { civil: 0, optical: 0, buildings: 0, functional: 0 };
