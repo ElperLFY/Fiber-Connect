@@ -18,3 +18,67 @@
 .road-crosshair-label{position:absolute;left:50%;top:calc(50% + 27px);transform:translateX(-50%);padding:3px 6px;border:1px solid #fff;border-radius:4px;background:#103d38e8;color:#fff;font:700 8px ui-monospace,monospace;letter-spacing:.7px;white-space:nowrap;box-shadow:0 2px 7px #071b1a55}
 .road-vertex-marker{min-width:25px;height:25px;display:grid;place-items:center;padding:0 6px;border:2px solid #fff;border-radius:50%;background:#137e72;color:#fff;font:800 10px ui-monospace,monospace;box-shadow:0 2px 9px #06211c99;pointer-events:none}
 @media(max-width:900px){.road-crosshair-reticle{width:26px;height:26px}.road-crosshair-label{font-size:7px}.road-vertex-marker{min-width:27px;height:27px;font-size:11px}}
+
+/* FTTH planning challenge HUD, objective board and score feedback. */
+.manual-button{display:inline-flex;align-items:center;text-decoration:none}
+.network-hud{position:absolute;z-index:7;top:66px;left:14px;pointer-events:auto}
+.network-hud-button{width:226px;display:grid;gap:7px;padding:10px 11px;text-align:left;background:#142832ed;border:1px solid #42616a;border-radius:8px;color:#e5f1f3;box-shadow:0 6px 20px #07182055;backdrop-filter:blur(8px)}
+.network-hud-button:hover{border-color:#5de0c0;background:#18333c}
+.network-hud-header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.network-hud-header>span{font:700 8px var(--mono);letter-spacing:1px;color:#8da6b0}
+.network-hud-header>strong{font:700 14px var(--display);color:var(--accent)}
+.network-hud.negative .network-hud-header>strong{color:var(--red)}
+.network-hud-metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px;font:9px var(--mono);color:#9db2bc}
+.network-hud-metrics b{color:#e5f1f3;font-weight:700}
+.network-hud-hint{font-size:9px;color:#6f8995}
+.challenge-summary{display:flex;align-items:center;gap:13px;padding:13px;border:1px solid #36545f;border-radius:8px;background:#1a303a}
+.challenge-summary-score{flex:none;min-width:72px;color:var(--accent);font:700 25px var(--display);text-align:center}
+.challenge-summary-score.negative{color:var(--red)}
+.challenge-summary>div{min-width:0}
+.challenge-summary>div>strong{font-size:12px}
+.challenge-summary p,.challenge-copy{margin:4px 0 0;color:#9bb0ba;font-size:10px;line-height:1.55}
+.challenge-distance-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.challenge-distance{display:grid;gap:3px;padding:9px 7px;border:1px solid #2e4651;border-radius:6px;background:#1b2c36;min-width:0}
+.challenge-distance strong{font:700 11px var(--mono);color:#e3eff2;white-space:nowrap}
+.challenge-distance span{font-size:9px;color:#8da4ae}
+.challenge-section-title{margin:17px 0 8px;color:#8da5af;font:700 9px var(--mono);letter-spacing:1px}
+.challenge-objective-list,.challenge-mistake-list,.challenge-event-list{display:grid;gap:6px}
+.challenge-objective{display:grid;grid-template-columns:18px minmax(0,1fr) auto;align-items:start;gap:8px;padding:9px;border:1px solid #304650;border-radius:6px;background:#1b2c35}
+.challenge-objective.complete{border-color:#347a68;background:#18372f}
+.challenge-objective.optional{border-style:dashed}
+.challenge-objective-marker{font:700 13px var(--mono);color:#91a7b0}
+.challenge-objective.complete .challenge-objective-marker,.challenge-objective.complete>b{color:#75e0b0}
+.challenge-objective>div{min-width:0}
+.challenge-objective strong,.challenge-mistake strong{font-size:10px;color:#e0eaed}
+.challenge-objective p,.challenge-mistake p{margin:3px 0 0;color:#93a9b2;font-size:9px;line-height:1.5}
+.challenge-objective>b{font:700 9px var(--mono);color:#93a9b2;white-space:nowrap}
+.challenge-mistake{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px;padding:9px;border:1px solid #884d55;border-radius:6px;background:#3a252c}
+.challenge-mistake>b{font:700 10px var(--mono);color:#ff8589;white-space:nowrap}
+.challenge-empty{margin:0;padding:9px;color:#8fa5af;font-size:10px}
+.challenge-event{display:grid;grid-template-columns:68px minmax(0,1fr);gap:8px;padding:7px 9px;border-radius:5px;background:#1b2c35;font-size:9px}
+.challenge-event>b{font:700 9px var(--mono)}
+.challenge-event.positive{background:#18372f;border:1px solid #347a68}
+.challenge-event.positive>b{color:#75e0b0}
+.challenge-event.negative{background:#3a252c;border:1px solid #884d55}
+.challenge-event.negative>b{color:#ff8589}
+.challenge-event span{color:#b4c5cb;line-height:1.45}
+.challenge-manual-link{display:inline-block;margin-top:15px;color:var(--accent);font-size:10px;font-weight:700;text-decoration:none}
+.challenge-manual-link:hover{text-decoration:underline}
+@media(max-width:900px){
+ .network-hud{top:61px;left:8px}
+ .network-hud-button{width:190px;padding:8px 9px;gap:5px}
+ .network-hud-header>strong{font-size:12px}
+ .network-hud-metrics{font-size:8px;gap:4px}
+ .network-hud-hint{font-size:8px}
+ .challenge-summary{gap:9px;padding:10px}
+ .challenge-summary-score{min-width:64px;font-size:22px}
+ .challenge-distance-grid{gap:5px}
+ .challenge-distance{padding:8px 5px}
+ .challenge-distance strong{font-size:9px}
+ .challenge-distance span{font-size:8px}
+ .challenge-objective{grid-template-columns:16px minmax(0,1fr) auto;padding:8px;gap:6px}
+ .challenge-objective strong,.challenge-mistake strong{font-size:9px}
+ .challenge-objective p,.challenge-mistake p{font-size:8px}
+ .challenge-objective>b,.challenge-mistake>b{font-size:8px}
+ .manual-button{min-height:36px;padding:6px 8px;font-size:10px}
+}
