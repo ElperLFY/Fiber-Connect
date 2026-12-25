@@ -5,9 +5,9 @@ import Stroke from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/style/Stroke.js';
 import Text from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/style/Text.js';
 
 const palette = {
-  chamber: '#e5a95e', cabinet: '#e5a95e', pole: '#e5a95e', duct: '#c28e49',
-  building: '#6daeff', cable: '#42cdb1', splice_closure: '#42cdb1', splitter: '#73dec5',
-  pte: '#b99af7', olt: '#e58db6',
+  chamber: '#bd914c', cabinet: '#b9853e', pole: '#a97736', duct: '#9a753d',
+  building: '#568ebc', cable: '#139d92', splice_closure: '#0d897f', splitter: '#2ab7a8',
+  pte: '#4e789f', olt: '#7563a8',
 };
 
 export function featureStyle(feature, selected = false) {
@@ -18,7 +18,7 @@ export function featureStyle(feature, selected = false) {
   const width = selected ? 4 : 2.5;
   if (geometryType === 'LineString') {
     return [
-      new Style({ stroke: new Stroke({ color: selected ? '#0d3a35' : 'rgba(255,255,255,.92)', width: selected ? 8 : 6, lineCap: 'round', lineJoin: 'round' }) }),
+      new Style({ stroke: new Stroke({ color: selected ? '#123f3b' : 'rgba(255,255,255,.96)', width: selected ? 8 : 6, lineCap: 'round', lineJoin: 'round' }) }),
       new Style({ stroke: new Stroke({ color, width: selected ? 4 : 2.5, lineCap: 'round', lineJoin: 'round' }) }),
     ];
   }
@@ -26,13 +26,13 @@ export function featureStyle(feature, selected = false) {
     image: new CircleStyle({
       radius: selected ? 9 : 7,
       fill: new Fill({ color }),
-      stroke: new Stroke({ color: selected ? '#103d37' : '#f4fbfa', width }),
+      stroke: new Stroke({ color: selected ? '#123f3b' : '#f6fffd', width }),
     }),
     text: new Text({
       text: label,
       offsetY: -17,
       font: '600 11px "DM Sans", sans-serif',
-      fill: new Fill({ color: '#15252c' }),
+      fill: new Fill({ color: '#153c39' }),
       stroke: new Stroke({ color: 'rgba(255,255,255,.92)', width: 3 }),
       overflow: true,
     }),
