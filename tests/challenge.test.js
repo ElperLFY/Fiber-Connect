@@ -116,10 +116,10 @@ test('hints guide an OLT-only project to create the feeder stage first', async (
   const hints = getChallengeHints(project);
   assert.ok(hints.length > 0);
   assert.match(hints[0].title, /tratta primaria/i);
-  assert.match(hints[0].detail, /Aggiungi → Cavo ottico/);
-  assert.match(hints[0].detail, /Dettagli → Attributi tecnici/);
-  assert.match(hints[0].detail, /Primario \(feeder\)/);
-  assert.match(hints[0].detail, /nuovi cavi partono da “Distribuzione”/);
+  assert.match(hints[0].detail, /Cavo ottico/);
+  assert.match(hints[0].detail, /Primario \\(feeder\\)/);
+  assert.match(hints[0].detail, /OLT → cavo → Armadio/);
+  assert.ok(hints[0].detail.length < 150, 'il suggerimento deve restare breve e operativo');
 });
 
 test('a skipped OLT-to-cabinet link explains that feeder is a cable category, not a separate asset', async () => {
@@ -139,7 +139,7 @@ test('a skipped OLT-to-cabinet link explains that feeder is a cable category, no
 
   const hints = getChallengeHints(project);
   assert.equal(hints[0].kind, 'correction');
-  assert.match(hints[0].detail, /Primario \(feeder\)/);
+  assert.match(hints[0].detail, /Primario \\(feeder\\)/);
 });
 
 test('hints prioritise correcting a broken manual sequence', async () => {
