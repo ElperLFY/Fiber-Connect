@@ -6,7 +6,7 @@ import { getRelationshipsFor, findPath } from './network/graph.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 
 const $ = selector => document.querySelector(selector);
-const $ = selector => [...document.querySelectorAll(selector)];
+const $$ = selector => [...document.querySelectorAll(selector)];
 function bind(selector, eventName, handler) {
   const element = $(selector);
   if (!element) {
@@ -31,6 +31,7 @@ function setMobilePanel(panel) {
     button.setAttribute('aria-pressed', String(active));
   });
   const refreshMap = () => {
+    if (!map) return;
     try { map.updateSize(); } catch (error) { console.warn('Aggiornamento dimensioni mappa non riuscito', error); }
   };
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(refreshMap);
@@ -116,7 +117,6 @@ async function persistProject() {
 }
 
 async function boot() {
-  const mapReady = await initializeMapController();
   try {
     const projects = await listProjects();
     const previousId = localStorage.getItem('fiber-connect-current-project');
@@ -134,18 +134,30 @@ async function boot() {
         basemap: 'streets',
       };
     }
-    if (map) { map.loadProject(state.project); map.setProjectView(state.project.settings.map); }
-    await persistProject();
   } catch (error) {
     console.warn('Archivio locale non disponibile: verrà usato un progetto temporaneo.', error);
     state.project = createProject('Progetto FTTH senza titolo');
-    if (map) map.loadProject(state.project);
     setSaveState('Solo sessione', 'error');
   }
+
   localStorage.setItem('fiber-connect-current-project', state.project.id);
   renderAll();
-  setStatus('Pronto · Seleziona un elemento o inizia a disegnare');
-  if (map && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => map.updateSize());
+  setStatus('Progetto locale pronto · inizializzazione cartografia…');
+
+  const mapReady = await initializeMapController();
+  if (map) {
+    try {
+      map.loadProject(state.project);
+      map.setProjectView(state.project.settings.map);
+      map.updateSize();
+    } catch (error) {
+      state.mapError = error;
+      console.error('[Fiber-Connect] La mappa è stata caricata ma non è stato possibile visualizzare il progetto.', error);
+      toast(`Impossibile visualizzare il progetto sulla mappa: ${error.message}`, 'error');
+    }
+  }
+  await persistProject();
+  setStatus(mapReady && map ? 'Pronto · Seleziona un elemento o inizia a disegnare' : 'Progetto pronto · Mappa non disponibile');
 }
 
 function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); updateEmptyHint(); }
@@ -324,7 +336,7 @@ bind('#delete-feature-button', 'click', () => {
   state.project.relationships = state.project.relationships.filter(item => item.from !== id && item.to !== id);
   state.selectedId = null; map?.loadProject(state.project); renderAll(); markDirty('Elemento eliminato'); toast('Elemento eliminato');
 });
-bind('#clear-selection-button', 'click', () => map.clearSelection());
+bind('#clear-selection-button', 'click', () => map?.clearSelection());
 
 $$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
 document.addEventListener('click', event => {
@@ -350,11 +362,11 @@ $$('[data-map-mode]').forEach(button => button.addEventListener('click', () => {
   $$('[data-map-mode]').forEach(item => item.classList.toggle('active', item === button));
   setStatus(state.activeMode === 'pan' ? 'Modalità spostamento · trascina la mappa' : 'Modalità selezione · tocca un elemento');
 }));
-$('[data-layer]').forEach(input => input.addEventListener('change', () => {
+$$('[data-layer]').forEach(input => input.addEventListener('change', () => {
   if (map) map.setLayerVisibility(input.dataset.layer, input.checked);
   else toast('Livelli non disponibili: la mappa non è stata caricata.', 'error');
 }));
-bind('#all-layers-button', 'click', () => $('[data-layer]').forEach(input => { input.checked = true; if (map) map.setLayerVisibility(input.dataset.layer, true); }));
+bind('#all-layers-button', 'click', () => $$('[data-layer]').forEach(input => { input.checked = true; if (map) map.setLayerVisibility(input.dataset.layer, true); }));
 bind('#zoom-in-button', 'click', () => map ? map.zoomBy(1) : toast('Mappa non disponibile.', 'error'));
 bind('#zoom-out-button', 'click', () => map ? map.zoomBy(-1) : toast('Mappa non disponibile.', 'error'));
 bind('#north-button', 'click', () => map ? map.resetNorth() : toast('Mappa non disponibile.', 'error'));
