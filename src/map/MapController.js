@@ -103,6 +103,7 @@ export class MapController {
     this.selectInteraction = new Select({
       condition: click,
       layers: [this.vectorLayer],
+      filter: feature => !feature.get('hiddenByLayer'),
       style: feature => featureStyle(feature, true),
     });
     this.selectInteraction.on('select', event => {
@@ -306,12 +307,14 @@ export class MapController {
 
   syncCableSnapSource() {
     this.cableSnapSource.clear();
-    if (!this.visibleLayers.optical) return;
+    const snapTypes = new Set(['cable', 'duct', 'chamber']);
 
     for (const feature of this.source.getFeatures()) {
-      if (feature.get('assetType') !== 'cable') continue;
+      const type = feature.get('assetType');
+      const layer = feature.get('layer') || layerForType(type);
+      if (!snapTypes.has(type) || !this.visibleLayers[layer]) continue;
       const geometry = feature.getGeometry();
-      if (geometry?.getType() !== 'LineString') continue;
+      if (!['LineString', 'Point'].includes(geometry?.getType())) continue;
       this.cableSnapSource.addFeature(new Feature({ geometry: geometry.clone() }));
     }
   }
@@ -321,7 +324,7 @@ export class MapController {
       const layer = feature.get('layer') || layerForType(feature.get('assetType'));
       feature.set('hiddenByLayer', !this.visibleLayers[layer]);
     }
-    this.vectorLayer.setStyle(feature => feature.get('hiddenByLayer') ? new Style({ fill: new Fill({ color: 'rgba(0,0,0,0)' }), stroke: new Stroke({ color: 'rgba(0,0,0,0)', width: 0 }), image: undefined }) : featureStyle(feature, feature.get('assetId') === this.selectedFeature?.get('assetId')));
+    this.vectorLayer.setStyle(feature => feature.get('hiddenByLayer') ? null : featureStyle(feature, feature.get('assetId') === this.selectedFeature?.get('assetId')));
     this.syncCableSnapSource();
   }
 
