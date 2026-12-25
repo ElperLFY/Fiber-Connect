@@ -216,3 +216,24 @@ test('le strade si disegnano con tap continui e un solo comando finale con conte
   assert.ok(mainCss.includes('.road-crosshair{'));
   assert.ok(mainCss.includes('.road-vertex-marker{'));
 });
+
+
+test('la UI include il mission HUD, il manuale, il PCN e gli indicatori di lunghezza', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const schema = await readFile(new URL('../src/core/schema.js', import.meta.url), 'utf8');
+  const manual = await readFile(new URL('../docs/manuale-utente.md', import.meta.url), 'utf8');
+
+  assert.ok(html.includes('id="open-challenge-button"'));
+  assert.ok(html.includes('id="challenge-score-display"'));
+  assert.ok(html.includes('id="road-km-display"'));
+  assert.ok(html.includes('id="cable-km-display"'));
+  assert.ok(html.includes('data-draw-type="pcn"'));
+  assert.ok(html.includes('docs/manuale-utente.md'));
+  assert.ok(app.includes('function startFtthChallenge()'));
+  assert.ok(app.includes('function updateChallengeScore()'));
+  assert.ok(app.includes('Errore corretto'));
+  assert.ok(schema.includes("pcn: { label: 'PCN"));
+  assert.ok(manual.includes('## 7. Esercitazione FTTH, punteggio e chilometraggi'));
+  assert.ok(manual.includes('Derivazione utente'));
+});
