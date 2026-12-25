@@ -93,11 +93,12 @@
             <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="functional" checked /><i></i></span><span class="layer-swatch swatch-functional"></span><span class="layer-copy"><strong>Nodi funzionali</strong><small>OLT, POP e punti di distribuzione</small></span><span class="layer-count" id="layer-count-functional">0</span></label>
           </section>
 
-          <section class="panel-section" data-mobile-section="data">
-            <div class="section-heading"><span>DATI PROGETTO</span></div>
+          <section class="panel-section" data-mobile-section="data" id="mobile-export-panel">
+            <div class="section-heading"><span>ESPORTAZIONE E PROGETTO</span></div>
             <div class="mobile-project-actions">
               <button class="button button-outline" id="mobile-new-project-button" type="button">Nuovo progetto</button>
               <button class="button button-outline" id="mobile-open-project-button" type="button">Importa progetto</button>
+              <button class="button button-outline" id="mobile-export-project-button" type="button">Esporta progetto JSON</button>
               <button class="button button-outline" id="mobile-export-csv-button" type="button">Esporta registro CSV</button>
             </div>
             <div class="scenario-card">
@@ -116,7 +117,7 @@
       </aside>
 
       <section class="map-workspace" aria-label="Area di lavoro della mappa di rete">
-        <div id="map" class="map-canvas" aria-label="Interactive network map"></div>
+        <div id="map" class="map-canvas" aria-label="Mappa interattiva della rete"></div>
         <div class="map-top-left map-overlay">
           <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
         </div>
@@ -137,7 +138,7 @@
           <strong>Area di pianificazione</strong>
           <span>Carica lo scenario di Palermo oppure aggiungi strade, edifici e infrastrutture.</span>
         </div>
-        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Drawing asset</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
+        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
       </section>
 
       <aside class="right-panel panel">
@@ -171,7 +172,7 @@
       <button class="mobile-nav-button" type="button" data-mobile-panel="assets" aria-pressed="false"><span class="mobile-nav-icon">＋</span><small>Aggiungi</small></button>
       <button class="mobile-nav-button" type="button" data-mobile-panel="layers" aria-pressed="false"><span class="mobile-nav-icon">▤</span><small>Livelli</small></button>
       <button class="mobile-nav-button" type="button" data-mobile-panel="inspector" aria-pressed="false"><span class="mobile-nav-icon">◇</span><small>Dettagli</small></button>
-      <button class="mobile-nav-button" type="button" data-mobile-panel="project" aria-pressed="false"><span class="mobile-nav-icon">···</span><small>Progetto</small></button>
+      <button class="mobile-nav-button" type="button" data-mobile-panel="data" aria-pressed="false" aria-controls="mobile-export-panel"><span class="mobile-nav-icon">⇩</span><small>Esporta</small></button>
     </nav>
 
     <footer class="statusbar">
