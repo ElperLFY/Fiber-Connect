@@ -57,7 +57,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-01');
+    const { MapController } = await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-02');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
