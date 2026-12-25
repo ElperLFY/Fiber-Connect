@@ -47,10 +47,24 @@ const isType = type => feature => feature?.type === type;
 const isCable = category => feature => feature?.type === 'cable' && cableCategory(feature) === category;
 
 function buildFeedAdjacency(project) {
-  const adjacency = new Map((project?.features || []).map(feature => [feature.id, []]));
+  const features = project?.features || [];
+  const byId = new Map(features.map(feature => [feature.id, feature]));
+  const adjacency = new Map(features.map(feature => [feature.id, []]));
   for (const relation of project?.relationships || []) {
-    if (relation.kind !== 'feeds' || !adjacency.has(relation.from) || !adjacency.has(relation.to)) continue;
+    if (!adjacency.has(relation.from) || !adjacency.has(relation.to)) continue;
+    if (relation.kind === 'feeds') {
+      adjacency.get(relation.from).push(relation.to);
+      continue;
+    }
+    if (relation.kind !== 'spliced_to') continue;
+    const from = byId.get(relation.from);
+    const to = byId.get(relation.to);
+    const cableToClosure = from?.type === 'cable' && to?.type === 'splice_closure';
+    const closureToCable = from?.type === 'splice_closure' && to?.type === 'cable';
+    if (!cableToClosure && !closureToCable) continue;
+    // A splice closure is a passive, bidirectional continuity node between cable sections.
     adjacency.get(relation.from).push(relation.to);
+    adjacency.get(relation.to).push(relation.from);
   }
   return adjacency;
 }
@@ -299,9 +313,9 @@ export function getChallengeHints(project) {
   if (hints.length) return hints;
 
   const get = predicate => features.find(predicate) || null;
-  const hasFeed = (from, to) => Boolean(from && to && relationships.some(relation =>
-    relation.kind === 'feeds' && relation.from === from.id && relation.to === to.id
-  ));
+  const opticalContinuity = buildFeedAdjacency(project);
+  const hasFeed = (from, to) => Boolean(from && to
+    && reachableFrom(opticalContinuity, from.id).has(to.id));
   const olt = get(feature => feature.type === 'olt');
   if (!olt) {
     add('Posiziona la centrale TLC / OLT', 'Aggiungi il nodo Centrale TLC / POP (OLT): è il punto di origine della rete nell’esercitazione.');
