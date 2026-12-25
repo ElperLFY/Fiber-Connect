@@ -81,7 +81,7 @@
               <button class="asset-button" data-draw-type="pte"><span class="asset-symbol symbol-terminal">▣</span><span>PTE / ROE</span></button>
               <button class="asset-button" data-draw-type="olt"><span class="asset-symbol symbol-olt">▥</span><span>OLT / POP</span></button>
             </div>
-            <p class="section-note" id="draw-hint">Scegli un elemento e tocca la mappa. Per i percorsi servono almeno due punti; fai doppio tocco per terminare.</p>
+            <p class="section-note" id="draw-hint">Strade: due punti A–B. Cavidotti e cavi: aggiungi più punti e termina il percorso.</p>
             <button class="button button-outline button-full" id="cancel-draw-button" disabled>Annulla disegno <kbd>Esc</kbd></button>
           </section>
 
@@ -132,11 +132,6 @@
         </div>
         <div class="map-bottom-right map-overlay">
           <span class="map-scale" id="map-scale">Scala —</span>
-        </div>
-        <div class="empty-map-hint" id="empty-map-hint">
-          <div class="empty-map-icon">⌖</div>
-          <strong>Area di pianificazione</strong>
-          <span>Carica lo scenario di Palermo oppure aggiungi strade, edifici e infrastrutture.</span>
         </div>
         <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
       </section>
@@ -189,6 +184,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>
-  <script type="module" src="./src/app.js?v=20261225-view-promise-fix-01"></script>
+  <script type="module" src="./src/app.js?v=20261225-road-ab-overlay-cleanup-01"></script>
 </body>
 </html>
