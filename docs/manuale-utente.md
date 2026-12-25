@@ -106,7 +106,7 @@ Selezionando un elemento si apre l'ispettore. Sono disponibili:
   - *Verificato*: controllato;
   - *Bloccato*: presenza di un vincolo o impedimento.
 - **Attributi tecnici**: i campi presenti dipendono dal tipo di elemento:
-  - **Cavo ottico**: numero di fibre, categoria (primario, distribuzione, derivazione utente o dorsale) e modalità di posa (interrata, aerea o interna).
+  - **Cavo ottico**: numero di fibre, categoria (Primario / feeder, Distribuzione, Derivazione utente o Dorsale) e modalità di posa (interrata, aerea o interna). Il feeder non è un tipo di elemento separato: è un Cavo ottico con categoria Primario, come le altre funzioni di cavo sono categorie dello stesso elemento.
   - **Percorso cavidotto**: posti cavo disponibili dichiarati, materiale e diametro interno in millimetri.
   - **Cameretta**: capacità dichiarata e tipo (pozzetto, cameretta ispezionabile o cassetta di giunzione).
   - **Armadio**: capacità dichiarata in fibre/porte e funzione (distribuzione, aggregazione o permutazione).
@@ -150,7 +150,7 @@ L'esercitazione propone una topologia di riferimento a splitting distribuito, ut
 
 ### Catena da realizzare
 
-1. **Centrale OLT → cavo primario (feeder)**: disegna un cavo ottico e imposta *Tipologia cavo = Primario*.
+1. **Centrale OLT → cavo primario (feeder)**: dal menu **Aggiungi** scegli **Cavo ottico** (su desktop: **Inserisci infrastruttura → Cavo ottico**) e disegna la tratta. Seleziona la linea, apri **Dettagli → Attributi tecnici → Tipologia cavo** e scegli **Primario (feeder)**, poi premi **Salva proprietà**. Non esiste un pulsante Feeder separato perché il feeder è una funzione/categoria del Cavo ottico, non un diverso tipo di oggetto. Attenzione: un nuovo cavo parte dalla categoria **Distribuzione**, quindi va modificata esplicitamente.
 2. **Cavo primario → armadio**: aggiungi un armadio di distribuzione.
 3. **Armadio → splitter**: inserisci uno splitter passivo e scegli un rapporto valido, ad esempio 1:8 o 1:16.
 4. **Splitter → cavo di distribuzione → PTE/ROE**: disegna il secondo tratto ottico e imposta *Tipologia cavo = Distribuzione*.
