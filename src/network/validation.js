@@ -1,4 +1,5 @@
 import { ASSET_TYPES, RELATIONSHIP_TYPES } from '../core/schema.js';
+import { validateOpticalInventory } from './optics.js';
 const ISSUE = (severity, code, title, message, featureId = null) => ({ severity, code, title, message, featureId });
 const isNumber = value => typeof value === 'number' && Number.isFinite(value);
 
@@ -156,6 +157,18 @@ export function validateProject(project) {
     if (!hasOpticalConnection) {
       issues.push(ISSUE('info', 'UNCONNECTED_SPLITTER', 'Splitter senza connessioni ottiche', 'Collega le porte di ingresso e uscita dello splitter quando il progetto ottico sarà definito.', feature.id));
     }
+  }
+
+  const inventoryLabels = {
+    DUPLICATE_FIBER_ID: ['Identificativo fibra duplicato', 'Ogni fibra deve avere un identificativo univoco.'],
+    DUPLICATE_OPTICAL_ENTITY_ID: ['Identificativo porta duplicato', 'Ogni porta ottica deve avere un identificativo univoco.'],
+    ORPHAN_FIBER: ['Fibra senza cavo proprietario', 'La fibra fa riferimento a un cavo che non esiste nel progetto.'],
+    ORPHAN_OPTICAL_PORT: ['Porta senza apparato proprietario', 'La porta fa riferimento a un apparato che non esiste nel progetto.'],
+    BROKEN_FIBER_LINK: ['Connessione ottica non valida', 'La connessione fa riferimento a un’entità fibra/porta non presente nell’inventario.'],
+  };
+  for (const inventoryIssue of validateOpticalInventory(project)) {
+    const [title, message] = inventoryLabels[inventoryIssue.code] || ['Inventario ottico non valido', 'Verifica fibre, porte e collegamenti.'];
+    issues.push(ISSUE('error', inventoryIssue.code, title, message, inventoryIssue.featureId));
   }
 
   const rank = { error: 0, warning: 1, info: 2 };
