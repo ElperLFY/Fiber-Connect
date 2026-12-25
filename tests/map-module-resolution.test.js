@@ -11,7 +11,7 @@ test('OpenLayers full build loads before the application and assets are cache-bu
     '<script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>',
   );
   const appModule = indexHtml.indexOf(
-    '<script type="module" src="./src/app.js?v=20261225-ftth-challenge-01"></script>',
+    '<script type="module" src="./src/app.js?v=20261225-ftth-rating-hints-01"></script>',
   );
 
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
