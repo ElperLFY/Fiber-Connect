@@ -51,7 +51,7 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-hint-candidate-fix-01')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-cable-undo-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
