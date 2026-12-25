@@ -292,18 +292,21 @@ test('le relazioni possono essere eliminate singolarmente senza cancellare gli e
  
 test('the project library can open existing local projects and remove them', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const library = await readFile(new URL('../src/ui/projectLibrary.js', import.meta.url), 'utf8');
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(app.includes('async function openProjectLibrary()'));
-  assert.ok(app.includes('async function switchToStoredProject(id)'));
-  assert.ok(app.includes('deleteProject(id)'));
+  assert.ok(library.includes('async function openProjectLibrary()'));
+  assert.ok(library.includes('async function switchToStoredProject(id)'));
+  assert.ok(library.includes('await deleteProject(id)'));
+  assert.ok(app.includes('createProjectLibrary({'));
   assert.ok(html.includes('id="project-library-button"'));
   assert.ok(html.includes('id="mobile-project-library-button"'));
 });
 
 test('importing an existing project ID offers copy, explicit replacement and cancel', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const library = await readFile(new URL('../src/ui/projectLibrary.js', import.meta.url), 'utf8');
   assert.ok(app.includes('const collision = await loadProject(imported.id)'));
   assert.ok(app.includes('Importa come copia'));
   assert.ok(app.includes('Sostituisci progetto locale'));
-  assert.ok(app.includes('saveProject(project, { overwrite })'));
+  assert.ok(library.includes('await saveProject(importedProject, { overwrite })'));
 });
