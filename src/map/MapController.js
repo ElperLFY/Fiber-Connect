@@ -243,6 +243,12 @@ export class MapController {
     return this.roadCoordinates.length;
   }
 
+  undoLastCablePoint() {
+    if (this.activeDrawingType !== 'cable' || !this.activeDraw || typeof this.activeDraw.removeLastPoint !== 'function') return false;
+    this.activeDraw.removeLastPoint();
+    return true;
+  }
+
   clearRoadDraft() {
     this.roadDraftSource.clear();
     this.roadDraftFeature = null;
