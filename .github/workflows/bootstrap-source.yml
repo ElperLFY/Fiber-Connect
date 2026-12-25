@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "source-bundle.tar.xz"
+      - "source-bundle.part-*"
 permissions:
   contents: write
 jobs:
@@ -15,11 +15,14 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
-      - name: Expand and verify source
+          node-version: 22
+      - name: Reassemble, verify, and test source
         run: |
+          cat source-bundle.part-* > source-bundle.b64
+          base64 --decode source-bundle.b64 > source-bundle.tar.xz
+          echo "5d34ba2d92a7b2cbc619302f35bd6aed16a48b851f674673e2934c4341d49b65  source-bundle.tar.xz" | sha256sum --check
           tar -xJf source-bundle.tar.xz -C .
-          rm -f source-bundle.tar.xz .github/workflows/bootstrap-source.yml
+          rm -f source-bundle.part-* source-bundle.b64 source-bundle.tar.xz .github/workflows/bootstrap-source.yml
           npm test
           npm run check
       - name: Commit the expanded source tree
