@@ -314,59 +314,61 @@ export function getChallengeHints(project) {
   }
   if (hints.length) return hints;
 
-  const get = predicate => features.find(predicate) || null;
+  const getAll = predicate => features.filter(predicate);
   const opticalContinuity = buildFeedAdjacency(project);
-  const hasFeed = (from, to) => Boolean(from && to
-    && reachableFrom(opticalContinuity, from.id).has(to.id));
-  const olt = get(feature => feature.type === 'olt');
-  if (!olt) {
+  const hasFeedBetween = (sources, targets) => sources.some(source => {
+    const reachable = reachableFrom(opticalContinuity, source.id);
+    return targets.some(target => reachable.has(target.id));
+  });
+  const olts = getAll(feature => feature.type === 'olt');
+  if (!olts.length) {
     add('Posiziona la centrale TLC / OLT', 'Aggiungi il nodo Centrale TLC / POP (OLT): è il punto di origine della rete nell’esercitazione.');
   } else {
-    const feeder = get(feature => feature.type === 'cable' && cableCategory(feature) === 'feeder');
-    const cabinet = get(feature => feature.type === 'cabinet');
-    const splitter = get(feature => feature.type === 'splitter');
-    const distribution = get(feature => feature.type === 'cable' && cableCategory(feature) === 'distribution');
-    const pte = get(feature => feature.type === 'pte');
-    const drop = get(feature => feature.type === 'cable' && cableCategory(feature) === 'drop');
-    const building = get(feature => feature.type === 'building');
+    const feeders = getAll(feature => feature.type === 'cable' && cableCategory(feature) === 'feeder');
+    const cabinets = getAll(feature => feature.type === 'cabinet');
+    const splitters = getAll(feature => feature.type === 'splitter');
+    const distributions = getAll(feature => feature.type === 'cable' && cableCategory(feature) === 'distribution');
+    const ptes = getAll(feature => feature.type === 'pte');
+    const drops = getAll(feature => feature.type === 'cable' && cableCategory(feature) === 'drop');
+    const buildings = getAll(feature => feature.type === 'building');
 
-    if (!feeder) {
+    if (!feeders.length) {
       add('Crea la tratta primaria', FEEDER_SETUP_HINT);
-    } else if (!hasFeed(olt, feeder)) {
+    } else if (!hasFeedBetween(olts, feeders)) {
       add('Collega la centrale al feeder', 'Seleziona la centrale OLT → Aggiungi relazione → seleziona il cavo Primario → Alimenta.');
-    } else if (!cabinet) {
+    } else if (!cabinets.length) {
       add('Inserisci l’armadio', 'Aggiungi un Armadio di distribuzione dopo il feeder e collegalo con Alimenta dal cavo Primario verso l’armadio.');
-    } else if (!hasFeed(feeder, cabinet)) {
+    } else if (!hasFeedBetween(feeders, cabinets)) {
       add('Completa la tratta primaria', 'Crea la relazione Alimenta dal cavo Primario verso l’armadio. Il cavo deve essere un elemento intermedio, non solo una linea vicina al nodo.');
     }
 
-    if (!splitter) {
+    if (!splitters.length) {
       add('Aggiungi lo splitter', 'Dopo l’armadio inserisci uno Splitter passivo. Scegli un rapporto previsto dal componente, per esempio 1:8 o 1:16.');
-    } else if (cabinet && !hasFeed(cabinet, splitter)) {
+    } else if (cabinets.length && !hasFeedBetween(cabinets, splitters)) {
       add('Collega armadio e splitter', 'Crea la relazione Alimenta dall’Armadio allo Splitter: non invertire origine e destinazione.');
     }
 
-    if (!distribution) {
+    if (!distributions.length) {
       add('Disegna il cavo di distribuzione', 'Aggiungi un Cavo ottico e imposta Tipologia cavo = Distribuzione. La catena prosegue dallo splitter.');
-    } else if (splitter && !hasFeed(splitter, distribution)) {
+    } else if (splitters.length && !hasFeedBetween(splitters, distributions)) {
       add('Collega lo splitter al cavo', 'Crea Alimenta dallo Splitter al cavo con categoria Distribuzione.');
     }
 
-    if (!pte) {
+    if (!ptes.length) {
       add('Posiziona il PTE / ROE', 'Aggiungi il PTE / ROE come punto terminale della distribuzione, poi collegalo al cavo Distribuzione con Alimenta.');
-    } else if (distribution && !hasFeed(distribution, pte)) {
+    } else if (distributions.length && !hasFeedBetween(distributions, ptes)) {
       add('Termina la distribuzione al PTE', 'Crea la relazione Alimenta dal cavo Distribuzione al PTE / ROE.');
     }
 
-    if (!drop) {
+    if (!drops.length) {
       add('Aggiungi il cavo di derivazione', 'Disegna un Cavo ottico e imposta Tipologia cavo = Derivazione utente (drop).');
-    } else if (pte && !hasFeed(pte, drop)) {
+    } else if (ptes.length && !hasFeedBetween(ptes, drops)) {
       add('Collega il PTE al drop', 'Crea la relazione Alimenta dal PTE / ROE al cavo di Derivazione utente.');
     }
 
-    if (!building) {
+    if (!buildings.length) {
       add('Aggiungi l’accesso edificio', 'Posiziona il punto Accesso edificio. Non basta la sagoma poligonale: serve il punto d’ingresso della rete.');
-    } else if (drop && !hasFeed(drop, building)) {
+    } else if (drops.length && !hasFeedBetween(drops, buildings)) {
       add('Completa il collegamento edificio', 'Crea Alimenta dal cavo di Derivazione utente verso l’Accesso edificio.');
     }
   }
@@ -386,12 +388,12 @@ export function getChallengeHints(project) {
     add('Modella la posa civile', 'Aggiungi un Percorso cavidotto e collega il cavo al cavidotto con la relazione Contiene per documentare il contenimento.');
   }
 
-  const pcn = features.find(feature => feature.type === 'pcn');
-  const connectedPcn = pcn && features.some(oltFeature => oltFeature.type === 'olt'
+  const pcns = features.filter(feature => feature.type === 'pcn');
+  const connectedPcn = pcns.some(pcn => features.some(oltFeature => oltFeature.type === 'olt'
     && relationships.some(relation => relation.kind === 'connected'
       && ((relation.from === pcn.id && relation.to === oltFeature.id)
-        || (relation.from === oltFeature.id && relation.to === pcn.id))));
-  if (pcn && !connectedPcn) {
+        || (relation.from === oltFeature.id && relation.to === pcn.id)))));
+  if (pcns.length && !connectedPcn) {
     add('Collega il PCN', 'Seleziona il PCN → Aggiungi relazione → seleziona il nodo OLT → Connesso a.');
   }
 
