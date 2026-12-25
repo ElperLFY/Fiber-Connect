@@ -77,7 +77,7 @@ Non serve attivare **Sposta**: la mappa è già trascinabile durante il tracciam
 Seleziona **Percorso cavidotto** o **Cavo ottico**, quindi clicca/tocca i vertici successivi del percorso. Servono almeno due punti. Durante il tracciamento del **Cavo ottico**, il pulsante **↶ Indietro** nel banner rimuove l’ultimo vertice inserito, senza annullare gli altri punti. Premi **Termina** nel banner oppure fai doppio clic per concludere la linea. Diversamente dalle strade, queste geometrie possono contenere più vertici e quindi seguire percorsi non rettilinei.
 
 ### Sagome degli edifici
-Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il perimetro e concludi con **Termina** o doppio clic. Il poligono viene chiuso automaticamente.
+Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il perimetro e concludi con **Termina** o doppio clic. Il poligono viene chiuso automaticamente. Nei dettagli puoi inserire **Numero piani**, **Unità immobiliari per piano** e, se noto, il totale delle **Unità immobiliari**. Il pulsante **Randomizza unità** conserva i piani già importati da OSM (se presenti), genera altrimenti 1–8 piani e assegna 1–6 UI per piano. I valori sono una simulazione, non un rilievo.
 
 ### Annullare o concludere un disegno
 - **↶ Indietro** (solo Cavo ottico) rimuove l'ultimo vertice inserito e permette di continuare dal punto precedente.
@@ -115,16 +115,24 @@ Selezionando un elemento si apre l'ispettore. Sono disponibili:
   - **Cameretta**: capacità dichiarata e tipo (pozzetto, cameretta ispezionabile o cassetta di giunzione).
   - **Armadio**: capacità dichiarata in fibre/porte e funzione (distribuzione, aggregazione o permutazione).
   - **Splitter**: rapporto di divisione (da 1:2 a 1:64) e componente/tecnologia indicata.
-  - **PTE / ROE**: numero di porte di terminazione, da cui vengono generate le porte utente.
+  - **PTE / ROE**: numero di porte utente disponibili. La scheda PTE mostra anche il fabbricato associato per posizione e confronta le porte dichiarate con le unità immobiliari stimate.
   - **OLT / POP**: numero di porte PON, da cui vengono generate le porte PON dell'inventario ottico.
   - **Strada**: classe stradale/tag `highway`, pavimentazione, numero di corsie, limite di velocità e larghezza in metri.
-  - **Sagoma edificio**: tipologia, destinazione d'uso, numero di piani, altezza, via, numero civico e materiale.
+  - **Sagoma edificio**: tipologia, destinazione d'uso, numero di piani, unità immobiliari per piano, totale UI (se rilevato), altezza, via, numero civico e materiale.
   - Gli altri elementi puntuali non hanno ancora campi tecnici dedicati oltre a nome, stato e note. I valori sono descrittivi e dichiarati dall'utente: non sono misure automaticamente rilevate.
 - **Note tecniche**: campo libero per osservazioni, vincoli e informazioni di sopralluogo.
 - **Salva proprietà**: memorizza le modifiche.
 - **Elimina elemento**: elimina l'oggetto e le relazioni che lo coinvolgono. L'operazione richiede conferma.
 - **Geometria**: riporta il tipo di geometria e il numero di vertici o le coordinate.
 - **Relazioni**: mostra i collegamenti espliciti associati all'elemento.
+
+### Rilevamento del fabbricato e capacità del PTE
+
+Il PTE viene associato automaticamente a una **Sagoma edificio** se il suo punto ricade dentro il poligono. Per PTE collocati sulla facciata o appena all’esterno, il sistema accetta la sagoma più vicina entro **15 m**: l’associazione per prossimità è indicativa e va controllata sul posto. Se non esistono impronte edificio nell’area, importa i dati OSM o disegna la sagoma.
+
+La domanda dell’edificio si calcola usando il totale UI dichiarato oppure, in assenza del totale, **piani × unità immobiliari per piano**. Il randomizer genera dati sintetici e li marca come stima casuale; non deve essere usato come dato as-built o come numero reale di clienti. Se conosci il numero effettivo di unità, inseriscilo nel campo **Unità immobiliari totali**.
+
+Nel pannello del PTE trovi il fabbricato associato, la domanda stimata, le porte utente dichiarate e l’eventuale deficit. La capacità minima di porte viene stimata come **una porta utente per ogni unità immobiliare**. Il valore **fibre equivalenti P2P** usa una fibra per UI solo come confronto punto-punto: non rappresenta il numero di fibre fisiche da predisporre a monte in una rete PON, dove gli splitter permettono di condividere la fibra fra più utenti. Se più PTE risultano associati allo stesso fabbricato, il programma segnala la situazione ma non ripartisce automaticamente gli appartamenti tra i PTE.
 
 ## 6. Relazioni di rete
 
@@ -248,9 +256,9 @@ Gli edifici vengono indicati come coinvolti soltanto se esiste un percorso espli
 
 ## 9. Importazione OpenStreetMap e cartografia
 
-Il comando **Importa OSM nell'area visibile** interroga Overpass usando l'estensione geografica corrente della mappa. Importa edifici (building) e strade (highway) nell'area inquadrata: non è più limitato al solo Teatro Massimo.
+Il comando **Rileva edifici + strade (OSM)** interroga Overpass usando l’estensione geografica corrente della mappa. Importa le impronte degli edifici (`building`) e le strade (`highway`) mappate nell’area inquadrata. Il rilevamento usa i poligoni OpenStreetMap, non interpreta immagini satellitari e non può trovare costruzioni che non sono presenti nella cartografia.
 
-L'area massima è limitata a 0,06° per asse; se il riquadro è troppo esteso, aumenta lo zoom e riprova. Ogni endpoint Overpass ha un timeout indipendente e il secondo server viene tentato dopo il timeout del primo. Gli oggetti vengono aggiunti alle geometrie del progetto e marcati come dati OSM non verificati sul campo.
+L'area massima è limitata a 0,06° per asse; se il riquadro è troppo esteso, aumenta lo zoom e riprova. Ogni endpoint Overpass ha un timeout indipendente e il secondo server viene tentato dopo il timeout del primo. Gli oggetti vengono aggiunti alle geometrie del progetto e marcati come dati OSM non verificati sul campo. Quando selezioni un PTE, il programma cerca automaticamente la sagoma che lo contiene; se il punto è appena fuori dal perimetro, accetta la sagoma più vicina entro 15 m e segnala che l’associazione va verificata.
 
 La cartografia di sfondo e gli elementi del progetto sono distinti: la cartografia OSM/Esri viene visualizzata da servizi online; gli elementi, le fibre e le relazioni vengono salvati nel progetto locale; la mappa di sfondo non viene incorporata nel JSON.
 
