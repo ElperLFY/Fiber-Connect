@@ -7,25 +7,33 @@ import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
+function invokeHandler(selector, eventName, handler, event, element) {
+  const reportError = error => {
+    console.error(`[Fiber-Connect] Errore durante ${eventName} su ${selector}.`, error);
+    toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
+  };
+  try {
+    const result = handler(event, element);
+    if (result && typeof result.then === 'function') result.catch(reportError);
+  } catch (error) {
+    reportError(error);
+  }
+}
 function bind(selector, eventName, handler) {
   const element = $(selector);
   if (!element) {
     console.error(`[Fiber-Connect] Controllo ${selector} non trovato: evento ${eventName} non registrato.`);
     return false;
   }
-  element.addEventListener(eventName, event => {
-    const reportError = error => {
-      console.error(`[Fiber-Connect] Errore durante ${eventName} su ${selector}.`, error);
-      toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
-    };
-    try {
-      const result = handler(event);
-      if (result && typeof result.then === 'function') result.catch(reportError);
-    } catch (error) {
-      reportError(error);
-    }
-  });
+  element.addEventListener(eventName, event => invokeHandler(selector, eventName, handler, event, element));
   return true;
+}
+function delegate(selector, eventName, handler) {
+  document.addEventListener(eventName, event => {
+    const element = event.target?.closest?.(selector);
+    if (!element) return;
+    invokeHandler(selector, eventName, handler, event, element);
+  });
 }
 const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
 let map = null;
@@ -367,10 +375,8 @@ bind('#delete-feature-button', 'click', () => {
 });
 bind('#clear-selection-button', 'click', () => map?.clearSelection());
 
-$$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
-document.addEventListener('click', event => {
-  const button = event.target?.closest?.('.mobile-nav-button');
-  if (!button || !button.dataset.mobilePanel) return;
+delegate('[data-draw-type]', 'click', (_event, button) => startDrawing(button.dataset.drawType));
+delegate('.mobile-nav-button[data-mobile-panel]', 'click', (event, button) => {
   event.preventDefault();
   setMobilePanel(button.dataset.mobilePanel);
 });
@@ -384,17 +390,17 @@ bind('#finish-draw-button', 'click', () => {
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.drawingType) cancelDrawing(); });
 
-$$('[data-map-mode]').forEach(button => button.addEventListener('click', () => {
+delegate('[data-map-mode]', 'click', (_event, button) => {
   if (state.drawingType) cancelDrawing();
   if (!map) { toast('Modalità mappa non disponibile: cartografia non caricata.', 'error'); return; }
   state.activeMode = button.dataset.mapMode; map.setMode(state.activeMode);
   $$('[data-map-mode]').forEach(item => item.classList.toggle('active', item === button));
   setStatus(state.activeMode === 'pan' ? 'Modalità spostamento · trascina la mappa' : 'Modalità selezione · tocca un elemento');
-}));
-$$('[data-layer]').forEach(input => input.addEventListener('change', () => {
+});
+delegate('[data-layer]', 'change', (_event, input) => {
   if (map) map.setLayerVisibility(input.dataset.layer, input.checked);
   else toast('Livelli non disponibili: la mappa non è stata caricata.', 'error');
-}));
+});
 bind('#all-layers-button', 'click', () => $$('[data-layer]').forEach(input => { input.checked = true; if (map) map.setLayerVisibility(input.dataset.layer, true); }));
 bind('#zoom-in-button', 'click', () => map ? map.zoomBy(1) : toast('Mappa non disponibile.', 'error'));
 bind('#zoom-out-button', 'click', () => map ? map.zoomBy(-1) : toast('Mappa non disponibile.', 'error'));
