@@ -6,15 +6,18 @@ Questo manuale descrive i comandi e gli oggetti disponibili nella versione corre
 
 ### Barra superiore
 - **Nuovo** crea un nuovo progetto vuoto. Il progetto precedente resta nell'archivio locale del browser.
+- **Progetti** apre l'archivio IndexedDB: puoi riaprire o eliminare un progetto salvato.
 - **Importa** carica un progetto Fiber-Connect esportato in formato JSON. Non importa immagini, GeoJSON, Shapefile o GeoPackage.
-- **Registro CSV** esporta la tabella degli elementi del progetto in formato CSV.
-- **Esporta** salva il progetto completo, comprese geometrie, proprietà e relazioni, in formato JSON.
+- **Registro CSV** esporta la tabella degli elementi del progetto in formato CSV; le celle che potrebbero essere interpretate come formule vengono neutralizzate.
+- **Esporta** salva il progetto completo, comprese geometrie, proprietà, relazioni e inventario ottico, in formato JSON.
 - **Nome progetto** identifica il progetto attualmente aperto. Il comando accanto al nome permette di rinominarlo.
 
 ### Barra comandi della mappa
 - **Seleziona** permette di selezionare un elemento già presente sulla mappa e aprirne le proprietà.
 - **Sposta** disattiva la selezione e permette di trascinare la mappa. Quando si disegna una strada, il trascinamento è già disponibile e non bisogna attivare questo comando.
 - **Verifica** esegue i controlli strutturali del progetto e mostra errori, avvisi e informazioni.
+- **Modifica geometria** attiva OpenLayers Modify sull'elemento selezionato: trascina i vertici per cambiare la forma di linee e poligoni, oppure sposta un elemento puntuale.
+- **Annulla / Ripristina** annulla o ripristina le modifiche geometriche della sessione corrente. Non sostituisce un sistema completo di versionamento del progetto.
 - **Inquadra** adatta la vista all'estensione degli elementi presenti nel progetto.
 - **Coordinate** mostra longitudine e latitudine del puntatore in WGS84; il livello di zoom è riportato accanto.
 - **EPSG:3857 / WGS84** indica che la mappa usa la proiezione Web Mercator per la visualizzazione e coordinate geografiche WGS84 per i dati scambiati.
@@ -55,7 +58,7 @@ La geometria descrive **dove si trova** l'elemento. Non crea automaticamente col
 ## 3. Disegnare gli elementi
 
 ### Elementi puntuali
-Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, PCN o Centrale TLC/OLT, quindi fai un singolo clic/tocco sulla posizione desiderata. Quando disegni un elemento puntuale vicino a un Cavo ottico visibile, il punto si aggancia automaticamente al punto più vicino della linea (centro geometrico), entro 18 pixel. Lo snap considera i segmenti del cavo, non soltanto i vertici. L'elemento viene creato e può essere modificato nel pannello Dettagli.
+Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, PCN o Centrale TLC/OLT, quindi fai un singolo clic/tocco sulla posizione desiderata. Durante il disegno, lo snap può agganciare punti e vertici di linea a cavi, cavidotti e camerette visibili entro 18 pixel. Lo snap considera sia i vertici sia i segmenti delle linee. L'elemento viene creato e può essere modificato dal comando **Modifica geometria** dopo averlo selezionato.
 
 ### Strade: tracciamento continuo con mirino centrale
 La strada è una singola geometria lineare che può contenere molti vertici. Il disegno è continuo: non si apre alcuna finestra o menu fra un punto e l'altro.
@@ -93,7 +96,7 @@ I livelli permettono di mostrare o nascondere categorie di oggetti senza cancell
 | **Buildings / Edifici** | Accessi e sagome degli edifici. |
 | **Nodi funzionali** | PCN e Centrale TLC / POP (OLT). |
 
-Il pulsante **Tutti attivi** rende nuovamente visibili tutti i livelli. Nascondere un livello non modifica il file di progetto e non elimina gli oggetti.
+Il pulsante **Tutti attivi** rende nuovamente visibili tutti i livelli. Nascondere un livello non modifica il file di progetto e non elimina gli oggetti. Gli elementi di un livello nascosto non vengono disegnati e non possono essere selezionati.
 
 ## 5. Proprietà, attributi e stato
 
@@ -112,8 +115,8 @@ Selezionando un elemento si apre l'ispettore. Sono disponibili:
   - **Cameretta**: capacità dichiarata e tipo (pozzetto, cameretta ispezionabile o cassetta di giunzione).
   - **Armadio**: capacità dichiarata in fibre/porte e funzione (distribuzione, aggregazione o permutazione).
   - **Splitter**: rapporto di divisione (da 1:2 a 1:64) e componente/tecnologia indicata.
-  - **PTE / ROE**: numero di porte di terminazione.
-  - **OLT / POP**: numero di porte PON (quando noto).
+  - **PTE / ROE**: numero di porte di terminazione, da cui vengono generate le porte utente.
+  - **OLT / POP**: numero di porte PON, da cui vengono generate le porte PON dell'inventario ottico.
   - **Strada**: classe stradale/tag `highway`, pavimentazione, numero di corsie, limite di velocità e larghezza in metri.
   - **Sagoma edificio**: tipologia, destinazione d'uso, numero di piani, altezza, via, numero civico e materiale.
   - Gli altri elementi puntuali non hanno ancora campi tecnici dedicati oltre a nome, stato e note. I valori sono descrittivi e dichiarati dall'utente: non sono misure automaticamente rilevate.
@@ -191,44 +194,90 @@ Il collegamento **Manuale** nella barra superiore e il collegamento in questa sc
 
 **Riferimenti terminologici:** [Glossario Open Fiber](https://openfiber.it/glossario/) (PCN e Punto di Distribuzione); [Processo di cablaggio: OLT, PCN, POP e splitting](https://openfiber.it/media/news/termini-utili-processo-di-cablaggio/); [Notiziario Tecnico TIM – architetture ODN a splitter distribuiti e concentrati](https://www.gruppotim.it/it/newsroom/notiziario-tecnico-tim/Anno-2023/n1-2023/Sperimentazioni-25GS-PON-e-50G-PON.html).
 
-## 8. Verifica e registro elementi
+## 8. Verifica, registro e geometrie
 
-**Verifica** esegue controlli automatici sulla struttura del progetto, sulle geometrie e sulle relazioni. Le segnalazioni sono classificate in errori, avvisi e informazioni. Se una segnalazione è associata a un elemento, selezionandola il programma prova a portare quell'elemento in evidenza.
+**Verifica** esegue controlli automatici sulla struttura del progetto, sulle geometrie, sulle relazioni e sull'inventario ottico. Le segnalazioni sono classificate in errori, avvisi e informazioni. Se una segnalazione è associata a un elemento, selezionandola il programma prova a portare quell'elemento in evidenza.
 
-Il rapporto è un controllo del modello dati: non misura attenuazione, potenza ottica, bilanciamento PON, occupazione reale dei cavidotti, conformità normativa o autorizzazioni di cantiere.
+Il rapporto controlla il modello dati: non è un collaudo di campo e non certifica la conformità di una rete reale.
 
 Il **Registro elementi** apre l'elenco di tutti gli oggetti con nome, tipo e stato. Da qui è possibile selezionare una riga per richiamare l'elemento sulla mappa o esportare l'elenco in CSV.
 
-## 9. Scenario di Palermo e cartografia
+### Modificare le geometrie
 
-Il comando **Carica scenario di Palermo** importa un esempio nell'area di Piazza Giuseppe Verdi / Teatro Massimo. Recupera da OpenStreetMap, tramite Overpass, le geometrie disponibili di strade ed edifici nella zona configurata. Non occorre caricare preventivamente un file.
+1. Seleziona un elemento visibile sulla mappa.
+2. Premi **Modifica geometria** nella barra comandi.
+3. Trascina i vertici della linea o del poligono per modificarne il tracciato; per un punto, trascina il simbolo.
+4. Premi nuovamente **Modifica geometria** per uscire dalla modalità.
+5. Usa **↶ Annulla** o **↷ Ripristina** per annullare/ripetere una modifica geometrica.
 
-Le strade vengono aggiunte come linee e gli edifici come sagome modificabili. Se i dati dello scenario sono già presenti, il comando può limitarsi a ripristinare l'inquadratura dell'area. Si tratta di dati OpenStreetMap, non di un rilievo certificato.
+La modifica agisce sull'elemento selezionato. Le geometrie vengono aggiornate nel progetto e salvate in IndexedDB. Lo snap usa gli elementi di riferimento visibili (cavi, cavidotti e camerette); non effettua automaticamente una connessione logica tra gli oggetti.
 
-La cartografia di sfondo e gli elementi del progetto sono distinti: la cartografia OSM/Esri viene visualizzata da servizi online; gli elementi e le relazioni aggiunti dall'utente vengono salvati nel progetto locale; la mappa di sfondo non viene incorporata nel JSON.
+### Computo materiali e lunghezze
+
+Apri **Computo materiali e lunghezze** nel pannello progetto. Il report riassume:
+- lunghezza planimetrica complessiva di strade, cavi e cavidotti;
+- tratte cavo raggruppate per categoria e numero fibre;
+- fibre-km, cioè lunghezza del cavo moltiplicata per il numero fibre dichiarato;
+- cavidotti raggruppati per materiale e diametro;
+- conteggi di camerette, giunti, splitter e PTE.
+
+Le lunghezze sono calcolate tra i vertici consecutivi delle geometrie. Il computo è preliminare: non include riserve, scorte, sfridi, risalite verticali o maggiorazioni di posa.
+
+### Inventario di fibre e porte
+
+Apri **Inventario fibre e porte**. Ogni cavo genera una fibra per ogni numero indicato nell'attributo fiberCount; ogni fibra ha un'estremità **A** e una **B**. OLT, splitter e PTE generano porte in base agli attributi rispettivi:
+- OLT: porte PON;
+- splitter: un ingresso e un'uscita per ogni ramo del rapporto (per esempio 1:8);
+- PTE: porte utente.
+
+Il pannello permette di collegare due terminazioni o porte con **Giunzione / fusione**, **Connettore**, **Permutazione / patch** o **Alimentazione direzionale**. Per una linea continua, registra tutti i collegamenti in sequenza: porta PON OLT → estremità della fibra feeder → ingresso splitter → uscita splitter → fibra distribuzione → porta utente PTE. Lo splitter inoltra il percorso dal proprio ingresso verso le uscite. Le porte/fibre in eccesso rispetto agli attributi correnti vengono disattivate, non cancellate automaticamente.
+
+### Budget ottico OLT → PTE
+
+Apri **Budget ottico OLT → PTE**, seleziona una centrale e un PTE, quindi premi **Calcola budget**. Il motore cerca prima un percorso fibra-per-fibra tra le porte PON e le porte utente. Se non trova una tratta di porte completa, usa il grafo degli apparati quando possibile e lo indica nel risultato.
+
+Il budget somma attenuazione per lunghezza, perdite per giunzioni, connettori e splitter. Il profilo caricato è il file **profiles/generic-ftth.json** e contiene valori **dimostrativi**, non specifiche di operatore, produttore o classe PON. La soglia è solo un riferimento didattico: sostituiscila con dati reali prima di qualsiasi valutazione tecnica.
+
+### Simulare il taglio di un cavo
+
+Apri **Simula taglio di un cavo**, scegli una tratta e avvia la simulazione. Il sistema esclude il cavo scelto e confronta i PTE raggiungibili prima e dopo il guasto:
+- sul grafo degli apparati, usa le relazioni **Alimenta** e **Termina in**;
+- sul grafo fibra-per-fibra, se i collegamenti tra porte e terminazioni sono presenti, cerca quali porte PTE perdono il percorso da una porta PON OLT.
+
+Gli edifici vengono indicati come coinvolti soltanto se esiste un percorso esplicito PTE → edificio con relazione **Serve**. Se questa relazione non è stata inserita, l'applicazione dichiara che la copertura degli edifici non è determinabile, invece di indovinarla.
+
+## 9. Importazione OpenStreetMap e cartografia
+
+Il comando **Importa OSM nell'area visibile** interroga Overpass usando l'estensione geografica corrente della mappa. Importa edifici (building) e strade (highway) nell'area inquadrata: non è più limitato al solo Teatro Massimo.
+
+L'area massima è limitata a 0,06° per asse; se il riquadro è troppo esteso, aumenta lo zoom e riprova. Ogni endpoint Overpass ha un timeout indipendente e il secondo server viene tentato dopo il timeout del primo. Gli oggetti vengono aggiunti alle geometrie del progetto e marcati come dati OSM non verificati sul campo.
+
+La cartografia di sfondo e gli elementi del progetto sono distinti: la cartografia OSM/Esri viene visualizzata da servizi online; gli elementi, le fibre e le relazioni vengono salvati nel progetto locale; la mappa di sfondo non viene incorporata nel JSON.
 
 ## 10. Progetti, importazione ed esportazione
 
 Fiber-Connect salva i progetti nel database **IndexedDB** del browser corrente. Non c'è sincronizzazione automatica tra browser o dispositivi.
 
+- **Progetti** mostra l'elenco dei progetti salvati in questo browser e permette di aprirli o eliminarli.
 - **Nuovo** crea un progetto vuoto.
 - **Importa** accetta un file JSON prodotto da Fiber-Connect, con schema attualmente supportato versione 1.
-- **Esporta** produce il progetto JSON completo.
-- **Registro CSV** produce un elenco tabellare degli elementi.
+- Se il JSON importato contiene un ID già presente, il programma propone **Importa come copia** (nuovo ID), **Sostituisci progetto locale** (solo dopo conferma) o **Annulla**.
+- **Esporta** produce il progetto JSON completo, comprese geometrie, relazioni, fibre e porte.
+- **Registro CSV** esporta le righe degli elementi. I campi di testo che iniziano con caratteri interpretabili come formule vengono prefissati con apostrofo per ridurre il rischio di esecuzione in fogli di calcolo.
 
-Per trasferire un lavoro su un altro dispositivo, esporta il JSON e poi importalo sul dispositivo di destinazione. È consigliabile conservare copie di sicurezza periodiche.
+Per trasferire un lavoro su un altro dispositivo, esporta il JSON e poi importalo sul dispositivo di destinazione. È consigliabile conservare copie di sicurezza periodiche. I progetti rimangono nel browser corrente fino alla cancellazione esplicita o alla rimozione dei dati del browser.
 
-## 11. Cosa non è ancora supportato
+## 11. Limiti attuali
 
-Nella versione documentata non sono disponibili:
-- importazione diretta di GeoJSON, Shapefile, GeoPackage o immagini georeferenziate;
-- caricamento di cartografie locali o mappe raster personalizzate;
-- calcolo del budget di potenza ottica o dei livelli di attenuazione;
-- assegnazione fibra per fibra e porta per porta degli splitter;
-- calcolo automatico dell'occupazione dei cavidotti;
-- validazione esecutiva, autorizzazioni e certificazione del progetto.
+- Non è ancora disponibile l'importazione diretta di GeoJSON, Shapefile, GeoPackage o immagini georeferenziate.
+- Non è disponibile il calcolo automatico dell'occupazione fisica dei cavidotti basato su diametri reali, raggi di curvatura o coefficienti di riempimento.
+- Il computo materiali non include scorte, sfridi, riserve, giunzioni di riserva, risalite o maggiorazioni di posa.
+- Il budget ottico usa valori didattici generici; non sostituisce un budget di progetto basato su componenti, lunghezze misurate e limiti di apparato verificati.
+- La simulazione di guasto riflette soltanto gli elementi e le relazioni inseriti. Per individuare gli edifici coinvolti occorre definire anche le relazioni **Serve** tra PTE e accessi/sagome edificio.
+- Non sono implementati collaudo, certificazione, autorizzazioni, gestione permessi di scavo o verifica sul campo.
+- Le geometrie OSM e la vista satellitare sono fonti cartografiche, non rilievi certificati.
 
-Per le aree diverse dallo scenario Palermo è possibile disegnare gli elementi manualmente sulla cartografia di sfondo. I dati cartografici esterni possono essere preparati con strumenti GIS, ma non possono essere importati direttamente finché non sarà aggiunta una funzione d'importazione dedicata.
+Per le aree diverse da quella inquadrata puoi usare l'importazione OSM dell'area visibile oppure disegnare manualmente gli elementi sulla cartografia di sfondo. Altri formati GIS non sono ancora importabili.
 
 ## 12. Dati, fonti e responsabilità
 
