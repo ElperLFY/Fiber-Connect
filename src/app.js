@@ -62,6 +62,25 @@ async function initializeMapController() {
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
+    onGeometryChange: changes => {
+      for (const change of changes) {
+        const asset = state.project.features.find(feature => feature.id === change.id);
+        if (!asset) continue;
+        asset.geometry = change.geometry;
+        asset.updatedAt = new Date().toISOString();
+      }
+      if (state.selectedId) renderInspector(state.selectedId);
+      markDirty('Geometria aggiornata sulla mappa');
+      toast('Geometria modificata', 'success');
+    },
+    onHistoryChange: history => {
+      const undo = $('#undo-edit-button');
+      const redo = $('#redo-edit-button');
+      const modify = $('#modify-geometry-button');
+      if (undo) undo.disabled = !history.canUndo;
+      if (redo) redo.disabled = !history.canRedo;
+      if (modify) modify.classList.toggle('active', history.geometryEditing);
+    },
     onRoadPoint: count => {
       const label = count === 1 ? '1 punto' : `${count} punti`;
       $('#drawing-banner-text').textContent = `Strada · ${label}`;
@@ -315,6 +334,11 @@ function renderInspector(id) {
   const feature = state.project?.features.find(item => item.id === id);
   $('#inspector-empty').classList.toggle('hidden', Boolean(feature));
   $('#inspector-form').classList.toggle('hidden', !feature);
+  const modifyButton = $('#modify-geometry-button');
+  if (modifyButton) {
+    modifyButton.disabled = !feature;
+    modifyButton.classList.toggle('active', Boolean(map?.geometryEditing && feature));
+  }
   if (!feature) { $('#inspector-title').textContent = 'Proprietà'; return; }
   const definition = ASSET_TYPES[feature.type];
   $('#inspector-title').textContent = definition.label;
@@ -934,6 +958,22 @@ bind('#rename-project-button', 'click', () => {
   openModal({ title: 'Rinomina progetto', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Salva nome', primary: true, action: () => { state.project.name = input.value.trim() || 'Progetto senza titolo'; renderProjectName(); markDirty('Progetto rinominato'); } }] });
 });
 
+bind('#modify-geometry-button', 'click', () => {
+  if (!map || !state.selectedId) { toast('Seleziona prima un elemento da modificare.'); return; }
+  const enabled = !map.geometryEditing;
+  if (!map.setGeometryEditing(enabled)) {
+    toast('Impossibile attivare la modifica: seleziona un elemento visibile.', 'error');
+    return;
+  }
+  $('#modify-geometry-button').classList.toggle('active', enabled);
+  setStatus(enabled ? 'Modifica geometria attiva · trascina i vertici' : 'Modifica geometria terminata');
+});
+bind('#undo-edit-button', 'click', () => {
+  if (map?.undoGeometry()) setStatus('Ultima modifica geometrica annullata');
+});
+bind('#redo-edit-button', 'click', () => {
+  if (map?.redoGeometry()) setStatus('Modifica geometrica ripristinata');
+});
 bind('#validate-button', 'click', runValidation);
 bind('#open-validation-button', 'click', runValidation);
 function runValidation() {
