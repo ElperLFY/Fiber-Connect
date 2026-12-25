@@ -34,7 +34,7 @@ Apri *Aggiungi* nella barra inferiore dello smartphone. Su desktop, usa la sezio
 Scegli una categoria:
 - **Oggetti puntuali**: Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE e OLT/POP. Dopo aver scelto l'oggetto, tocca/clicca sulla mappa. Se sei vicino a un Cavo ottico visibile, il punto si aggancia automaticamente al centro della linea.
 - **Strada**: compare un mirino fisso al centro. Trascina la cartografia per allineare il punto desiderato al mirino, poi tocca/clicca la mappa: viene aggiunto un vertice (A, B, C…). Ripeti senza premere altri pulsanti; il percorso provvisorio collega già tutti i punti e il contatore mostra quanti vertici hai inserito. Quando hai finito, premi *Termina* una sola volta: i punti vengono salvati come un'unica strada continua.
-- **Percorso cavidotto** e **Cavo ottico**: tocca/clicca i punti del tracciato; servono almeno due punti. Chiudi con *Termina* nel banner del disegno o con doppio clic.
+- **Percorso cavidotto** e **Cavo ottico**: tocca/clicca i punti del tracciato; servono almeno due punti. Mentre disegni un **Cavo ottico**, *↶ Indietro* rimuove l'ultimo vertice inserito. Chiudi con *Termina* nel banner del disegno o con doppio clic.
 - **Poligono**: Sagoma edificio. Tocca/clicca almeno tre vertici del contorno e chiudi con *Termina* o doppio clic.
 
 Durante il posizionamento di una strada puoi trascinare direttamente la mappa e aggiungere vertici con tap/click successivi; un trascinamento non viene contato come punto. Per spostare la mappa fuori da una modalità di disegno usa *Sposta* nella barra degli strumenti superiore. Per selezionare un elemento usa *Seleziona*.
