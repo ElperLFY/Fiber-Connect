@@ -1,0 +1,14 @@
+{
+  "id": "generic-ftth",
+  "name": "Generic FTTH planning profile",
+  "description": "Operator-neutral starting profile. Replace equipment limits and optical values with verified project specifications and manufacturer datasheets.",
+  "technologyOptions": ["GPON", "XGS-PON"],
+  "architectureOptions": ["distributed-split", "concentrated-split", "point-to-point", "custom"],
+  "defaultUnits": "metric",
+  "defaults": {
+    "cableFiberCounts": [12, 24, 48, 96, 144, 288],
+    "splitterRatios": ["1:2", "1:4", "1:8", "1:16", "1:32", "1:64"],
+    "assetStatuses": ["planned", "surveyed", "designed", "installed", "verified", "blocked"]
+  },
+  "engineeringNotice": "This profile provides editable catalogue defaults only. It does not define a universal optical loss limit, installation rule, duct fill threshold or operator-specific architecture."
+}

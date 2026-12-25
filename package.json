@@ -1,0 +1,8 @@
+{
+  "name": "fiber-connect",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test", "check": "node --check src/app.js && node --check src/map/MapController.js && node --check src/network/validation.js" },
+  "engines": { "node": ">=20" }
+}
