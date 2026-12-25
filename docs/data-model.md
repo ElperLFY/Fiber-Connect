@@ -46,4 +46,6 @@ A point asset must use GeoJSON `Point`; a route asset (`duct` or `cable`) must u
 
 Relationship kinds in schema version 1: `contains`, `routes_through`, `connected`, `spliced_to`, `terminates_at`, `feeds`, `serves`.
 
-`contains` is directed: the source is the contained object and the target is its host (for example, cable → duct). Other relationship semantics are explicitly named. The current prototype does not yet model individual fibres or splitter ports as first-class entities; this is planned for the next domain-model iteration.
+`contains` is directed: the source is the contained object and the target is its host (for example, cable → duct). `feeds` is directed from the upstream asset to the downstream asset. `spliced_to` is bidirectional and, in the optical graph, is valid between a `cable` and a `splice_closure`. Connecting two distinct cable features to the same splice closure creates a transparent pass-through path between those cable sections; it does not merge their geometry or asset records.
+
+The current prototype models continuity at asset level only. It does not yet assign individual fibres, splice trays, pigtails, splitter ports or connector ports as first-class entities; those remain outside the current domain model.
