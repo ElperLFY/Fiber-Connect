@@ -3,7 +3,7 @@ import { saveProject, loadProject, listProjects, deleteProject } from './core/st
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './network/graph.js';
-import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-hint-candidate-fix-01';
+import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-ftth-emulator-03';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 import { createProjectLibrary } from './ui/projectLibrary.js';
@@ -362,7 +362,7 @@ function startDrawing(type) {
       : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · aggiungi punti, poi termina`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
   $('#draw-hint').textContent = isPoint
-    ? 'Tocca per posizionare. Vicino a un Cavo ottico visibile, il punto si aggancia al centro della linea.'
+    ? 'Tocca per posizionare. Vicino a cavi, cavidotti o camerette visibili, il punto si aggancia alla geometria più vicina.'
     : isRoad
       ? 'Il mirino resta fisso al centro: trascina la mappa per mirare un punto, poi tocca la mappa per aggiungerlo. Ripeti per A, B, C e gli altri vertici; premi Termina una sola volta per salvare un’unica strada continua.'
       : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
@@ -666,7 +666,7 @@ function getOpticalEntities() {
   const featureById = new Map(state.project.features.map(feature => [feature.id, feature]));
   const fiberById = new Map((state.project.fiberEntities || []).map(fiber => [fiber.id, fiber]));
   const entities = [
-    ...(state.project.fiberTerminations || []).map(termination => {
+    ...(state.project.fiberTerminations || []).filter(termination => termination.status !== 'out-of-service').map(termination => {
       const fiber = fiberById.get(termination.fiberId);
       const cable = featureById.get(termination.cableId);
       return {
