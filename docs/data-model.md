@@ -1,37 +1,56 @@
-# Project data model (schema version 1)
+# Modello dati del progetto (schema versione 1)
 
-## Project
+## Progetto
 
-A project contains metadata, settings, `features[]`, and `relationships[]`.
+Un progetto contiene metadati, impostazioni cartografiche, elementi geografici e topologia di rete.
 
-- `settings.coordinateReferenceSystem` describes the stored geometry CRS. Version 1 stores GeoJSON coordinates in WGS84 longitude/latitude (`EPSG:4326`).
-- `settings.map` stores the last map center and zoom for convenience only.
-- `features[]` stores the authoritative asset records.
-- `relationships[]` stores explicit asset-to-asset links.
+- `settings.coordinateReferenceSystem`: sistema di riferimento delle geometrie. Lo schema 1 memorizza le coordinate GeoJSON in WGS84 longitudine/latitudine (`EPSG:4326`).
+- `settings.map`: ultimo centro, zoom e basemap.
+- `features[]`: elementi geografici autorevoli.
+- `relationships[]`: relazioni esplicite tra elementi geografici.
+- `fiberEntities[]`: singole fibre fisiche contenute nei cavi.
+- `fiberTerminations[]`: terminazioni A/B delle fibre, utilizzabili come nodi di collegamento.
+- `opticalPorts[]`: porte funzionali di OLT, splitter e PTE.
+- `fiberLinks[]`: collegamenti espliciti tra terminazioni di fibra e porte apparato.
 
-## Feature
+I quattro array ottici sono additivi e vengono inizializzati automaticamente quando si apre un vecchio progetto versione 1. Il campo `schemaVersion` resta 1 per mantenere la compatibilità con i file esistenti.
+
+## Elemento geografico
+
+Un elemento contiene `id`, `type`, `geometry`, `properties`, `createdAt` e, quando applicabile, `updatedAt`.
+
+Esempio:
 
 ```json
 {
   "id": "cable_<unique-id>",
   "type": "cable",
-  "geometry": { "type": "LineString", "coordinates": [[12.4, 41.9], [12.401, 41.901]] },
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [[12.4, 41.9], [12.401, 41.901]]
+  },
   "properties": {
-    "label": "Distribution cable 001",
+    "label": "Cavo distribuzione 001",
     "status": "planned",
     "notes": "",
-    "attributes": { "fiberCount": 48, "cableCategory": "distribution" }
+    "attributes": {
+      "fiberCount": 48,
+      "cableCategory": "distribution"
+    }
   },
   "createdAt": "ISO-8601 timestamp",
   "updatedAt": "ISO-8601 timestamp"
 }
 ```
 
-Supported first-stage types: `chamber`, `cabinet`, `building`, `pole`, `duct`, `cable`, `splice_closure`, `splitter`, `pte`, `olt`.
+Tipi supportati: `chamber`, `cabinet`, `building`, `building_footprint`, `road`, `pole`, `duct`, `cable`, `splice_closure`, `splitter`, `pte`, `pcn`, `olt`.
 
-A point asset must use GeoJSON `Point`; a route asset (`duct` or `cable`) must use GeoJSON `LineString`. Coordinates are WGS84 `[longitude, latitude]`.
+- Gli elementi puntuali usano GeoJSON `Point`.
+- `road`, `duct` e `cable` usano `LineString`.
+- `building_footprint` usa `Polygon` con anello esterno chiuso.
+- Le coordinate sono WGS84 `[longitude, latitude]`.
 
-## Relationship
+## Relazioni tra elementi geografici
 
 ```json
 {
@@ -44,8 +63,81 @@ A point asset must use GeoJSON `Point`; a route asset (`duct` or `cable`) must u
 }
 ```
 
-Relationship kinds in schema version 1: `contains`, `routes_through`, `connected`, `spliced_to`, `terminates_at`, `feeds`, `serves`.
+Tipi: `contains`, `routes_through`, `connected`, `spliced_to`, `terminates_at`, `feeds`, `serves`.
 
-`contains` is directed: the source is the contained object and the target is its host (for example, cable → duct). `feeds` is directed from the upstream asset to the downstream asset. `spliced_to` is bidirectional and, in the optical graph, is valid between a `cable` and a `splice_closure`. Connecting two distinct cable features to the same splice closure creates a transparent pass-through path between those cable sections; it does not merge their geometry or asset records.
+- `contains` è direzionale: `from` è l'oggetto contenuto e `to` è il contenitore, ad esempio cavo → cavidotto o cameretta.
+- `feeds` è direzionale dall'elemento a monte a quello a valle.
+- `serves` è direzionale dal nodo che eroga il servizio all'elemento servito.
+- `spliced_to` è bidirezionale e collega un cavo a un giunto ottico; due cavi collegati allo stesso giunto hanno continuità nel grafo a livello di elemento.
 
-The current prototype models continuity at asset level only. It does not yet assign individual fibres, splice trays, pigtails, splitter ports or connector ports as first-class entities; those remain outside the current domain model.
+Le geometrie non generano relazioni per prossimità o intersezione.
+
+## Inventario di fibre e porte
+
+Una fibra viene generata per ogni indice dichiarato da `fiberCount` sul cavo:
+
+```json
+{
+  "id": "fiber_<unique-id>",
+  "cableId": "cable_<id>",
+  "fiberNumber": 1,
+  "label": "Fibra 1",
+  "status": "planned",
+  "endAId": "fiber-end_<id>",
+  "endBId": "fiber-end_<id>"
+}
+```
+
+Ogni fibra ha due terminazioni distinte:
+
+```json
+{
+  "id": "fiber-end_<unique-id>",
+  "fiberId": "fiber_<id>",
+  "cableId": "cable_<id>",
+  "end": "A",
+  "label": "Fibra 1 · A",
+  "status": "planned"
+}
+```
+
+Il sistema genera porte apparato in base agli attributi del proprietario:
+- OLT: porte PON dal valore `ponPorts`.
+- Splitter: un ingresso e un'uscita per ogni ramo del rapporto, ad esempio 1:8.
+- PTE: porte utente dal valore `portCount`.
+
+Ogni porta ha `id`, `assetId`, `portNumber`, `direction`, `label` e `status`. Le porte o fibre che superano il valore attualmente dichiarato vengono conservate come `retired` / `out-of-service`, non cancellate silenziosamente: eventuali collegamenti storici possono essere verificati o rimossi.
+
+## Collegamenti fibra-per-fibra
+
+```json
+{
+  "id": "fiber-link_<unique-id>",
+  "fromId": "fiber-end-or-port-id",
+  "fromType": "fiber_termination",
+  "toId": "fiber-end-or-port-id",
+  "toType": "port",
+  "kind": "splice",
+  "createdAt": "ISO-8601 timestamp"
+}
+```
+
+Tipi supportati:
+- `splice`: fusione tra due terminazioni/porte, bidirezionale.
+- `connector`: collegamento tramite connettore, bidirezionale.
+- `patch`: permutazione o patch, bidirezionale.
+- `feeds`: collegamento direzionale.
+
+Nel percorso ottico a livello di porta, una singola fibra collega internamente l'estremità A all'estremità B in entrambe le direzioni. Uno splitter inoltra il segnale downstream dal proprio ingresso verso ciascuna uscita. Per modellare una tratta completa, si collegano la porta PON OLT, le estremità delle fibre, le porte dello splitter e la porta utente PTE.
+
+La topologia fibra-per-fibra è distinta dal grafo asset-level. Budget e guasti usano il percorso delle fibre quando è disponibile; altrimenti il sistema può usare il grafo degli apparati e segnala che l'inventario ottico non è completo.
+
+## Profilo di budget ottico
+
+`profiles/generic-ftth.json` è un profilo didattico caricato all'avvio. Contiene attenuazione per km, perdita per giunzione, perdita per connettore, perdita per rapporto splitter e soglia complessiva. I valori sono indicativi e non sono una specifica di operatore, produttore o classe PON. Prima di applicarli a un progetto reale, devono essere sostituiti dai dati dei componenti effettivi e dai limiti contrattuali/progettuali.
+
+## Computo e simulazione dei guasti
+
+Il computo materiali somma le lunghezze geodetiche delle geometrie `road`, `duct` e `cable`, aggregando i cavi per categoria/numero fibre e i cavidotti per materiale/diametro. Le quantità non includono scorte, sfridi o maggiorazioni di posa.
+
+La simulazione di taglio esclude il cavo selezionato dal grafo di apparati e, quando i collegamenti porta-fibra sono stati completati, dal grafo fibra-per-fibra. Gli edifici vengono dichiarati coinvolti soltanto se esiste una relazione esplicita di servizio PTE → edificio. Il risultato è una simulazione del modello inserito, non una misura o previsione certificata della rete reale.
