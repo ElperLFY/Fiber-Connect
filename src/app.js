@@ -290,6 +290,8 @@ function handleDrawEnd(drawn) {
 }
 function defaultAttributes(type) {
   if (type === 'cable') return { fiberCount: 48, cableCategory: 'distribution', installation: 'underground' };
+  if (type === 'pte') return { portCount: 16 };
+  if (type === 'olt') return { ponPorts: 16 };
   if (type === 'road') return { roadClass: 'residential', source: 'manual', lanes: null, surface: '', maxspeed: '', widthM: null };
   if (type === 'building_footprint') return { source: 'manual', buildingType: 'residential', levels: null, heightM: null, buildingUse: '', addressStreet: '', addressNumber: '', material: '' };
   if (type === 'duct') return { capacity: 4, material: 'HDPE', diameterMm: null };
@@ -487,7 +489,12 @@ bind('#inspector-form', 'submit', event => {
     const value = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
     feature.properties.attributes[field] = value;
   }
-  feature.updatedAt = new Date().toISOString(); map?.updateFeature(feature); renderInspector(feature.id); markDirty('Proprietà elemento aggiornate'); toast('Proprietà salvate', 'success');
+  feature.updatedAt = new Date().toISOString();
+  ensureOpticalInventory(state.project);
+  map?.updateFeature(feature);
+  renderInspector(feature.id);
+  markDirty('Proprietà elemento aggiornate');
+  toast('Proprietà salvate', 'success');
 });
 bind('#delete-feature-button', 'click', () => {
   const feature = state.project.features.find(item => item.id === state.selectedId); if (!feature) return;
@@ -966,9 +973,13 @@ function openOpticalBudget() {
       status.className = 'modal-copy';
       status.textContent = (result.acceptable ? 'Entro la soglia del profilo' : 'Fuori soglia o dati incompleti')
         + ' · perdita stimata ' + result.totalLossDb.toFixed(2) + ' dB / limite '
-        + result.maxLossDb.toFixed(2) + ' dB · margine ' + result.marginDb.toFixed(2) + ' dB.';
+        + result.maxLossDb.toFixed(2) + ' dB · margine ' + result.marginDb.toFixed(2) + ' dB.'
+        + (result.fiberRouteUsed ? ' · percorso fibra-per-fibra attivo.' : ' · stima dal grafo degli apparati.');
       output.append(status);
       reportSection(output, 'Percorso ottico', ['Ordine', 'Elemento'], result.pathLabels.map((label, index) => [index + 1, label]));
+      if (result.fiberRoute) {
+        reportSection(output, 'Tracciato delle fibre e porte', ['Ordine', 'Entità'], result.fiberRoute.fiberRouteLabels.map((label, index) => [index + 1, label]));
+      }
       reportSection(output, 'Componenti del budget', ['Componente', 'Quantità', 'Perdita'],
         [
           ['Fibra', result.cableKm.toFixed(3) + ' km', result.fiberLossDb.toFixed(2) + ' dB'],
@@ -1031,12 +1042,18 @@ function openCableCutSimulation() {
       const result = simulateCableCut(state.project, select.value);
       const summary = document.createElement('p');
       summary.className = 'modal-copy';
-      summary.textContent = 'PTE raggiungibili prima: ' + result.baselinePteCount
-        + ' · PTE isolati dal taglio: ' + result.affectedPtes.length
-        + ' · edifici sicuramente coinvolti: ' + result.affectedBuildings.length + '.';
+      summary.textContent = 'PTE raggiungibili prima (grafo apparati): ' + result.baselinePteCount
+        + ' · PTE isolati dopo il taglio: ' + result.affectedPtes.length
+        + ' · edifici sicuramente coinvolti: ' + result.affectedBuildings.length
+        + (result.fiberImpact.available ? ' · PTE senza percorso fibra-per-fibra: ' + result.fiberImpact.affectedPtes.length : ' · inventario fibra-per-fibra non ancora collegato') + '.';
       output.append(summary);
-      reportSection(output, 'PTE che perdono il percorso', ['PTE'], result.affectedPtes.map(item => [item.label]));
+      reportSection(output, 'PTE che perdono il percorso nel grafo apparati', ['PTE'], result.affectedPtes.map(item => [item.label]));
+      reportSection(output, 'PTE che perdono la continuità fibra-per-fibra', ['PTE'], result.fiberImpact.affectedPtes.map(item => [item.label]));
       reportSection(output, 'Edifici coinvolti', ['Edificio'], result.affectedBuildings.map(item => [item.label]));
+      const fiberNote = document.createElement('p');
+      fiberNote.className = 'modal-copy';
+      fiberNote.textContent = result.fiberImpact.note;
+      output.append(fiberNote);
       const note = document.createElement('p');
       note.className = 'modal-copy';
       note.textContent = result.note;
