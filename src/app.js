@@ -363,7 +363,7 @@ function attributeDefinitions(type) {
   const definitions = {
     cable: [
       { key: 'fiberCount', label: 'Numero di fibre', type: 'number', min: 1, default: 48 },
-      { key: 'cableCategory', label: 'Tipologia cavo', options: [{ value: 'feeder', label: 'Primario' }, { value: 'distribution', label: 'Distribuzione' }, { value: 'drop', label: 'Derivazione utente' }, { value: 'backbone', label: 'Dorsale' }] },
+      { key: 'cableCategory', label: 'Tipologia cavo', options: [{ value: 'feeder', label: 'Primario (feeder)' }, { value: 'distribution', label: 'Distribuzione' }, { value: 'drop', label: 'Derivazione utente' }, { value: 'backbone', label: 'Dorsale' }] },
       { key: 'installation', label: 'Modalità di posa', options: [{ value: 'underground', label: 'Interrata' }, { value: 'aerial', label: 'Aerea' }, { value: 'indoor', label: 'Interna' }] },
     ],
     duct: [{ key: 'capacity', label: 'Posti cavo disponibili (dichiarati)', type: 'number', min: 0, default: 4 }, { key: 'material', label: 'Materiale', type: 'text', default: 'HDPE' }, { key: 'diameterMm', label: 'Diametro interno (mm)', type: 'number', min: 0, step: 0.1 }],
