@@ -237,6 +237,25 @@ export function traceOpticalPortPath(project, startId, endId, { excludedCableIds
   };
 }
 
+export function removeOpticalInventoryForAsset(project, assetId) {
+  const fibersToRemove = new Set((project.fiberEntities || [])
+    .filter(fiber => fiber.cableId === assetId)
+    .map(fiber => fiber.id));
+  const terminationsToRemove = new Set((project.fiberTerminations || [])
+    .filter(termination => termination.cableId === assetId || fibersToRemove.has(termination.fiberId))
+    .map(termination => termination.id));
+  const portsToRemove = new Set((project.opticalPorts || [])
+    .filter(port => port.assetId === assetId)
+    .map(port => port.id));
+
+  project.fiberEntities = (project.fiberEntities || []).filter(fiber => !fibersToRemove.has(fiber.id));
+  project.fiberTerminations = (project.fiberTerminations || []).filter(item => !terminationsToRemove.has(item.id));
+  project.opticalPorts = (project.opticalPorts || []).filter(port => !portsToRemove.has(port.id));
+  const removed = new Set([...fibersToRemove, ...terminationsToRemove, ...portsToRemove]);
+  project.fiberLinks = (project.fiberLinks || []).filter(link => !removed.has(link.fromId) && !removed.has(link.toId));
+  return { fibers: fibersToRemove.size, terminations: terminationsToRemove.size, ports: portsToRemove.size };
+}
+
 export function validateOpticalInventory(project) {
   const issues = [];
   const featureIds = new Set((project.features || []).map(feature => feature.id));
