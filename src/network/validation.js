@@ -1,6 +1,4 @@
 import { ASSET_TYPES, RELATIONSHIP_TYPES } from '../core/schema.js';
-import { buildAdjacency } from './graph.js';
-
 const ISSUE = (severity, code, title, message, featureId = null) => ({ severity, code, title, message, featureId });
 const isNumber = value => typeof value === 'number' && Number.isFinite(value);
 
@@ -140,9 +138,17 @@ export function validateProject(project) {
     }
   }
 
-  const optical = buildAdjacency(project, { opticalOnly: true });
+  const opticalRelationshipKinds = new Set(['connected', 'spliced_to', 'terminates_at', 'feeds', 'serves']);
   for (const feature of project.features) {
-    if (feature.type === 'splitter' && !optical.get(feature.id)?.length) {
+    if (feature.type !== 'splitter') continue;
+    const hasOpticalConnection = project.relationships.some(relation =>
+      opticalRelationshipKinds.has(relation.kind)
+      && (
+        (relation.from === feature.id && byId.has(relation.to))
+        || (relation.to === feature.id && byId.has(relation.from))
+      )
+    );
+    if (!hasOpticalConnection) {
       issues.push(ISSUE('info', 'UNCONNECTED_SPLITTER', 'Splitter senza connessioni ottiche', 'Collega le porte di ingresso e uscita dello splitter quando il progetto ottico sarà definito.', feature.id));
     }
   }
