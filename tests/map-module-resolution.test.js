@@ -32,7 +32,7 @@ test('Map receives Promise<ViewOptions>, allowing its own internal View construc
 });
 
 test('roads collect continuous map-centre vertices and finish as one LineString', () => {
-  assert.match(mapController, /this\.map\.on\('singleclick'/);
+  assert.match(mapController, /this\.map\.on\('click'/);
   assert.match(mapController, /getCoordinateFromPixel\(\[size\[0\] \/ 2, size\[1\] \/ 2\]\)/);
   assert.match(mapController, /addRoadVertex\(centerCoordinate\)/);
   assert.match(mapController, /this\.roadCoordinates\.push\(point\)/);
