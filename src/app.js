@@ -247,7 +247,7 @@ function finishDrawingUI() {
   $('#road-anchor-button').textContent = 'Fissa punto A';
   $('#finish-draw-button').classList.remove('hidden');
   $('#draw-hint').textContent = 'Strada: fissa A e B al centro del mirino. Cavidotti e cavi: aggiungi più punti e termina il percorso.';
-  $('.asset-button').forEach(button => button.classList.remove('active'));
+  $$('.asset-button').forEach(button => button.classList.remove('active'));
 }
 function cancelDrawing() { state.drawingType = null; map?.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
 
