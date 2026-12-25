@@ -109,20 +109,36 @@ test('a forward link that skips a required FTTH stage is penalised as a manual v
   assert.ok(mistake.hint.includes('manuale'));
 });
 
-test('hints recognise completed stages even when an earlier duplicate asset is unconnected', () => {
-  const { project, splitter, distribution } = makeCompleteNetwork();
-  const unconnectedSplitter = createFeature('splitter', point(13.355, 38.12), { attributes: { splitterRatio: '1:8' } });
-  const unconnectedDistribution = createFeature('cable', line(0.006), {
-    attributes: { fiberCount: 48, cableCategory: 'distribution' },
-  });
-  project.features.splice(project.features.indexOf(splitter), 0, unconnectedSplitter);
-  project.features.splice(project.features.indexOf(distribution), 0, unconnectedDistribution);
+test('hints recognise completed FTTH stages among duplicate unconnected assets', () => {
+  const { project, feeder, cabinet, splitter, distribution, pte, drop, building } = makeCompleteNetwork();
+  const duplicates = [
+    [feeder, createFeature('cable', line(0.006), { attributes: { fiberCount: 48, cableCategory: 'feeder' } })],
+    [cabinet, createFeature('cabinet', point(13.356, 38.12))],
+    [splitter, createFeature('splitter', point(13.357, 38.12), { attributes: { splitterRatio: '1:8' } })],
+    [distribution, createFeature('cable', line(0.007), { attributes: { fiberCount: 48, cableCategory: 'distribution' } })],
+    [pte, createFeature('pte', point(13.358, 38.12))],
+    [drop, createFeature('cable', line(0.008), { attributes: { fiberCount: 1, cableCategory: 'drop' } })],
+    [building, createFeature('building', point(13.359, 38.12))],
+  ];
+  for (const [original, duplicate] of duplicates) {
+    project.features.splice(project.features.indexOf(original), 0, duplicate);
+  }
 
   const evaluation = evaluateChallenge(project);
   assert.ok(evaluation.compliantFeedLinks.some(item => item.title.includes('Splitter → cavo Distribuzione')));
   const hints = getChallengeHints(project);
-  assert.equal(hints.some(item => item.title.includes('Collega lo splitter al cavo')), false);
-  assert.equal(hints.some(item => item.detail.includes('Crea Alimenta dallo Splitter al cavo')), false);
+  const completedStagePrompts = [
+    'Collega la centrale al feeder',
+    'Completa la tratta primaria',
+    'Collega armadio e splitter',
+    'Collega lo splitter al cavo',
+    'Termina la distribuzione al PTE',
+    'Collega il PTE al drop',
+    'Completa il collegamento edificio',
+  ];
+  for (const prompt of completedStagePrompts) {
+    assert.equal(hints.some(item => item.title.includes(prompt)), false, `non deve riproporre: ${prompt}`);
+  }
 });
 
 test('hints accept any connected PCN when the project contains multiple PCN assets', () => {
