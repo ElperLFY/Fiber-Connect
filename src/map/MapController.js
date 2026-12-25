@@ -366,6 +366,7 @@ export class MapController {
       const layer = feature.get('layer') || layerForType(feature.get('assetType'));
       feature.set('hiddenByLayer', !this.visibleLayers[layer]);
     }
+    if (this.selectedFeature?.get('hiddenByLayer')) this.clearSelection();
     this.vectorLayer.setStyle(feature => feature.get('hiddenByLayer') ? null : featureStyle(feature, feature.get('assetId') === this.selectedFeature?.get('assetId')));
     this.syncCableSnapSource();
   }
