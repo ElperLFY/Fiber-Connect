@@ -13,7 +13,8 @@ export const ASSET_TYPES = Object.freeze({
   splice_closure: { label: 'Giunto ottico', geometry: 'Point', layer: 'optical', symbol: '◉' },
   splitter: { label: 'Splitter', geometry: 'Point', layer: 'optical', symbol: '⑂' },
   pte: { label: 'PTE / ROE', geometry: 'Point', layer: 'optical', symbol: '▣' },
-  olt: { label: 'OLT / POP', geometry: 'Point', layer: 'functional', symbol: '▥' },
+  pcn: { label: 'PCN · Punto di Consegna Neutro', geometry: 'Point', layer: 'functional', symbol: '⌖' },
+  olt: { label: 'Centrale TLC / POP (OLT)', geometry: 'Point', layer: 'functional', symbol: '▥' },
 });
 
 export const RELATIONSHIP_TYPES = Object.freeze({
