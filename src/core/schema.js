@@ -51,6 +51,7 @@ export function createProject(name = 'Progetto senza titolo') {
     features: [],
     relationships: [],
     fiberEntities: [],
+    fiberTerminations: [],
     opticalPorts: [],
     fiberLinks: [],
     metadata: { source: 'Fiber-Connect', notes: '' },
@@ -100,6 +101,7 @@ export function normalizeProject(input) {
   project.settings.map ||= { center: [13.35712, 38.12016], zoom: 17, basemap: 'streets' };
   project.metadata ||= { source: 'Imported project', notes: '' };
   project.fiberEntities ||= [];
+  project.fiberTerminations ||= [];
   project.opticalPorts ||= [];
   project.fiberLinks ||= [];
   for (const feature of project.features) {
