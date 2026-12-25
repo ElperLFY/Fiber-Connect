@@ -90,6 +90,40 @@ export function validateProject(project) {
         issues.push(ISSUE('warning', 'BUILDING_IN_DUCT', 'Edificio assegnato direttamente a un cavidotto', 'Verifica se l’edificio debba essere collegato tramite un punto di accesso o un percorso di derivazione.', contained.id));
       }
     }
+    if (relation.kind === 'spliced_to') {
+      const from = byId.get(relation.from);
+      const to = byId.get(relation.to);
+      if (from && to) {
+        const cableToClosure = from.type === 'cable' && to.type === 'splice_closure';
+        const closureToCable = from.type === 'splice_closure' && to.type === 'cable';
+        if (!cableToClosure && !closureToCable) {
+          issues.push(ISSUE(
+            'error',
+            'INVALID_SPLICE_ENDPOINTS',
+            'Estremi della giunzione ottica non validi',
+            '“Giuntato a” deve collegare un Cavo ottico a un Giunto ottico. Per unire due tratte, collega entrambe al medesimo giunto.',
+            relation.from,
+          ));
+        }
+      }
+    }
+  }
+
+  for (const closure of project.features.filter(feature => feature.type === 'splice_closure')) {
+    const connectedCables = new Set();
+    for (const relation of project.relationships.filter(item => item.kind === 'spliced_to')) {
+      if (relation.from === closure.id && byId.get(relation.to)?.type === 'cable') connectedCables.add(relation.to);
+      if (relation.to === closure.id && byId.get(relation.from)?.type === 'cable') connectedCables.add(relation.from);
+    }
+    if (connectedCables.size < 2) {
+      issues.push(ISSUE(
+        'warning',
+        'INCOMPLETE_OPTICAL_SPLICE',
+        'Giunto ottico senza continuità tra due cavi',
+        'Per creare un passaggio ottico attraverso il giunto, collega almeno due Cavi ottici distinti usando “Giuntato a”.',
+        closure.id,
+      ));
+    }
   }
 
   // Capacity check: each host may optionally define attributes.capacity, expressed as cable slots.
