@@ -1,4 +1,4 @@
-import { assessPteCapacity, randomizeBuildingUnits, findBuildingForPte } from '../network/buildingCapacity.js';
+import { assessPteCapacity, randomizeBuildingUnits, findBuildingForPte } from '../network/buildingCapacity.js?v=20261225-building-capacity-02';
 
 export function createInspectorController({
   state,
