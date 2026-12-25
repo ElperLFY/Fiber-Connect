@@ -6,7 +6,7 @@ import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './ne
 import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-hint-candidate-fix-01';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
-import { ensureOpticalInventory, connectOpticalEntities } from './network/optics.js';
+import { ensureOpticalInventory, connectOpticalEntities, removeOpticalInventoryForAsset } from './network/optics.js';
 import { buildMaterialTakeoff } from './network/engineering.js';
 import { loadOpticalProfile, calculateOpticalBudget } from './network/opticalBudget.js';
 import { simulateCableCut } from './network/faultSimulation.js';
