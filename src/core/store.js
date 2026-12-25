@@ -20,11 +20,14 @@ function openDatabase() {
   return databasePromise;
 }
 
-export async function saveProject(project) {
+export async function saveProject(project, { overwrite = true } = {}) {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
     const transaction = db.transaction(PROJECT_STORE, 'readwrite');
-    transaction.objectStore(PROJECT_STORE).put(project);
+    const store = transaction.objectStore(PROJECT_STORE);
+    // add() is atomic and rejects a duplicate project ID.
+    if (overwrite) store.put(project);
+    else store.add(project);
     transaction.oncomplete = () => resolve(project.id);
     transaction.onerror = () => reject(transaction.error || new Error('Project could not be saved.'));
     transaction.onabort = () => reject(transaction.error || new Error('Project save was aborted.'));
