@@ -51,12 +51,12 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-02')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-crosshair-manual-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-road-ab-overlay-cleanup-02"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-road-crosshair-manual-01"></script>'));
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
 });
 
@@ -201,11 +201,17 @@ test('la mappa vuota non mostra più un riquadro centrale che blocca l’area di
   assert.equal(aquaCss.includes('.empty-map-hint'), false);
 });
 
-test('la creazione manuale di una strada spiega chiaramente i due punti A-B', async () => {
+test('la creazione di una strada usa un mirino centrale e due acquisizioni A-B', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const mainCss = await readFile(new URL('../styles/main.css', import.meta.url), 'utf8');
 
-  assert.ok(html.includes('Strade: due punti A–B.'));
-  assert.ok(app.includes('Strada: tocca il punto iniziale A e poi il punto finale B.'));
-  assert.ok(app.includes('segmento rettilineo'));
+  assert.ok(html.includes('id="road-crosshair"'));
+  assert.ok(html.includes('id="road-anchor-button"'));
+  assert.ok(app.includes("map.captureRoadAnchor()"));
+  assert.ok(app.includes('Punto A fissato'));
+  assert.ok(app.includes('Fissa punto B'));
+  assert.ok(app.includes('Trascina la mappa'));
+  assert.ok(mainCss.includes('.road-crosshair{'));
+  assert.ok(mainCss.includes('.road-anchor-marker{'));
 });
