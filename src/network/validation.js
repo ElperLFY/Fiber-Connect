@@ -163,6 +163,7 @@ export function validateProject(project) {
     DUPLICATE_FIBER_ID: ['Identificativo fibra duplicato', 'Ogni fibra deve avere un identificativo univoco.'],
     DUPLICATE_OPTICAL_ENTITY_ID: ['Identificativo porta duplicato', 'Ogni porta ottica deve avere un identificativo univoco.'],
     ORPHAN_FIBER: ['Fibra senza cavo proprietario', 'La fibra fa riferimento a un cavo che non esiste nel progetto.'],
+    ORPHAN_FIBER_TERMINATION: ['Terminazione senza fibra proprietaria', 'La terminazione fa riferimento a una fibra che non esiste nell’inventario.'],
     ORPHAN_OPTICAL_PORT: ['Porta senza apparato proprietario', 'La porta fa riferimento a un apparato che non esiste nel progetto.'],
     BROKEN_FIBER_LINK: ['Connessione ottica non valida', 'La connessione fa riferimento a un’entità fibra/porta non presente nell’inventario.'],
   };
