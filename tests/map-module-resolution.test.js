@@ -17,7 +17,7 @@ test('OpenLayers full build loads before the application and assets are cache-bu
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\('\.\/map\/MapController\\.js\\?v=20261225-building-capacity-01'\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\\.js\\?v=20261225-ftth-emulator-03'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
