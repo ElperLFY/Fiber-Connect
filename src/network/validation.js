@@ -27,39 +27,39 @@ function validGeometry(geometry, expectedType) {
 export function validateProject(project) {
   const issues = [];
   if (!project || !Array.isArray(project.features) || !Array.isArray(project.relationships)) {
-    return [ISSUE('error', 'PROJECT_SHAPE', 'Invalid project structure', 'The project must contain feature and relationship arrays.')];
+    return [ISSUE('error', 'PROJECT_SHAPE', 'Struttura del progetto non valida', 'Il progetto deve contenere gli elenchi degli elementi e delle relazioni.')];
   }
 
   const ids = new Set();
   const byId = new Map();
   for (const feature of project.features) {
     if (!feature?.id || ids.has(feature.id)) {
-      issues.push(ISSUE('error', 'DUPLICATE_OR_MISSING_ID', 'Duplicate or missing asset ID', 'Every asset must have a unique, non-empty identifier.', feature?.id || null));
+      issues.push(ISSUE('error', 'DUPLICATE_OR_MISSING_ID', 'Identificativo elemento duplicato o mancante', 'Ogni elemento deve avere un identificativo univoco e non vuoto.', feature?.id || null));
       continue;
     }
     ids.add(feature.id);
     byId.set(feature.id, feature);
     const definition = ASSET_TYPES[feature.type];
     if (!definition) {
-      issues.push(ISSUE('error', 'UNKNOWN_ASSET_TYPE', 'Unknown asset type', `Asset type “${feature.type}” is not supported by this application.`, feature.id));
+      issues.push(ISSUE('error', 'UNKNOWN_ASSET_TYPE', 'Tipo di elemento sconosciuto', `Asset type “${feature.type}” non è supportato da questa applicazione.`, feature.id));
       continue;
     }
     if (!validGeometry(feature.geometry, definition.geometry)) {
-      issues.push(ISSUE('error', 'GEOMETRY_MISMATCH', 'Geometry does not match asset type', `${definition.label} must have ${definition.geometry} geometry with valid coordinates.`, feature.id));
+      issues.push(ISSUE('error', 'GEOMETRY_MISMATCH', 'La geometria non corrisponde al tipo di elemento', `${definition.label} deve avere una geometria ${definition.geometry} con coordinate valide.`, feature.id));
     }
     if (!String(feature.properties?.label || '').trim()) {
-      issues.push(ISSUE('warning', 'MISSING_LABEL', 'Asset has no name', 'Give this asset a meaningful label for plans and reports.', feature.id));
+      issues.push(ISSUE('warning', 'MISSING_LABEL', 'Elemento senza nome', 'Assegna un nome significativo da utilizzare nei disegni e nei rapporti.', feature.id));
     }
     if (feature.type === 'cable') {
       const fibres = Number(feature.properties?.attributes?.fiberCount);
       if (!Number.isInteger(fibres) || fibres <= 0) {
-        issues.push(ISSUE('error', 'INVALID_FIBRE_COUNT', 'Invalid fibre count', 'An optical cable must have a positive integer fibre count.', feature.id));
+        issues.push(ISSUE('error', 'INVALID_FIBRE_COUNT', 'Numero di fibre non valido', 'Un cavo ottico deve avere un numero intero positivo di fibre.', feature.id));
       }
     }
     if (feature.type === 'splitter') {
       const ratio = String(feature.properties?.attributes?.splitterRatio || '');
       if (ratio && !/^1:\d+$/.test(ratio)) {
-        issues.push(ISSUE('error', 'INVALID_SPLITTER_RATIO', 'Invalid splitter ratio', 'Use a ratio such as 1:4, 1:8, 1:16 or 1:32.', feature.id));
+        issues.push(ISSUE('error', 'INVALID_SPLITTER_RATIO', 'Rapporto di divisione non valido', 'Usa un rapporto come 1:4, 1:8, 1:16 o 1:32.', feature.id));
       }
     }
   }
@@ -67,27 +67,27 @@ export function validateProject(project) {
   const relationshipIds = new Set();
   for (const relation of project.relationships) {
     if (!relation?.id || relationshipIds.has(relation.id)) {
-      issues.push(ISSUE('error', 'DUPLICATE_RELATIONSHIP_ID', 'Duplicate or missing relationship ID', 'Every relationship must have a unique, non-empty identifier.'));
+      issues.push(ISSUE('error', 'DUPLICATE_RELATIONSHIP_ID', 'Identificativo relazione duplicato o mancante', 'Ogni relazione deve avere un identificativo univoco e non vuoto.'));
       continue;
     }
     relationshipIds.add(relation.id);
     if (!RELATIONSHIP_TYPES[relation.kind]) {
-      issues.push(ISSUE('error', 'UNKNOWN_RELATIONSHIP', 'Unknown relationship type', `Relationship type “${relation.kind}” is not supported.`));
+      issues.push(ISSUE('error', 'UNKNOWN_RELATIONSHIP', 'Tipo di relazione sconosciuto', `Il tipo di relazione “${relation.kind}” non è supportato.`));
     }
     if (!byId.has(relation.from) || !byId.has(relation.to)) {
-      issues.push(ISSUE('error', 'BROKEN_REFERENCE', 'Relationship references a missing asset', 'Both ends of every relationship must refer to existing assets.'));
+      issues.push(ISSUE('error', 'BROKEN_REFERENCE', 'La relazione fa riferimento a un elemento mancante', 'Entrambi gli estremi di ogni relazione devono fare riferimento a elementi esistenti.'));
     }
     if (relation.from === relation.to) {
-      issues.push(ISSUE('warning', 'SELF_RELATIONSHIP', 'Asset relates to itself', 'Review this relationship; self-links are rarely intentional.', relation.from));
+      issues.push(ISSUE('warning', 'SELF_RELATIONSHIP', 'Elemento collegato a sé stesso', 'Verifica la relazione: i collegamenti a sé stessi sono raramente intenzionali.', relation.from));
     }
     if (relation.kind === 'contains') {
       const host = byId.get(relation.to);
       const contained = byId.get(relation.from);
       if (host?.type !== 'duct' && host?.type !== 'chamber') {
-        issues.push(ISSUE('warning', 'CONTAINS_TARGET_TYPE', 'Unusual containment target', 'A “contains” relationship normally points from an asset to a duct or chamber.', relation.from));
+        issues.push(ISSUE('warning', 'CONTAINS_TARGET_TYPE', 'Destinazione di contenimento insolita', 'Una relazione “contiene” normalmente collega un elemento a un cavidotto o a una cameretta.', relation.from));
       }
       if (contained?.type === 'building' && host?.type === 'duct') {
-        issues.push(ISSUE('warning', 'BUILDING_IN_DUCT', 'Building assigned directly to duct', 'Confirm whether a building should instead connect through an access point or drop route.', contained.id));
+        issues.push(ISSUE('warning', 'BUILDING_IN_DUCT', 'Edificio assegnato direttamente a un cavidotto', 'Verifica se l’edificio debba essere collegato tramite un punto di accesso o un percorso di derivazione.', contained.id));
       }
     }
   }
@@ -102,14 +102,14 @@ export function validateProject(project) {
     const host = byId.get(hostId);
     const capacity = Number(host?.properties?.attributes?.capacity);
     if (Number.isFinite(capacity) && capacity >= 0 && containedIds.size > capacity) {
-      issues.push(ISSUE('error', 'CAPACITY_EXCEEDED', 'Infrastructure capacity exceeded', `${containedIds.size} assigned assets exceed the declared capacity of ${capacity}.`, hostId));
+      issues.push(ISSUE('error', 'CAPACITY_EXCEEDED', 'Capacità dell’infrastruttura superata', `Gli elementi assegnati (${containedIds.size}) superano la capacità dichiarata (${capacity}).`, hostId));
     }
   }
 
   const optical = buildAdjacency(project, { opticalOnly: true });
   for (const feature of project.features) {
     if (feature.type === 'splitter' && !optical.get(feature.id)?.length) {
-      issues.push(ISSUE('info', 'UNCONNECTED_SPLITTER', 'Splitter has no optical connections', 'Connect the splitter input and output ports when the optical design is ready.', feature.id));
+      issues.push(ISSUE('info', 'UNCONNECTED_SPLITTER', 'Splitter senza connessioni ottiche', 'Collega le porte di ingresso e uscita dello splitter quando il progetto ottico sarà definito.', feature.id));
     }
   }
 
