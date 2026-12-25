@@ -332,7 +332,7 @@ function defaultAttributes(type) {
   if (type === 'pte') return { portCount: 16 };
   if (type === 'olt') return { ponPorts: 16 };
   if (type === 'road') return { roadClass: 'residential', source: 'manual', lanes: null, surface: '', maxspeed: '', widthM: null };
-  if (type === 'building_footprint') return { source: 'manual', buildingType: 'residential', levels: null, heightM: null, buildingUse: '', addressStreet: '', addressNumber: '', material: '' };
+  if (type === 'building_footprint') return { source: 'manual', buildingType: 'residential', levels: null, unitsPerFloor: null, residentialUnits: null, unitEstimateSource: null, heightM: null, buildingUse: '', addressStreet: '', addressNumber: '', material: '' };
   if (type === 'duct') return { capacity: 4, material: 'HDPE', diameterMm: null };
   if (type === 'chamber') return { capacity: 8, chamberType: 'handhole' };
   if (type === 'splitter') return { splitterRatio: '1:16', technology: 'passive' };
@@ -449,6 +449,10 @@ bind('#inspector-form', 'submit', event => {
     const value = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
     feature.properties.attributes[field] = value;
   }
+  if (feature.type === 'building_footprint') {
+    const estimateSource = $('#dynamic-attributes').dataset.unitEstimateSource;
+    if (estimateSource) feature.properties.attributes.unitEstimateSource = estimateSource;
+  }
   feature.updatedAt = new Date().toISOString();
   ensureOpticalInventory(state.project);
   map?.updateFeature(feature);
@@ -517,7 +521,7 @@ async function loadPalermoScenario() {
   const button = $('#load-palermo-scenario-button');
   if (button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = 'Caricamento dati…'; }
-  setStatus('Importazione edifici e strade dall’area attualmente visibile…');
+  setStatus('Rilevamento edifici e strade OSM nell’area visibile…');
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 60000);
   try {
@@ -542,14 +546,14 @@ async function loadPalermoScenario() {
     map.updateSize();
     renderAll();
     setMobilePanel('map');
-    markDirty(`Scenario Palermo caricato · ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade aggiunti`);
+    markDirty(`Rilevamento OSM · ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade aggiunti`);
     toast(`Importati ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade da OpenStreetMap.`, 'success');
   } catch (error) {
     toast(error.message || 'Impossibile importare l’area visibile.', 'error');
     setStatus('Caricamento scenario non riuscito');
   } finally {
     clearTimeout(timeout);
-    if (button) { button.disabled = false; button.textContent = 'Importa OSM nell’area visibile'; }
+    if (button) { button.disabled = false; button.textContent = 'Rileva edifici + strade (OSM)'; }
   }
 }
 
