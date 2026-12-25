@@ -3,7 +3,7 @@ import { saveProject, loadProject, listProjects } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
-import { evaluateChallenge, measureProject } from './network/challenge.js';
+import { evaluateChallenge, getChallengeHints, measureProject } from './network/challenge.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 
@@ -212,11 +212,29 @@ function renderChallengeHUD() {
   if (!state.project) return;
   const metrics = measureProject(state.project);
   const session = state.project.settings?.challenge;
-  $('#challenge-score-display').textContent = session?.active ? `${Math.round(session.score || 0)} PT` : 'Non avviata';
+  const score = Math.round(session?.score || 0);
+  $('#challenge-score-display').textContent = session?.active
+    ? `${score > 0 ? '+' : score < 0 ? '-' : ''}${Math.abs(score)} PT`
+    : 'Non avviata';
   $('#road-km-display').textContent = metrics.roadKm.toFixed(3);
   $('#cable-km-display').textContent = metrics.cableKm.toFixed(3);
   $('#challenge-hud-state').textContent = session?.active ? 'Missione attiva · apri obiettivi' : 'Apri missione e punteggio';
-  $('#network-hud').classList.toggle('negative', Boolean(session?.active && session.score < 0));
+  $('#network-hud').classList.toggle('negative', Boolean(session?.active && score < 0));
+
+  const latest = session?.active ? session.events?.[0] : null;
+  const feedback = $('#challenge-score-feedback');
+  feedback.classList.toggle('hidden', !latest);
+  feedback.classList.toggle('positive', Boolean(latest && latest.delta > 0));
+  feedback.classList.toggle('negative', Boolean(latest && latest.delta < 0));
+  $('#challenge-last-delta').textContent = latest
+    ? `${latest.delta > 0 ? '+' : '-'}${Math.abs(latest.delta)} PT`
+    : '—';
+  $('#challenge-last-title').textContent = latest?.title || 'Le variazioni di punteggio appariranno qui';
+
+  const hint = session?.active ? getChallengeHints(state.project)[0] : null;
+  $('#challenge-hud-hint-text').textContent = hint
+    ? hint.detail
+    : session?.active ? 'Nessun suggerimento disponibile.' : 'Avvia la missione per ricevere suggerimenti guidati.';
 }
 function addChallengeEvent(session, delta, title, detail) {
   session.events ||= [];
@@ -262,12 +280,28 @@ function updateChallengeScore() {
     addChallengeEvent(session, previous.points + repairBonus, `Errore corretto: ${previous.title}`, `Penalità recuperata (+${previous.points}) e bonus correzione (+${repairBonus}).`);
   }
 
+  const currentManualLinks = evaluation.compliantFeedLinks || [];
+  const currentManualIds = new Set(currentManualLinks.map(item => item.id));
+  const previousManualIds = new Set(session.activeManualLinks || []);
+  for (const reward of currentManualLinks) {
+    if (!previousManualIds.has(reward.id)) {
+      addChallengeEvent(session, reward.points, reward.title, reward.detail);
+    }
+  }
+  for (const previousId of previousManualIds) {
+    if (!currentManualIds.has(previousId)) {
+      addChallengeEvent(session, -5, 'Collegamento conforme al manuale rimosso o modificato', 'Il bonus del collegamento corretto viene tolto perché la relazione non rispetta più la sequenza FTTH prevista.');
+    }
+  }
+
   const completedPoints = evaluation.objectives.filter(item => item.complete).reduce((sum, item) => sum + item.points, 0);
   const activePenalties = currentMistakes.reduce((sum, item) => sum + item.points, 0);
   const repairBonuses = session.resolvedMistakes.reduce((sum, item) => sum + item.bonus, 0);
-  session.score = completedPoints - activePenalties + repairBonuses;
+  const manualCompliancePoints = currentManualLinks.reduce((sum, item) => sum + item.points, 0);
+  session.score = completedPoints + manualCompliancePoints - activePenalties + repairBonuses;
   session.ruleStates = nextRules;
   session.activeMistakes = currentMistakes.map(item => ({ ...item }));
+  session.activeManualLinks = [...currentManualIds];
   session.metrics = evaluation.metrics;
   session.updatedAt = new Date().toISOString();
 }
@@ -613,6 +647,7 @@ function startFtthChallenge() {
 
 function openChallengeModal() {
   if (!state.project) return;
+  if (state.project.settings?.challenge?.active) updateChallengeScore();
   const session = state.project.settings?.challenge;
   const active = Boolean(session?.active);
   const evaluation = evaluateChallenge(state.project);
@@ -623,7 +658,8 @@ function openChallengeModal() {
   summary.className = 'challenge-summary';
   const score = document.createElement('strong');
   score.className = 'challenge-summary-score';
-  score.textContent = active ? `${Math.round(session.score || 0)} PT` : '—';
+  const totalScore = Math.round(session?.score || 0);
+  score.textContent = active ? `${totalScore > 0 ? '+' : totalScore < 0 ? '-' : ''}${Math.abs(totalScore)} PT` : '—';
   if (active && session.score < 0) score.classList.add('negative');
   const copy = document.createElement('div');
   const title = document.createElement('strong');
@@ -658,6 +694,33 @@ function openChallengeModal() {
   explanation.className = 'challenge-copy';
   explanation.textContent = 'Catena richiesta: Centrale OLT → cavo Primario → Armadio → Splitter → cavo Distribuzione → PTE/ROE → cavo Derivazione utente → Accesso edificio. Ogni freccia va registrata con la relazione “Alimenta” nel verso indicato.';
   body.append(explanation);
+
+  const hintsHeading = document.createElement('div');
+  hintsHeading.className = 'challenge-section-title';
+  hintsHeading.textContent = 'SUGGERIMENTI OPERATIVI';
+  body.append(hintsHeading);
+  const hintsList = document.createElement('div');
+  hintsList.className = 'challenge-hint-list';
+  const hints = active ? getChallengeHints(state.project) : [{
+    title: 'Prima inquadra l’area di progetto',
+    detail: 'Sposta e ingrandisci la mappa sulla zona di lavoro, poi avvia l’esercitazione: verrà collocata una Centrale TLC / OLT didattica al centro della vista.',
+    kind: 'next',
+  }];
+  for (const hint of hints) {
+    const row = document.createElement('div');
+    row.className = `challenge-hint ${hint.kind || 'next'}`;
+    const marker = document.createElement('b');
+    marker.textContent = hint.kind === 'correction' ? 'FIX' : hint.kind === 'complete' ? 'OK' : 'HINT';
+    const text = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = hint.title;
+    const detail = document.createElement('p');
+    detail.textContent = hint.detail;
+    text.append(title, detail);
+    row.append(marker, text);
+    hintsList.append(row);
+  }
+  body.append(hintsList);
 
   if (active) {
     const objectivesHeading = document.createElement('div');
@@ -701,7 +764,7 @@ function openChallengeModal() {
       const row = document.createElement('div');
       row.className = 'challenge-mistake';
       const points = document.createElement('b');
-      points.textContent = `−${mistake.points} PT`;
+      points.textContent = `-${mistake.points} PT`;
       const text = document.createElement('div');
       const name = document.createElement('strong');
       name.textContent = mistake.title;
@@ -734,9 +797,14 @@ function openChallengeModal() {
       const row = document.createElement('div');
       row.className = `challenge-event ${event.delta >= 0 ? 'positive' : 'negative'}`;
       const points = document.createElement('b');
-      points.textContent = `${event.delta > 0 ? '+' : ''}${event.delta} PT`;
-      const text = document.createElement('span');
-      text.textContent = event.title;
+      points.textContent = `${event.delta > 0 ? '+' : '-'}${Math.abs(event.delta)} PT`;
+      const text = document.createElement('div');
+      text.className = 'challenge-event-copy';
+      const title = document.createElement('strong');
+      title.textContent = event.title;
+      const detail = document.createElement('small');
+      detail.textContent = event.detail || '';
+      text.append(title, detail);
       row.append(points, text);
       eventsList.append(row);
     }
@@ -766,6 +834,7 @@ function openChallengeModal() {
   });
 }
 bind('#open-challenge-button', 'click', openChallengeModal);
+bind('#challenge-hint-button', 'click', openChallengeModal);
 
 bind('#modal-close-button', 'click', () => $('#modal-dialog').close());
 bind('#new-project-button', 'click', () => {
