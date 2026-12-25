@@ -57,7 +57,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js');
+    const { MapController } = await import('./map/MapController.js?v=20261225-view-promise-fix-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
