@@ -23,7 +23,7 @@ Questo manuale descrive i comandi e gli oggetti disponibili nella versione corre
 - **Satellite / Mappa** alterna Esri World Imagery e la cartografia stradale OpenStreetMap.
 - **+ / −** aumenta o riduce lo zoom.
 - **N** ripristina l'orientamento con il nord in alto.
-- **Scala** mostra la scala della vista corrente.
+- **Indicatore zoom**: il valore chiamato “Scala” nella barra comandi in alto riporta il livello di zoom numerico (per esempio 17.0), non una scala metrica. Il riquadro “Scala” in basso a destra è un segnaposto non ancora valorizzato nella versione attuale.
 - **Attribuzione** identifica il fornitore della cartografia di sfondo.
 
 ### Pannello progetto
@@ -105,7 +105,17 @@ Selezionando un elemento si apre l'ispettore. Sono disponibili:
   - *Installato*: dichiarato installato;
   - *Verificato*: controllato;
   - *Bloccato*: presenza di un vincolo o impedimento.
-- **Attributi tecnici**: cambiano a seconda del tipo di elemento. Esempi: numero fibre e categoria del cavo; materiale, capacità e diametro del cavidotto; capacità della cameretta; rapporto dello splitter; porte del PTE o dell'OLT; classe e larghezza stradale.
+- **Attributi tecnici**: i campi presenti dipendono dal tipo di elemento:
+  - **Cavo ottico**: numero di fibre, categoria (primario, distribuzione, derivazione utente o dorsale) e modalità di posa (interrata, aerea o interna).
+  - **Percorso cavidotto**: posti cavo disponibili dichiarati, materiale e diametro interno in millimetri.
+  - **Cameretta**: capacità dichiarata e tipo (pozzetto, cameretta ispezionabile o cassetta di giunzione).
+  - **Armadio**: capacità dichiarata in fibre/porte e funzione (distribuzione, aggregazione o permutazione).
+  - **Splitter**: rapporto di divisione (da 1:2 a 1:64) e componente/tecnologia indicata.
+  - **PTE / ROE**: numero di porte di terminazione.
+  - **OLT / POP**: numero di porte PON (quando noto).
+  - **Strada**: classe stradale/tag `highway`, pavimentazione, numero di corsie, limite di velocità e larghezza in metri.
+  - **Sagoma edificio**: tipologia, destinazione d'uso, numero di piani, altezza, via, numero civico e materiale.
+  - Gli altri elementi puntuali non hanno ancora campi tecnici dedicati oltre a nome, stato e note. I valori sono descrittivi e dichiarati dall'utente: non sono misure automaticamente rilevate.
 - **Note tecniche**: campo libero per osservazioni, vincoli e informazioni di sopralluogo.
 - **Salva proprietà**: memorizza le modifiche.
 - **Elimina elemento**: elimina l'oggetto e le relazioni che lo coinvolgono. L'operazione richiede conferma.
