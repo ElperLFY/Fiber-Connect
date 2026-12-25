@@ -8,7 +8,7 @@ if (
   !ol?.Map ||
   !ol?.layer?.Tile || !ol?.layer?.Vector ||
   !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
-  !ol?.format?.GeoJSON ||
+  !ol?.format?.GeoJSON || !ol?.Overlay ||
   !ol?.interaction?.Draw || !ol?.interaction?.Select ||
   !ol?.events?.condition?.click ||
   !ol?.proj?.transform ||
@@ -24,6 +24,7 @@ const OSM = ol.source.OSM;
 const XYZ = ol.source.XYZ;
 const VectorSource = ol.source.Vector;
 const GeoJSON = ol.format.GeoJSON;
+const Overlay = ol.Overlay;
 const Draw = ol.interaction.Draw;
 const Select = ol.interaction.Select;
 const click = ol.events.condition.click;
@@ -78,6 +79,19 @@ export class MapController {
     this.osmSource.on('tileloaderror', () => this.onBasemapError?.('streets'));
     this.satelliteSource.on('tileloaderror', () => this.onBasemapError?.('satellite'));
     this.activeDraw = null;
+    this.activeDrawingType = null;
+    this.roadStartCoordinate = null;
+    this.roadAnchorElement = document.createElement('div');
+    this.roadAnchorElement.className = 'road-anchor-marker';
+    this.roadAnchorElement.textContent = 'A';
+    this.roadAnchorElement.hidden = true;
+    this.roadAnchorOverlay = new Overlay({
+      element: this.roadAnchorElement,
+      positioning: 'bottom-center',
+      offset: [0, -12],
+      stopEvent: false,
+    });
+    this.map.addOverlay(this.roadAnchorOverlay);
     this.selectedFeature = null;
     this.visibleLayers = { civil: true, optical: true, buildings: true, functional: true };
     this.selectInteraction = new Select({
@@ -129,17 +143,21 @@ export class MapController {
     this.stopDrawing();
     const definition = ASSET_TYPES[type];
     if (!definition) throw new Error(`Unknown asset type: ${type}`);
+    this.activeDrawingType = type;
+
+    // Roads use a fixed screen-centre reticle and two explicit anchor captures.
+    // No Draw interaction is installed, so the map remains draggable while aiming.
+    if (type === 'road') {
+      this.selectInteraction.setActive(false);
+      this.map.getViewport().style.cursor = 'grab';
+      return definition;
+    }
+
     const drawOptions = {
       source: this.source,
       type: definition.geometry,
       freehand: false,
     };
-    // A road is a straight A-to-B segment, not a free-form polyline.
-    // Other line assets (ducts and optical cables) retain multi-vertex drawing.
-    if (type === 'road') {
-      drawOptions.minPoints = 2;
-      drawOptions.maxPoints = 2;
-    }
     const interaction = new Draw(drawOptions);
     interaction.on('drawend', event => {
       const geojson = format.writeFeatureObject(event.feature, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' });
@@ -152,6 +170,34 @@ export class MapController {
     return definition;
   }
 
+  captureRoadAnchor() {
+    if (this.activeDrawingType !== 'road') throw new Error('La modalità di posizionamento strada non è attiva.');
+    const center = this.map.getView().getCenter();
+    if (!Array.isArray(center) || center.length < 2 || !center.every(Number.isFinite)) {
+      throw new Error('Impossibile leggere il centro corrente della mappa.');
+    }
+
+    if (!this.roadStartCoordinate) {
+      this.roadStartCoordinate = center.slice();
+      this.roadAnchorOverlay.setPosition(this.roadStartCoordinate);
+      this.roadAnchorElement.hidden = false;
+      return 'A';
+    }
+
+    const end = center.slice();
+    const distance = Math.hypot(end[0] - this.roadStartCoordinate[0], end[1] - this.roadStartCoordinate[1]);
+    if (distance < 0.5) throw new Error('Il punto B è troppo vicino al punto A. Sposta la mappa e riprova.');
+
+    const coordinates = [this.roadStartCoordinate, end]
+      .map(coordinate => transform(coordinate, 'EPSG:3857', 'EPSG:4326'));
+    const geometry = { type: 'LineString', coordinates };
+    this.roadStartCoordinate = null;
+    this.roadAnchorOverlay.setPosition(undefined);
+    this.roadAnchorElement.hidden = true;
+    queueMicrotask(() => this.onDrawEnd?.({ type: 'road', geometry, coordinates }));
+    return 'B';
+  }
+
   finishDrawing() {
     if (this.activeDraw && typeof this.activeDraw.finishDrawing === 'function') {
       this.activeDraw.finishDrawing();
@@ -162,6 +208,11 @@ export class MapController {
   stopDrawing() {
     if (this.activeDraw) this.map.removeInteraction(this.activeDraw);
     this.activeDraw = null;
+    this.activeDrawingType = null;
+    this.roadStartCoordinate = null;
+    this.roadAnchorOverlay.setPosition(undefined);
+    this.roadAnchorElement.hidden = true;
+    this.map.getViewport().style.cursor = '';
     this.selectInteraction.setActive(true);
   }
 
