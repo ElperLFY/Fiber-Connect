@@ -29,5 +29,5 @@ test('the project library opens from the desktop toolbar', async ({ page }) => {
 
 test('the current viewport OSM import control is present', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#load-palermo-scenario-button')).toHaveText('Importa OSM nell’area visibile');
+  await expect(page.locator('#load-palermo-scenario-button')).toHaveText('Rileva edifici + strade (OSM)');
 });
