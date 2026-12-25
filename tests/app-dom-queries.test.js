@@ -35,9 +35,11 @@ test('la barra mobile presenta le cinque sezioni italiane e instrada i tocchi', 
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../styles/aqua.css', import.meta.url), 'utf8');
-  const nav = html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)?.[0] || '';
+  const navStart = html.indexOf('<nav class="mobile-nav"');
+  const navEnd = html.indexOf('</nav>', navStart);
+  const nav = navStart >= 0 && navEnd >= 0 ? html.slice(navStart, navEnd + 6) : '';
+  const labels = nav.split('<small>').slice(1).map(fragment => fragment.split('</small>')[0]);
 
-  const labels = [...nav.matchAll(/<small>([^<]+)<\/small>/g)].map(match => match[1]);
   assert.deepEqual(labels, ['Mappa', 'Aggiungi', 'Livelli', 'Dettagli', 'Esporta']);
   assert.ok(nav.includes('data-mobile-panel="data"'));
   assert.ok(nav.includes('aria-controls="mobile-export-panel"'));
