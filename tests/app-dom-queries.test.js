@@ -33,8 +33,11 @@ test('ogni associazione statica è protetta da bind e punta a un elemento esiste
   const boundIds = [...app.matchAll(/bind\('#([^']+)'/g)].map(match => match[1]);
   const missingIds = [...new Set(boundIds.filter(id => !htmlIds.has(id)))];
 
-  assert.ok(app.includes('function bind(selector, eventName, handler)'));
-  assert.ok(app.includes('if (!element) {'));
+  const events = await readFile(new URL('../src/ui/events.js', import.meta.url), 'utf8');
+  assert.ok(app.includes("import { createEventBindings } from './ui/events.js'"));
+  assert.ok(app.includes('createEventBindings({'));
+  assert.ok(events.includes('function bind(selector, eventName, handler)'));
+  assert.ok(events.includes('if (!element) {'));
   assert.deepEqual(missingIds, [], 'un binding punta a un id che non esiste in index.html');
   assert.equal(/\$\(['"]#[^'"]+['"]\)\.addEventListener/.test(app), false,
     'i listener statici non devono agganciarsi direttamente a un elemento nullable');
@@ -98,10 +101,88 @@ test('un errore di localStorage non blocca il rendering iniziale', async () => {
 
 test('gli eventi delegati centralizzano gli errori dei controlli ripetuti', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes('function invokeHandler(selector, eventName, handler, event, element)'));
-  assert.ok(app.includes('function delegate(selector, eventName, handler)'));
+  const events = await readFile(new URL('../src/ui/events.js', import.meta.url), 'utf8');
+  assert.ok(events.includes('function invoke(selector, eventName, handler, event, element)'));
+  assert.ok(events.includes('function delegate(selector, eventName, handler)'));
   assert.ok(app.includes("delegate('[data-draw-type]', 'click'"));
   assert.ok(app.includes("delegate('[data-map-mode]', 'click'"));
   assert.ok(app.includes("delegate('[data-layer]', 'change'"));
   assert.equal(app.split(String.fromCharCode(10)).filter(line => line.includes('.forEach(') && line.includes('addEventListener')).length, 0);
+});
+
+
+test('bind registra i click, ignora controlli mancanti e segnala gli errori', async () => {
+  const { createEventBindings } = await import('../src/ui/events.js');
+  const handlers = new Map();
+  const button = {
+    addEventListener(type, handler) { handlers.set(type, handler); },
+  };
+  const errors = [];
+  const missing = [];
+  const root = {
+    querySelector(selector) { return selector === '#ok' ? button : null; },
+    addEventListener() {},
+  };
+  const bindings = createEventBindings({
+    root,
+    onMissing: (selector, eventName) => missing.push([selector, eventName]),
+    onError: (error, context) => errors.push([error.message, context.selector, context.eventName]),
+  });
+
+  let clicked = false;
+  assert.equal(bindings.bind('#ok', 'click', (_event, target) => { clicked = target === button; }), true);
+  handlers.get('click')({ type: 'click', target: button });
+  assert.equal(clicked, true);
+
+  assert.equal(bindings.bind('#missing', 'click', () => {}), false);
+  assert.deepEqual(missing, [['#missing', 'click']]);
+
+  bindings.bind('#ok', 'click', () => { throw new Error('handler failure'); });
+  handlers.get('click')({ type: 'click', target: button });
+  assert.deepEqual(errors, [['handler failure', '#ok', 'click']]);
+});
+
+test('bind intercetta anche gli errori asincroni dei gestori', async () => {
+  const { createEventBindings } = await import('../src/ui/events.js');
+  let clickHandler;
+  const errors = [];
+  const button = { addEventListener(_type, handler) { clickHandler = handler; } };
+  const root = { querySelector: () => button, addEventListener() {} };
+  const { bind } = createEventBindings({
+    root,
+    onError: (error, context) => errors.push([error.message, context.selector]),
+  });
+
+  bind('#async', 'click', async () => { throw new Error('async failure'); });
+  clickHandler({ type: 'click', target: button });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(errors, [['async failure', '#async']]);
+});
+
+test('delegate raggiunge il pulsante anche quando il click parte da un figlio', async () => {
+  const { createEventBindings } = await import('../src/ui/events.js');
+  const listeners = new Map();
+  const root = {
+    querySelector: () => null,
+    addEventListener(type, handler) { listeners.set(type, handler); },
+  };
+  const button = { dataset: { mobilePanel: 'assets' } };
+  const icon = {
+    closest(selector) { return selector === '.mobile-nav-button' ? button : null; },
+  };
+  const errors = [];
+  const { delegate } = createEventBindings({
+    root,
+    onError: error => errors.push(error.message),
+  });
+
+  let selected = null;
+  delegate('.mobile-nav-button', 'click', (_event, element) => { selected = element.dataset.mobilePanel; });
+  listeners.get('click')({ type: 'click', target: icon });
+  assert.equal(selected, 'assets');
+
+  selected = null;
+  listeners.get('click')({ type: 'click', target: { closest: () => null } });
+  assert.equal(selected, null);
+  assert.deepEqual(errors, []);
 });
