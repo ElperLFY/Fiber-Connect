@@ -33,11 +33,11 @@ Apri *Aggiungi* nella barra inferiore dello smartphone. Su desktop, usa la sezio
 
 Scegli una categoria:
 - **Oggetti puntuali**: Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE e OLT/POP. Dopo aver scelto l'oggetto, tocca/clicca una volta sulla mappa per posizionarlo.
-- **Strada**: compare un mirino fisso al centro della mappa. Trascina la cartografia (non il mirino) finché il punto iniziale è al centro, poi premi *Fissa punto A*. Trascina di nuovo la mappa per inquadrare il punto finale e premi *Fissa punto B*. Il punto A resta visibile sulla mappa mentre inquadri B; il segmento rettilineo viene creato automaticamente.
+- **Strada**: compare un mirino fisso al centro. Trascina la cartografia per allineare il punto desiderato al mirino, poi tocca/clicca la mappa: viene aggiunto un vertice (A, B, C…). Ripeti senza premere altri pulsanti; il percorso provvisorio collega già tutti i punti e il contatore mostra quanti vertici hai inserito. Quando hai finito, premi *Termina* una sola volta: i punti vengono salvati come un'unica strada continua.
 - **Percorso cavidotto** e **Cavo ottico**: tocca/clicca i punti del tracciato; servono almeno due punti. Chiudi con *Termina* nel banner del disegno o con doppio clic.
 - **Poligono**: Sagoma edificio. Tocca/clicca almeno tre vertici del contorno e chiudi con *Termina* o doppio clic.
 
-Durante il posizionamento di una strada puoi trascinare direttamente la mappa: non occorre attivare *Sposta*. Per spostare la mappa fuori da una modalità di disegno usa *Sposta* nella barra degli strumenti superiore. Per selezionare un elemento usa *Seleziona*.
+Durante il posizionamento di una strada puoi trascinare direttamente la mappa e aggiungere vertici con tap/click successivi; un trascinamento non viene contato come punto. Per spostare la mappa fuori da una modalità di disegno usa *Sposta* nella barra degli strumenti superiore. Per selezionare un elemento usa *Seleziona*.
 
 Consulta anche il [manuale utente completo](manuale-utente.md) per la descrizione di tutti gli strumenti, gli elementi, i livelli e le relazioni.
 
