@@ -39,6 +39,12 @@ function samePosition(a, b) {
   return Array.isArray(a) && Array.isArray(b) && a[0] === b[0] && a[1] === b[1];
 }
 
+function numericTag(value) {
+  if (value == null || value === '') return null;
+  const parsed = Number.parseFloat(String(value).replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 function streetTypeLabel(value) {
   const labels = {
     motorway: 'Autostrada', trunk: 'Strada principale', primary: 'Strada primaria',
@@ -80,20 +86,38 @@ export function parseOverpassScenario(payload) {
       const houseNumber = tags['addr:housenumber'] || '';
       const address = [street, houseNumber].filter(Boolean).join(' ');
       const label = tags.name || address || `Edificio OSM · ${element.id}`;
+      const attributes = {
+        ...common.attributes,
+        buildingType: tags.building || '',
+        buildingUse: tags['building:use'] || tags.use || tags.amenity || '',
+        levels: numericTag(tags['building:levels']),
+        heightM: numericTag(tags.height),
+        addressStreet: street,
+        addressNumber: houseNumber,
+        material: tags['building:material'] || tags.material || '',
+      };
       features.push(createFeature('building_footprint', {
         type: 'Polygon',
         coordinates: [coordinates],
-      }, { ...common, label }));
+      }, { ...common, attributes, label }));
       seen.add(element.id);
       continue;
     }
 
     if (tags.highway) {
       const label = tags.name || `${streetTypeLabel(tags.highway)} · OSM ${element.id}`;
+      const attributes = {
+        ...common.attributes,
+        roadClass: tags.highway || '',
+        surface: tags.surface || '',
+        lanes: numericTag(tags.lanes),
+        maxspeed: tags.maxspeed || '',
+        widthM: numericTag(tags.width),
+      };
       features.push(createFeature('road', {
         type: 'LineString',
         coordinates,
-      }, { ...common, label }));
+      }, { ...common, attributes, label }));
       seen.add(element.id);
     }
   }
