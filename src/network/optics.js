@@ -127,8 +127,10 @@ export function ensureOpticalInventory(project) {
 
 function getOpticalEntities(project) {
   return [
-    ...(project.fiberTerminations || []).map(item => ({ ...item, entityType: 'fiber_termination' })),
-    ...(project.opticalPorts || []).filter(item => item.status !== 'retired').map(item => ({ ...item, entityType: 'port' })),
+    ...(project.fiberTerminations || []).filter(item => item.status !== 'out-of-service')
+      .map(item => ({ ...item, entityType: 'fiber_termination' })),
+    ...(project.opticalPorts || []).filter(item => item.status !== 'retired')
+      .map(item => ({ ...item, entityType: 'port' })),
   ];
 }
 
