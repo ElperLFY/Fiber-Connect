@@ -301,6 +301,7 @@ function startDrawing(type) {
   if (!map) { toast('Disegno non disponibile: la mappa non è stata caricata.', 'error'); return; }
   if (window.matchMedia('(max-width: 900px)').matches) setMobilePanel('map');
   state.drawingType = type; state.activeMode = 'draw';
+  $('#network-hud').classList.add('hidden');
   map.startDrawing(type);
   const isPoint = ASSET_TYPES[type].geometry === 'Point';
   const isRoad = type === 'road';
@@ -323,6 +324,7 @@ function startDrawing(type) {
   setStatus(isRoad ? 'Strada · inquadra il punto A al centro' : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
 }
 function finishDrawingUI() {
+  $('#network-hud').classList.remove('hidden');
   $('#drawing-banner').classList.add('hidden'); $('#cancel-draw-button').disabled = true;
   $('#road-crosshair').classList.add('hidden');
   $('#finish-draw-button').classList.remove('hidden');
