@@ -719,6 +719,334 @@ async function openProjectLibrary() {
   openModal({ eyebrow: 'ARCHIVIO LOCALE', title: 'Progetti salvati', body, buttons: [{ label: 'Chiudi', primary: true }] });
 }
 
+function reportTable(headers, rows) {
+  const table = document.createElement('table');
+  table.className = 'modal-table';
+  const thead = document.createElement('thead');
+  const headRow = document.createElement('tr');
+  for (const header of headers) {
+    const cell = document.createElement('th');
+    cell.textContent = header;
+    headRow.append(cell);
+  }
+  thead.append(headRow);
+  table.append(thead);
+  const tbody = document.createElement('tbody');
+  for (const values of rows) {
+    const row = document.createElement('tr');
+    for (const value of values) {
+      const cell = document.createElement('td');
+      cell.textContent = String(value ?? '—');
+      row.append(cell);
+    }
+    tbody.append(row);
+  }
+  table.append(tbody);
+  return table;
+}
+
+function reportSection(parent, title, headers, rows, emptyMessage = 'Nessun dato disponibile.') {
+  const heading = document.createElement('h3');
+  heading.className = 'challenge-section-title';
+  heading.textContent = title;
+  parent.append(heading);
+  if (!rows.length) {
+    const empty = document.createElement('p');
+    empty.className = 'modal-copy';
+    empty.textContent = emptyMessage;
+    parent.append(empty);
+  } else {
+    parent.append(reportTable(headers, rows));
+  }
+}
+
+function openMaterialReport() {
+  const report = buildMaterialTakeoff(state.project);
+  const totals = report.totals;
+  const body = document.createElement('div');
+  body.append(reportTable(
+    ['Voce', 'Quantità', 'Unità'],
+    [
+      ['Strade', totals.roadKm.toFixed(3), 'km'],
+      ['Cavi ottici', totals.cableKm.toFixed(3), 'km'],
+      ['Cavidotti', totals.ductKm.toFixed(3), 'km'],
+      ['Capacità fibra posata', totals.fibreKm.toFixed(3), 'fibra-km'],
+      ['Cavi', totals.cableCount, 'pezzi'],
+      ['Cavidotti', totals.ductCount, 'tratte'],
+      ['Camerette', totals.chambers, 'pezzi'],
+      ['Giunti ottici', totals.spliceClosures, 'pezzi'],
+      ['Splitter', totals.splitters, 'pezzi'],
+      ['PTE / ROE', totals.ptes, 'pezzi'],
+    ],
+  ));
+  reportSection(body, 'Cavi per categoria e fibre', ['Categoria', 'Fibre', 'Tratte', 'Lunghezza', 'Fibra-km'],
+    report.cableGroups.map(item => [item.category, item.fibres, item.count, item.lengthKm.toFixed(3) + ' km', item.fibreKm.toFixed(3)]));
+  reportSection(body, 'Cavidotti per materiale e diametro', ['Materiale', 'Diametro', 'Tratte', 'Lunghezza'],
+    report.ductGroups.map(item => [item.material, item.diameter, item.count, item.lengthKm.toFixed(3) + ' km']));
+  const note = document.createElement('p');
+  note.className = 'modal-copy';
+  note.textContent = report.note + ' Le lunghezze sono calcolate geodeticamente sulle geometrie disegnate/importate; non sono quantità esecutive certificate.';
+  body.append(note);
+  openModal({ eyebrow: 'DISTINTA PRELIMINARE', title: 'Computo materiali e lunghezze', body, buttons: [{ label: 'Chiudi', primary: true }] });
+}
+
+function getOpticalEntities() {
+  ensureOpticalInventory(state.project);
+  const featureById = new Map(state.project.features.map(feature => [feature.id, feature]));
+  const entities = [
+    ...(state.project.fiberEntities || []).map(fiber => {
+      const cable = featureById.get(fiber.cableId);
+      return {
+        id: fiber.id,
+        label: (cable?.properties?.label || fiber.cableId) + ' · Fibra ' + fiber.fiberNumber,
+        type: 'Fibra',
+        status: fiber.status || 'planned',
+      };
+    }),
+    ...(state.project.opticalPorts || []).map(port => {
+      const asset = featureById.get(port.assetId);
+      return {
+        id: port.id,
+        label: (asset?.properties?.label || port.assetId) + ' · ' + port.label,
+        type: 'Porta',
+        status: port.status || 'planned',
+      };
+    }),
+  ];
+  return { entities, featureById };
+}
+
+function openOpticalInventory() {
+  const before = (state.project.fiberEntities?.length || 0) + (state.project.opticalPorts?.length || 0);
+  const { entities, featureById } = getOpticalEntities();
+  const after = entities.length;
+  if (after !== before) markDirty('Inventario di fibre e porte generato');
+  const body = document.createElement('div');
+  const summary = document.createElement('p');
+  summary.className = 'modal-copy';
+  summary.textContent = entities.filter(item => item.type === 'Fibra').length + ' fibre · '
+    + entities.filter(item => item.type === 'Porta').length + ' porte · '
+    + state.project.fiberLinks.length + ' collegamenti espliciti.';
+  body.append(summary);
+
+  const form = document.createElement('div');
+  form.className = 'modal-field';
+  const fromLabel = document.createElement('label');
+  fromLabel.textContent = 'Entità ottica di origine';
+  const from = document.createElement('select');
+  from.className = 'text-input';
+  const toLabel = document.createElement('label');
+  toLabel.textContent = 'Entità ottica di destinazione';
+  const to = document.createElement('select');
+  to.className = 'text-input';
+  for (const entity of entities) {
+    for (const select of [from, to]) {
+      const option = document.createElement('option');
+      option.value = entity.id;
+      option.textContent = entity.type + ' · ' + entity.label;
+      select.append(option);
+    }
+  }
+  const kindLabel = document.createElement('label');
+  kindLabel.textContent = 'Tipo di collegamento';
+  const kind = document.createElement('select');
+  kind.className = 'text-input';
+  for (const [value, label] of [['splice', 'Giunzione / fusione'], ['connector', 'Connettore'], ['patch', 'Permutazione / patch'], ['feeds', 'Alimentazione direzionale']]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    kind.append(option);
+  }
+  fromLabel.htmlFor = 'fiber-link-from';
+  from.id = 'fiber-link-from';
+  toLabel.htmlFor = 'fiber-link-to';
+  to.id = 'fiber-link-to';
+  kindLabel.htmlFor = 'fiber-link-kind';
+  kind.id = 'fiber-link-kind';
+  const connect = document.createElement('button');
+  connect.type = 'button';
+  connect.className = 'button button-primary';
+  connect.textContent = 'Registra collegamento';
+  const result = document.createElement('p');
+  result.className = 'modal-copy';
+  if (!entities.length) result.textContent = 'Disegna prima un cavo, uno splitter, un OLT o un PTE per generare fibre e porte.';
+  connect.disabled = entities.length < 2;
+  connect.addEventListener('click', () => {
+    try {
+      connectOpticalEntities(state.project, from.value, to.value, kind.value);
+      markDirty('Collegamento fibra/porta registrato');
+      result.textContent = 'Collegamento ottico salvato. Totale: ' + state.project.fiberLinks.length + '.';
+      toast('Collegamento ottico registrato', 'success');
+    } catch (error) {
+      result.textContent = error.message;
+      toast(error.message, 'error');
+    }
+  });
+  form.append(fromLabel, from, toLabel, to, kindLabel, kind, connect, result);
+  body.append(form);
+
+  const linkRows = state.project.fiberLinks.slice(-30).reverse().map(link => {
+    const fromEntity = entities.find(entity => entity.id === link.fromId);
+    const toEntity = entities.find(entity => entity.id === link.toId);
+    return [fromEntity?.label || link.fromId, link.kind, toEntity?.label || link.toId];
+  });
+  reportSection(body, 'Ultimi collegamenti ottici', ['Da', 'Relazione', 'A'], linkRows, 'Nessun collegamento fibra/porta registrato.');
+  const caveat = document.createElement('p');
+  caveat.className = 'modal-copy';
+  caveat.textContent = 'Le fibre, le terminazioni e le porte sono ora entità persistenti. La rete di servizio e il budget ottico restano basati sulle relazioni tra apparati finché non viene completato il cablaggio fibra-per-fibra.';
+  body.append(caveat);
+  openModal({ eyebrow: 'INVENTARIO OTTICO', title: 'Fibre e porte', body, buttons: [{ label: 'Chiudi', primary: true }] });
+}
+
+function openOpticalBudget() {
+  if (!state.opticalProfile) {
+    toast('Profilo generic-ftth.json non caricato: controlla che il file sia pubblicato.', 'error');
+    return;
+  }
+  const olts = state.project.features.filter(feature => feature.type === 'olt');
+  const ptes = state.project.features.filter(feature => feature.type === 'pte');
+  const body = document.createElement('div');
+  const intro = document.createElement('p');
+  intro.className = 'modal-copy';
+  intro.textContent = 'Profilo: ' + (state.opticalProfile.name || state.opticalProfile.id)
+    + '. Valori didattici, da sostituire con quelli dei componenti reali.';
+  body.append(intro);
+  const form = document.createElement('div');
+  form.className = 'modal-field';
+  const oltLabel = document.createElement('label');
+  oltLabel.textContent = 'Centrale OLT';
+  const olt = document.createElement('select');
+  olt.className = 'text-input';
+  const pteLabel = document.createElement('label');
+  pteLabel.textContent = 'PTE / ROE';
+  const pte = document.createElement('select');
+  pte.className = 'text-input';
+  for (const [features, select] of [[olts, olt], [ptes, pte]]) {
+    for (const feature of features) {
+      const option = document.createElement('option');
+      option.value = feature.id;
+      option.textContent = feature.properties?.label || feature.id;
+      select.append(option);
+    }
+  }
+  oltLabel.htmlFor = 'budget-olt';
+  olt.id = 'budget-olt';
+  pteLabel.htmlFor = 'budget-pte';
+  pte.id = 'budget-pte';
+  const calculate = document.createElement('button');
+  calculate.type = 'button';
+  calculate.className = 'button button-primary';
+  calculate.textContent = 'Calcola budget';
+  calculate.disabled = !olts.length || !ptes.length;
+  const output = document.createElement('div');
+  output.className = 'issue-list';
+  calculate.addEventListener('click', () => {
+    output.replaceChildren();
+    try {
+      const result = calculateOpticalBudget(state.project, olt.value, pte.value, state.opticalProfile);
+      if (!result.reachable) {
+        const warning = document.createElement('p');
+        warning.className = 'modal-copy';
+        warning.textContent = result.reason;
+        output.append(warning);
+        return;
+      }
+      const status = document.createElement('p');
+      status.className = 'modal-copy';
+      status.textContent = (result.acceptable ? 'Entro la soglia del profilo' : 'Fuori soglia o dati incompleti')
+        + ' · perdita stimata ' + result.totalLossDb.toFixed(2) + ' dB / limite '
+        + result.maxLossDb.toFixed(2) + ' dB · margine ' + result.marginDb.toFixed(2) + ' dB.';
+      output.append(status);
+      reportSection(output, 'Percorso ottico', ['Ordine', 'Elemento'], result.pathLabels.map((label, index) => [index + 1, label]));
+      reportSection(output, 'Componenti del budget', ['Componente', 'Quantità', 'Perdita'],
+        [
+          ['Fibra', result.cableKm.toFixed(3) + ' km', result.fiberLossDb.toFixed(2) + ' dB'],
+          ['Giunti attraversati', result.spliceCount, result.spliceLossDb.toFixed(2) + ' dB'],
+          ['Connettori (assunti se non specificati)', result.connectorCount, result.connectorLossDb.toFixed(2) + ' dB'],
+          ['Splitter', result.splitterBreakdown.length, result.splitterLossDb.toFixed(2) + ' dB'],
+        ]);
+      if (result.unknownSplitters.length) {
+        const unknown = document.createElement('p');
+        unknown.className = 'modal-copy';
+        unknown.textContent = 'Splitter senza perdita definita nel profilo: ' + result.unknownSplitters.map(item => item.label + ' (' + item.ratio + ')').join(', ');
+        output.append(unknown);
+      }
+      const note = document.createElement('p');
+      note.className = 'modal-copy';
+      note.textContent = result.note;
+      output.append(note);
+    } catch (error) {
+      const message = document.createElement('p');
+      message.className = 'modal-copy';
+      message.textContent = error.message;
+      output.append(message);
+    }
+  });
+  if (!olts.length || !ptes.length) {
+    const missing = document.createElement('p');
+    missing.className = 'modal-copy';
+    missing.textContent = 'Aggiungi almeno una centrale OLT e un PTE / ROE.';
+    output.append(missing);
+  }
+  form.append(oltLabel, olt, pteLabel, pte, calculate);
+  body.append(form, output);
+  openModal({ eyebrow: 'CALCOLO OTTICO', title: 'Budget OLT → PTE', body, buttons: [{ label: 'Chiudi', primary: true }] });
+}
+
+function openCableCutSimulation() {
+  const cables = state.project.features.filter(feature => feature.type === 'cable');
+  const body = document.createElement('div');
+  const intro = document.createElement('p');
+  intro.className = 'modal-copy';
+  intro.textContent = 'La simulazione rimuove un cavo dal grafo ottico e confronta i PTE raggiungibili prima e dopo il guasto.';
+  const select = document.createElement('select');
+  select.className = 'text-input';
+  for (const cable of cables) {
+    const option = document.createElement('option');
+    option.value = cable.id;
+    option.textContent = cable.properties?.label || cable.id;
+    select.append(option);
+  }
+  const run = document.createElement('button');
+  run.type = 'button';
+  run.className = 'button button-primary';
+  run.textContent = 'Simula interruzione';
+  run.disabled = !cables.length;
+  const output = document.createElement('div');
+  output.className = 'issue-list';
+  run.addEventListener('click', () => {
+    output.replaceChildren();
+    try {
+      const result = simulateCableCut(state.project, select.value);
+      const summary = document.createElement('p');
+      summary.className = 'modal-copy';
+      summary.textContent = 'PTE raggiungibili prima: ' + result.baselinePteCount
+        + ' · PTE isolati dal taglio: ' + result.affectedPtes.length
+        + ' · edifici sicuramente coinvolti: ' + result.affectedBuildings.length + '.';
+      output.append(summary);
+      reportSection(output, 'PTE che perdono il percorso', ['PTE'], result.affectedPtes.map(item => [item.label]));
+      reportSection(output, 'Edifici coinvolti', ['Edificio'], result.affectedBuildings.map(item => [item.label]));
+      const note = document.createElement('p');
+      note.className = 'modal-copy';
+      note.textContent = result.note;
+      output.append(note);
+    } catch (error) {
+      const message = document.createElement('p');
+      message.className = 'modal-copy';
+      message.textContent = error.message;
+      output.append(message);
+    }
+  });
+  if (!cables.length) {
+    const empty = document.createElement('p');
+    empty.className = 'modal-copy';
+    empty.textContent = 'Il progetto non contiene cavi ottici da interrompere.';
+    output.append(empty);
+  }
+  body.append(intro, select, run, output);
+  openModal({ eyebrow: 'SIMULAZIONE GUASTI', title: 'Interruzione di un cavo ottico', body, buttons: [{ label: 'Chiudi', primary: true }] });
+}
+
 function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   $('#modal-eyebrow').textContent = eyebrow; $('#modal-title').textContent = title;
   $('#modal-body').replaceChildren(); $('#modal-footer').replaceChildren();
@@ -989,6 +1317,10 @@ bind('#undo-edit-button', 'click', () => {
 bind('#redo-edit-button', 'click', () => {
   if (map?.redoGeometry()) setStatus('Modifica geometrica ripristinata');
 });
+bind('#open-material-report-button', 'click', openMaterialReport);
+bind('#open-optical-inventory-button', 'click', openOpticalInventory);
+bind('#open-optical-budget-button', 'click', openOpticalBudget);
+bind('#open-cable-cut-button', 'click', openCableCutSimulation);
 bind('#validate-button', 'click', runValidation);
 bind('#open-validation-button', 'click', runValidation);
 function runValidation() {
