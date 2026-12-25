@@ -43,9 +43,11 @@ Durante il posizionamento di una strada puoi trascinare direttamente la mappa e 
 
 Il riquadro **FTTH Planner** sulla mappa apre l'esercitazione. Prima di premere *Avvia esercitazione*, inquadra l'area scelta: se non esiste già un OLT, viene inserita una **Centrale TLC / POP (OLT)** didattica al centro della vista. Poi costruisci la catena OLT → cavo Primario → armadio → splitter → cavo Distribuzione → PTE/ROE → cavo Derivazione utente → accesso edificio.
 
-Per ogni tratto usa la relazione **Alimenta** nel verso dalla centrale verso l'utente. Gli obiettivi completati diventano verdi e assegnano punti; gli errori tecnici e le relazioni Alimenta invertite diventano rossi e sottraggono punti. Correggere un errore recupera la penalità e assegna un bonus correzione. Gli obiettivi ancora da fare non penalizzano.
+Per ogni tratto usa la relazione **Alimenta** nel verso dalla centrale verso l'utente e senza saltare la tappa successiva. Ogni collegamento consecutivo conforme al manuale assegna **+5 PT**; le tappe completate assegnano ulteriori bonus. Gli errori tecnici, le relazioni invertite o i collegamenti che saltano una tappa diventano rossi e sottraggono punti (**-XX PT**). Correggere un errore recupera la penalità e assegna un bonus correzione di **+5 PT**. Il totale e l'ultima variazione **+XX / -XX PT** sono mostrati direttamente nel riquadro sulla mappa.
 
-Il riquadro mostra i chilometri di strade e cavi; nella scheda missione trovi anche i cavidotti, gli obiettivi, gli errori e il registro punti. Le distanze sono calcolate sulle geometrie disegnate e sono stime planimetriche, non lunghezze as-built.
+Premi **Suggerimento** nel riquadro FTTH Planner per ricevere indicazioni contestuali. Le correzioni degli errori attivi hanno priorità; altrimenti il sistema mostra la prossima tappa da realizzare secondo il manuale.
+
+Il riquadro mostra i chilometri di strade e cavi; nella scheda missione trovi anche i cavidotti, gli obiettivi, gli errori, i suggerimenti e il registro punti. Le distanze sono calcolate sulle geometrie disegnate e sono stime planimetriche, non lunghezze as-built.
 
 Il PCN è disponibile come elemento facoltativo distinto dalla Centrale OLT: se lo aggiungi alla missione, collegalo alla centrale con **Connesso a**.
 
