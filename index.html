@@ -1,114 +1,115 @@
 <!doctype html>
-<html lang="en">
+<html lang="it">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#101820" />
-  <meta name="description" content="Fiber-Connect — an offline-first FTTH infrastructure planning workspace." />
-  <title>Fiber-Connect · Network Planner</title>
+  <meta name="theme-color" content="#0e625d" />
+  <meta name="description" content="Fiber-Connect — ambiente di pianificazione e progettazione di reti FTTH." />
+  <title>Fiber-Connect · Progettazione FTTH</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
   <link rel="stylesheet" href="./styles/main.css" />
+  <link rel="stylesheet" href="./styles/aqua.css" />
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
-      <a class="brand" href="#" aria-label="Fiber-Connect home">
+      <a class="brand" href="#" aria-label="Pagina iniziale Fiber-Connect">
         <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="brand-name">FIBER<span>-</span>CONNECT</span>
       </a>
       <div class="project-heading">
-        <span class="eyebrow">WORKSPACE</span>
-        <strong id="project-name-top">Untitled project</strong>
-        <span class="save-state" id="save-state"><span class="state-dot"></span>Local project</span>
+        <span class="eyebrow">AREA DI LAVORO</span>
+        <strong id="project-name-top">Progetto senza titolo</strong>
+        <span class="save-state" id="save-state"><span class="state-dot"></span>Progetto locale</span>
       </div>
       <div class="top-actions">
-        <button class="button button-quiet" id="new-project-button" title="Create a new project">New project</button>
-        <button class="button button-quiet" id="open-project-button" title="Import a project JSON file">Import</button>
-        <button class="button button-quiet" id="export-csv-button" title="Export the asset register as CSV">Asset CSV</button>
-        <button class="button button-primary" id="export-project-button" title="Export the full project">Export project</button>
+        <button class="button button-quiet" id="new-project-button" title="Crea un nuovo progetto">Nuovo</button>
+        <button class="button button-quiet" id="open-project-button" title="Importa un progetto JSON">Importa</button>
+        <button class="button button-quiet" id="export-csv-button" title="Esporta il registro elementi in CSV">Registro CSV</button>
+        <button class="button button-primary" id="export-project-button" title="Esporta il progetto completo">Esporta</button>
         <input id="project-file-input" type="file" accept=".json,application/json" hidden />
       </div>
     </header>
 
-    <section class="commandbar" aria-label="Project commands">
+    <section class="commandbar" aria-label="Comandi del progetto">
       <div class="command-group">
-        <button class="tool-button active" data-map-mode="select" title="Select and inspect features"><span class="tool-glyph">↖</span> Select</button>
-        <button class="tool-button" data-map-mode="pan" title="Pan the map"><span class="tool-glyph">✥</span> Pan</button>
+        <button class="tool-button active" data-map-mode="select" title="Seleziona e ispeziona gli elementi"><span class="tool-glyph">↖</span> Seleziona</button>
+        <button class="tool-button" data-map-mode="pan" title="Sposta la mappa"><span class="tool-glyph">✥</span> Sposta</button>
         <span class="command-divider"></span>
-        <button class="tool-button" id="validate-button" title="Run project validation"><span class="tool-glyph">✓</span> Validate</button>
-        <button class="tool-button" id="fit-button" title="Fit all project features"><span class="tool-glyph">⌗</span> Fit project</button>
+        <button class="tool-button" id="validate-button" title="Verifica il progetto"><span class="tool-glyph">✓</span> Verifica</button>
+        <button class="tool-button" id="fit-button" title="Inquadra tutti gli elementi"><span class="tool-glyph">⌗</span> Inquadra</button>
       </div>
       <div class="command-meta">
         <span id="coordinate-readout">Lon — · Lat —</span>
         <span class="coordinate-separator">|</span>
         <span id="zoom-readout">Zoom —</span>
         <span class="coordinate-separator">|</span>
-        <span>EPSG:3857 / WGS84 data</span>
+        <span>Dati EPSG:3857 / WGS84</span>
       </div>
     </section>
 
-    <main class="workspace">
+    <main class="workspace" data-mobile-panel="map">
       <aside class="left-panel panel">
         <div class="panel-scroll">
-          <section class="panel-section project-section">
-            <div class="section-heading"><span>PROJECT</span><button class="icon-button" id="rename-project-button" title="Rename project">···</button></div>
+          <section class="panel-section project-section" data-mobile-section="project">
+            <div class="section-heading"><span>PROGETTO</span><button class="icon-button" id="rename-project-button" title="Rinomina progetto">···</button></div>
             <div class="project-card">
               <div class="project-icon">FC</div>
-              <div class="project-card-copy"><strong id="project-name-side">Untitled project</strong><small id="project-id">New local workspace</small></div>
+              <div class="project-card-copy"><strong id="project-name-side">Progetto senza titolo</strong><small id="project-id">Nuovo progetto locale</small></div>
             </div>
             <div class="stat-grid">
-              <div class="stat-card"><strong id="stat-assets">0</strong><span>Assets</span></div>
-              <div class="stat-card"><strong id="stat-links">0</strong><span>Relations</span></div>
-              <div class="stat-card"><strong id="stat-cables">0</strong><span>Cables</span></div>
-              <div class="stat-card"><strong id="stat-buildings">0</strong><span>Buildings</span></div>
+              <div class="stat-card"><strong id="stat-assets">0</strong><span>Elementi</span></div>
+              <div class="stat-card"><strong id="stat-links">0</strong><span>Relazioni</span></div>
+              <div class="stat-card"><strong id="stat-cables">0</strong><span>Cavi</span></div>
+              <div class="stat-card"><strong id="stat-buildings">0</strong><span>Edifici</span></div>
             </div>
           </section>
 
-          <section class="panel-section">
-            <div class="section-heading"><span>ADD INFRASTRUCTURE</span><span class="section-hint">DRAW ON MAP</span></div>
+          <section class="panel-section" data-mobile-section="assets">
+            <div class="section-heading"><span>INSERISCI INFRASTRUTTURA</span><span class="section-hint">DISEGNA SULLA MAPPA</span></div>
             <div class="asset-grid">
-              <button class="asset-button" data-draw-type="chamber"><span class="asset-symbol symbol-chamber">▦</span><span>Chamber</span></button>
-              <button class="asset-button" data-draw-type="cabinet"><span class="asset-symbol symbol-cabinet">▤</span><span>Cabinet</span></button>
-              <button class="asset-button" data-draw-type="building"><span class="asset-symbol symbol-building">▥</span><span>Building</span></button>
-              <button class="asset-button" data-draw-type="pole"><span class="asset-symbol symbol-pole">⊥</span><span>Pole</span></button>
-              <button class="asset-button" data-draw-type="duct"><span class="asset-symbol symbol-duct">━</span><span>Duct route</span></button>
-              <button class="asset-button" data-draw-type="cable"><span class="asset-symbol symbol-cable">〰</span><span>Optical cable</span></button>
-              <button class="asset-button" data-draw-type="splice_closure"><span class="asset-symbol symbol-closure">◉</span><span>Closure</span></button>
+              <button class="asset-button" data-draw-type="chamber"><span class="asset-symbol symbol-chamber">▦</span><span>Cameretta</span></button>
+              <button class="asset-button" data-draw-type="cabinet"><span class="asset-symbol symbol-cabinet">▤</span><span>Armadio</span></button>
+              <button class="asset-button" data-draw-type="building"><span class="asset-symbol symbol-building">▥</span><span>Edificio</span></button>
+              <button class="asset-button" data-draw-type="pole"><span class="asset-symbol symbol-pole">⊥</span><span>Palo</span></button>
+              <button class="asset-button" data-draw-type="duct"><span class="asset-symbol symbol-duct">━</span><span>Percorso cavidotto</span></button>
+              <button class="asset-button" data-draw-type="cable"><span class="asset-symbol symbol-cable">〰</span><span>Cavo ottico</span></button>
+              <button class="asset-button" data-draw-type="splice_closure"><span class="asset-symbol symbol-closure">◉</span><span>Giunto ottico</span></button>
               <button class="asset-button" data-draw-type="splitter"><span class="asset-symbol symbol-splitter">⑂</span><span>Splitter</span></button>
               <button class="asset-button" data-draw-type="pte"><span class="asset-symbol symbol-terminal">▣</span><span>PTE / ROE</span></button>
               <button class="asset-button" data-draw-type="olt"><span class="asset-symbol symbol-olt">▥</span><span>OLT / POP</span></button>
             </div>
-            <p class="section-note" id="draw-hint">Choose an asset, then click the map. Route assets require at least two clicks; double-click to finish.</p>
-            <button class="button button-outline button-full" id="cancel-draw-button" disabled>Cancel drawing <kbd>Esc</kbd></button>
+            <p class="section-note" id="draw-hint">Scegli un elemento e tocca la mappa. Per i percorsi servono almeno due punti; fai doppio tocco per terminare.</p>
+            <button class="button button-outline button-full" id="cancel-draw-button" disabled>Annulla disegno <kbd>Esc</kbd></button>
           </section>
 
-          <section class="panel-section layers-section">
-            <div class="section-heading"><span>MAP LAYERS</span><button class="text-button" id="all-layers-button">All on</button></div>
-            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="civil" checked /><i></i></span><span class="layer-swatch swatch-civil"></span><span class="layer-copy"><strong>Civil infrastructure</strong><small>Chambers, ducts, poles, cabinets</small></span><span class="layer-count" id="layer-count-civil">0</span></label>
-            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="optical" checked /><i></i></span><span class="layer-swatch swatch-optical"></span><span class="layer-copy"><strong>Optical plant</strong><small>Cables, closures, splitters</small></span><span class="layer-count" id="layer-count-optical">0</span></label>
-            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="buildings" checked /><i></i></span><span class="layer-swatch swatch-buildings"></span><span class="layer-copy"><strong>Buildings</strong><small>Premises and building entries</small></span><span class="layer-count" id="layer-count-buildings">0</span></label>
-            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="functional" checked /><i></i></span><span class="layer-swatch swatch-functional"></span><span class="layer-copy"><strong>Functional nodes</strong><small>OLT, POP and distribution points</small></span><span class="layer-count" id="layer-count-functional">0</span></label>
+          <section class="panel-section layers-section" data-mobile-section="layers">
+            <div class="section-heading"><span>LIVELLI MAPPA</span><button class="text-button" id="all-layers-button">Tutti attivi</button></div>
+            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="civil" checked /><i></i></span><span class="layer-swatch swatch-civil"></span><span class="layer-copy"><strong>Infrastruttura civile</strong><small>Camerette, cavidotti, pali e armadi</small></span><span class="layer-count" id="layer-count-civil">0</span></label>
+            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="optical" checked /><i></i></span><span class="layer-swatch swatch-optical"></span><span class="layer-copy"><strong>Rete ottica</strong><small>Cavi, giunti e splitter</small></span><span class="layer-count" id="layer-count-optical">0</span></label>
+            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="buildings" checked /><i></i></span><span class="layer-swatch swatch-buildings"></span><span class="layer-copy"><strong>Buildings</strong><small>Edifici e ingressi</small></span><span class="layer-count" id="layer-count-buildings">0</span></label>
+            <label class="layer-row"><span class="layer-check"><input type="checkbox" data-layer="functional" checked /><i></i></span><span class="layer-swatch swatch-functional"></span><span class="layer-copy"><strong>Nodi funzionali</strong><small>OLT, POP e punti di distribuzione</small></span><span class="layer-count" id="layer-count-functional">0</span></label>
           </section>
 
-          <section class="panel-section">
-            <div class="section-heading"><span>PROJECT DATA</span></div>
-            <button class="nav-row" id="open-validation-button"><span class="nav-icon">✓</span><span>Validation report</span><span class="nav-chevron">›</span></button>
-            <button class="nav-row" id="open-asset-list-button"><span class="nav-icon">☷</span><span>Asset register</span><span class="nav-chevron">›</span></button>
-            <button class="nav-row" id="open-relations-button"><span class="nav-icon">⌘</span><span>Relationships</span><span class="nav-chevron">›</span></button>
+          <section class="panel-section" data-mobile-section="data">
+            <div class="section-heading"><span>DATI PROGETTO</span></div>
+            <button class="nav-row" id="open-validation-button"><span class="nav-icon">✓</span><span>Rapporto di verifica</span><span class="nav-chevron">›</span></button>
+            <button class="nav-row" id="open-asset-list-button"><span class="nav-icon">☷</span><span>Registro elementi</span><span class="nav-chevron">›</span></button>
+            <button class="nav-row" id="open-relations-button"><span class="nav-icon">⌘</span><span>Relazioni</span><span class="nav-chevron">›</span></button>
           </section>
         </div>
-        <div class="panel-footer"><span class="online-dot"></span> Offline-first workspace <span class="footer-version">v0.1.0</span></div>
+        <div class="panel-footer"><span class="online-dot"></span> Ambiente locale <span class="footer-version">v0.1.0</span></div>
       </aside>
 
-      <section class="map-workspace" aria-label="Network map workspace">
+      <section class="map-workspace" aria-label="Area di lavoro della mappa di rete">
         <div id="map" class="map-canvas" aria-label="Interactive network map"></div>
         <div class="map-top-left map-overlay">
-          <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Network map</strong><small>Geographic workspace</small></div></div>
+          <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
         </div>
         <div class="map-top-right map-overlay">
-          <button class="map-control" id="zoom-in-button" title="Zoom in">+</button>
-          <button class="map-control" id="zoom-out-button" title="Zoom out">−</button>
-          <button class="map-control" id="north-button" title="Reset north orientation">N</button>
+          <button class="map-control" id="zoom-in-button" title="Ingrandisci">+</button>
+          <button class="map-control" id="zoom-out-button" title="Riduci">−</button>
+          <button class="map-control" id="north-button" title="Ripristina orientamento nord">N</button>
         </div>
         <div class="map-bottom-left map-overlay">
           <span class="map-attribution">© OpenStreetMap contributors</span>
@@ -118,46 +119,54 @@
         </div>
         <div class="empty-map-hint" id="empty-map-hint">
           <div class="empty-map-icon">⌖</div>
-          <strong>Your network workspace is empty</strong>
-          <span>Choose an asset on the left, then place it on the map.</span>
+          <strong>La mappa è ancora vuota</strong>
+          <span>Apri Aggiungi, scegli un elemento e posizionalo sulla mappa.</span>
         </div>
-        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Drawing asset</span><button id="finish-draw-button" class="text-button">Finish</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
+        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Drawing asset</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
       </section>
 
       <aside class="right-panel panel">
         <div class="inspector-header">
-          <div><span class="eyebrow">INSPECTOR</span><h2 id="inspector-title">Properties</h2></div>
-          <button class="icon-button" id="clear-selection-button" title="Clear selection">×</button>
+          <div><span class="eyebrow">DETTAGLI ELEMENTO</span><h2 id="inspector-title">Proprietà</h2></div>
+          <button class="icon-button" id="clear-selection-button" title="Deseleziona elemento">×</button>
         </div>
         <div id="inspector-empty" class="inspector-empty">
           <div class="inspector-empty-icon">⌁</div>
-          <strong>No object selected</strong>
-          <p>Select an object on the map to inspect its properties, attributes and relationships.</p>
+          <strong>Nessun elemento selezionato</strong>
+          <p>Seleziona un elemento sulla mappa per consultarne proprietà, attributi e relazioni.</p>
         </div>
         <form id="inspector-form" class="inspector-form hidden">
-          <div class="selected-type-row"><span class="selected-type-icon" id="selected-type-icon">◇</span><div><strong id="selected-type-name">Asset</strong><small id="selected-asset-id">ID</small></div><span class="status-pill" id="selected-status-pill">Planned</span></div>
-          <label class="field-label" for="feature-label">Asset name</label>
+          <div class="selected-type-row"><span class="selected-type-icon" id="selected-type-icon">◇</span><div><strong id="selected-type-name">Elemento</strong><small id="selected-asset-id">ID</small></div><span class="status-pill" id="selected-status-pill">Pianificato</span></div>
+          <label class="field-label" for="feature-label">Nome elemento</label>
           <input class="text-input" id="feature-label" name="label" maxlength="100" required />
-          <label class="field-label" for="feature-status">Deployment status</label>
-          <select class="text-input" id="feature-status" name="status"><option value="planned">Planned</option><option value="surveyed">Surveyed</option><option value="designed">Designed</option><option value="installed">Installed</option><option value="verified">Verified</option><option value="blocked">Blocked</option></select>
+          <label class="field-label" for="feature-status">Stato di avanzamento</label>
+          <select class="text-input" id="feature-status" name="status"><option value="planned">Pianificato</option><option value="surveyed">Rilevato</option><option value="designed">Progettato</option><option value="installed">Installato</option><option value="verified">Verificato</option><option value="blocked">Bloccato</option></select>
           <div id="dynamic-attributes"></div>
-          <label class="field-label" for="feature-notes">Engineering notes</label>
-          <textarea class="text-input text-area" id="feature-notes" name="notes" rows="3" maxlength="2000" placeholder="Survey notes, route constraints, field observations…"></textarea>
-          <div class="inspector-actions"><button class="button button-primary button-full" type="submit">Save properties</button><button class="button button-danger-quiet" type="button" id="delete-feature-button">Delete asset</button></div>
-          <div class="inspector-subsection"><div class="section-heading"><span>GEOMETRY</span></div><div class="geometry-meta" id="geometry-meta">—</div></div>
-          <div class="inspector-subsection"><div class="section-heading"><span>RELATIONSHIPS</span><span class="layer-count" id="relationship-count">0</span></div><div id="feature-relationships" class="relationship-list"><span class="muted-small">No relationships recorded.</span></div><button class="text-button text-button-add" type="button" id="add-relationship-button">+ Add relationship</button></div>
+          <label class="field-label" for="feature-notes">Note tecniche</label>
+          <textarea class="text-input text-area" id="feature-notes" name="notes" rows="3" maxlength="2000" placeholder="Note di sopralluogo, vincoli del percorso, osservazioni sul campo…"></textarea>
+          <div class="inspector-actions"><button class="button button-primary button-full" type="submit">Salva proprietà</button><button class="button button-danger-quiet" type="button" id="delete-feature-button">Elimina elemento</button></div>
+          <div class="inspector-subsection"><div class="section-heading"><span>GEOMETRIA</span></div><div class="geometry-meta" id="geometry-meta">—</div></div>
+          <div class="inspector-subsection"><div class="section-heading"><span>RELAZIONI</span><span class="layer-count" id="relationship-count">0</span></div><div id="feature-relationships" class="relationship-list"><span class="muted-small">Nessuna relazione registrata.</span></div><button class="text-button text-button-add" type="button" id="add-relationship-button">+ Aggiungi relazione</button></div>
         </form>
       </aside>
     </main>
 
+    <nav class="mobile-nav" aria-label="Navigazione mobile">
+      <button class="mobile-nav-button active" type="button" data-mobile-panel="map" aria-pressed="true"><span class="mobile-nav-icon">⌖</span><small>Mappa</small></button>
+      <button class="mobile-nav-button" type="button" data-mobile-panel="assets" aria-pressed="false"><span class="mobile-nav-icon">＋</span><small>Aggiungi</small></button>
+      <button class="mobile-nav-button" type="button" data-mobile-panel="layers" aria-pressed="false"><span class="mobile-nav-icon">▤</span><small>Livelli</small></button>
+      <button class="mobile-nav-button" type="button" data-mobile-panel="inspector" aria-pressed="false"><span class="mobile-nav-icon">◇</span><small>Dettagli</small></button>
+      <button class="mobile-nav-button" type="button" data-mobile-panel="project" aria-pressed="false"><span class="mobile-nav-icon">···</span><small>Progetto</small></button>
+    </nav>
+
     <footer class="statusbar">
-      <div class="status-left"><span class="online-dot"></span><span id="status-message">Ready</span></div>
-      <div class="status-right"><span id="feature-count-status">0 map features</span><span class="coordinate-separator">·</span><span>Local storage</span><span class="coordinate-separator">·</span><span>Fiber-Connect 0.1.0</span></div>
+      <div class="status-left"><span class="online-dot"></span><span id="status-message">Pronto</span></div>
+      <div class="status-right"><span id="feature-count-status">0 elementi in mappa</span><span class="coordinate-separator">·</span><span>Archivio locale</span><span class="coordinate-separator">·</span><span>Fiber-Connect 0.1.0</span></div>
     </footer>
   </div>
 
   <dialog id="modal-dialog" class="modal-dialog">
-    <div class="modal-header"><div><span class="eyebrow" id="modal-eyebrow">PROJECT</span><h2 id="modal-title">Project</h2></div><button class="icon-button" id="modal-close-button" aria-label="Close dialog">×</button></div>
+    <div class="modal-header"><div><span class="eyebrow" id="modal-eyebrow">PROGETTO</span><h2 id="modal-title">Progetto</h2></div><button class="icon-button" id="modal-close-button" aria-label="Chiudi finestra">×</button></div>
     <div class="modal-body" id="modal-body"></div>
     <div class="modal-footer" id="modal-footer"></div>
   </dialog>
