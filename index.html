@@ -7,8 +7,8 @@
   <meta name="description" content="Fiber-Connect — ambiente di pianificazione e progettazione di reti FTTH." />
   <title>Fiber-Connect · Progettazione FTTH</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
-  <link rel="stylesheet" href="./styles/main.css?v=20261225-road-crosshair-manual-01" />
-  <link rel="stylesheet" href="./styles/aqua.css?v=20261225-road-crosshair-manual-01" />
+  <link rel="stylesheet" href="./styles/main.css?v=20261225-road-continuous-vertices-01" />
+  <link rel="stylesheet" href="./styles/aqua.css?v=20261225-road-continuous-vertices-01" />
 </head>
 <body>
   <div class="app-shell">
@@ -137,7 +137,7 @@
         <div class="map-bottom-right map-overlay">
           <span class="map-scale" id="map-scale">Scala —</span>
         </div>
-        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="road-anchor-button" class="button button-primary hidden" type="button">Fissa punto A</button><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
+        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
       </section>
 
       <aside class="right-panel panel">
@@ -188,6 +188,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>
-  <script type="module" src="./src/app.js?v=20261225-road-crosshair-manual-01"></script>
+  <script type="module" src="./src/app.js?v=20261225-road-continuous-vertices-01"></script>
 </body>
 </html>
