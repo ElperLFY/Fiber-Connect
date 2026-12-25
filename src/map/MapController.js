@@ -8,7 +8,7 @@ if (
   !ol?.Map ||
   !ol?.layer?.Tile || !ol?.layer?.Vector ||
   !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
-  !ol?.format?.GeoJSON || !ol?.Overlay ||
+  !ol?.format?.GeoJSON || !ol?.Overlay || !ol?.Feature || !ol?.geom?.LineString ||
   !ol?.interaction?.Draw || !ol?.interaction?.Select ||
   !ol?.events?.condition?.click ||
   !ol?.proj?.transform ||
@@ -25,6 +25,8 @@ const XYZ = ol.source.XYZ;
 const VectorSource = ol.source.Vector;
 const GeoJSON = ol.format.GeoJSON;
 const Overlay = ol.Overlay;
+const Feature = ol.Feature;
+const LineString = ol.geom.LineString;
 const Draw = ol.interaction.Draw;
 const Select = ol.interaction.Select;
 const click = ol.events.condition.click;
@@ -35,7 +37,7 @@ const format = new GeoJSON();
 const layerForType = type => ASSET_TYPES[type]?.layer || 'civil';
 
 export class MapController {
-  constructor({ target, onDrawEnd, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError }) {
+  constructor({ target, onDrawEnd, onRoadPoint, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError }) {
     this.source = new VectorSource();
     this.osmSource = new OSM();
     this.baseLayer = new TileLayer({ source: this.osmSource, properties: { title: 'OpenStreetMap' } });
@@ -55,12 +57,20 @@ export class MapController {
       source: this.source,
       style: feature => featureStyle(feature, feature.get('selected') === true),
     });
+    this.roadDraftSource = new VectorSource();
+    this.roadDraftLayer = new VectorLayer({
+      source: this.roadDraftSource,
+      style: [
+        new Style({ stroke: new Stroke({ color: '#ffffff', width: 7, lineCap: 'round', lineJoin: 'round' }) }),
+        new Style({ stroke: new Stroke({ color: '#087f72', width: 4, lineCap: 'round', lineJoin: 'round' }) }),
+      ],
+    });
     // OpenLayers 10.11 checks options.view with instanceof against its internal View
     // constructor. The standalone CDN build can expose a different constructor identity,
     // so pass the documented Promise<ViewOptions> form and let Map create its own View.
     this.map = new Map({
       target,
-      layers: [this.baseLayer, this.satelliteLayer, this.vectorLayer],
+      layers: [this.baseLayer, this.satelliteLayer, this.vectorLayer, this.roadDraftLayer],
       view: Promise.resolve({
         center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'),
         zoom: 17,
@@ -70,6 +80,7 @@ export class MapController {
       controls: [],
     });
     this.onDrawEnd = onDrawEnd;
+    this.onRoadPoint = onRoadPoint;
     this.onSelect = onSelect;
     this.onPointerMove = onPointerMove;
     this.onViewChange = onViewChange;
@@ -80,18 +91,9 @@ export class MapController {
     this.satelliteSource.on('tileloaderror', () => this.onBasemapError?.('satellite'));
     this.activeDraw = null;
     this.activeDrawingType = null;
-    this.roadStartCoordinate = null;
-    this.roadAnchorElement = document.createElement('div');
-    this.roadAnchorElement.className = 'road-anchor-marker';
-    this.roadAnchorElement.textContent = 'A';
-    this.roadAnchorElement.hidden = true;
-    this.roadAnchorOverlay = new Overlay({
-      element: this.roadAnchorElement,
-      positioning: 'bottom-center',
-      offset: [0, -12],
-      stopEvent: false,
-    });
-    this.map.addOverlay(this.roadAnchorOverlay);
+    this.roadCoordinates = [];
+    this.roadVertexOverlays = [];
+    this.roadDraftFeature = null;
     this.selectedFeature = null;
     this.visibleLayers = { civil: true, optical: true, buildings: true, functional: true };
     this.selectInteraction = new Select({
@@ -109,6 +111,15 @@ export class MapController {
       if (event.dragging) return;
       const lonLat = transform(event.coordinate, 'EPSG:3857', 'EPSG:4326');
       this.onPointerMove?.(lonLat);
+    });
+    // While drawing a road, every map tap captures the geographic coordinate
+    // under the fixed centre reticle. Map drags do not emit singleclick events.
+    this.map.on('singleclick', () => {
+      if (this.activeDrawingType !== 'road') return;
+      const size = this.map.getSize();
+      if (!size || !size[0] || !size[1]) return;
+      const centerCoordinate = this.map.getCoordinateFromPixel([size[0] / 2, size[1] / 2]);
+      this.addRoadVertex(centerCoordinate);
     });
     const watchViewResolution = view => {
       if (!view) return;
@@ -145,11 +156,16 @@ export class MapController {
     if (!definition) throw new Error(`Unknown asset type: ${type}`);
     this.activeDrawingType = type;
 
-    // Roads use a fixed screen-centre reticle and two explicit anchor captures.
-    // No Draw interaction is installed, so the map remains draggable while aiming.
+    // Roads are a continuous multi-vertex line: taps add vertices while
+    // the map-centre reticle is used to aim by dragging the map underneath it.
     if (type === 'road') {
+      this.roadCoordinates = [];
+      this.roadVertexOverlays = [];
+      this.roadDraftSource.clear();
+      this.roadDraftFeature = null;
       this.selectInteraction.setActive(false);
       this.map.getViewport().style.cursor = 'grab';
+      this.onRoadPoint?.(0);
       return definition;
     }
 
@@ -170,48 +186,79 @@ export class MapController {
     return definition;
   }
 
-  captureRoadAnchor() {
-    if (this.activeDrawingType !== 'road') throw new Error('La modalità di posizionamento strada non è attiva.');
-    const center = this.map.getView().getCenter();
-    if (!Array.isArray(center) || center.length < 2 || !center.every(Number.isFinite)) {
-      throw new Error('Impossibile leggere il centro corrente della mappa.');
+  addRoadVertex(coordinate) {
+    if (this.activeDrawingType !== 'road') return false;
+    if (!Array.isArray(coordinate) || coordinate.length < 2 || !coordinate.every(Number.isFinite)) return false;
+
+    const point = coordinate.slice();
+    const previous = this.roadCoordinates[this.roadCoordinates.length - 1];
+    if (previous && Math.hypot(point[0] - previous[0], point[1] - previous[1]) < 0.05) return false;
+
+    const index = this.roadCoordinates.push(point) - 1;
+    const element = document.createElement('div');
+    element.className = 'road-vertex-marker';
+    element.textContent = index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+    element.setAttribute('aria-hidden', 'true');
+    const overlay = new Overlay({
+      element,
+      positioning: 'bottom-center',
+      offset: [0, -10],
+      stopEvent: false,
+    });
+    overlay.setPosition(point);
+    this.map.addOverlay(overlay);
+    this.roadVertexOverlays.push(overlay);
+
+    if (this.roadCoordinates.length >= 2) {
+      if (!this.roadDraftFeature) {
+        this.roadDraftFeature = new Feature({ geometry: new LineString(this.roadCoordinates) });
+        this.roadDraftSource.addFeature(this.roadDraftFeature);
+      } else {
+        this.roadDraftFeature.getGeometry().setCoordinates(this.roadCoordinates);
+      }
     }
 
-    if (!this.roadStartCoordinate) {
-      this.roadStartCoordinate = center.slice();
-      this.roadAnchorOverlay.setPosition(this.roadStartCoordinate);
-      this.roadAnchorElement.hidden = false;
-      return 'A';
-    }
+    this.onRoadPoint?.(this.roadCoordinates.length);
+    return true;
+  }
 
-    const end = center.slice();
-    const distance = Math.hypot(end[0] - this.roadStartCoordinate[0], end[1] - this.roadStartCoordinate[1]);
-    if (distance < 0.5) throw new Error('Il punto B è troppo vicino al punto A. Sposta la mappa e riprova.');
+  getRoadVertexCount() {
+    return this.roadCoordinates.length;
+  }
 
-    const coordinates = [this.roadStartCoordinate, end]
-      .map(coordinate => transform(coordinate, 'EPSG:3857', 'EPSG:4326'));
-    const geometry = { type: 'LineString', coordinates };
-    this.roadStartCoordinate = null;
-    this.roadAnchorOverlay.setPosition(undefined);
-    this.roadAnchorElement.hidden = true;
-    queueMicrotask(() => this.onDrawEnd?.({ type: 'road', geometry, coordinates }));
-    return 'B';
+  clearRoadDraft() {
+    this.roadDraftSource.clear();
+    this.roadDraftFeature = null;
+    for (const overlay of this.roadVertexOverlays) this.map.removeOverlay(overlay);
+    this.roadVertexOverlays = [];
+    this.roadCoordinates = [];
+    this.onRoadPoint?.(0);
   }
 
   finishDrawing() {
+    if (this.activeDrawingType === 'road') {
+      if (this.roadCoordinates.length < 2) return false;
+      const coordinates = this.roadCoordinates
+        .map(coordinate => transform(coordinate, 'EPSG:3857', 'EPSG:4326'));
+      const geometry = { type: 'LineString', coordinates };
+      this.stopDrawing();
+      queueMicrotask(() => this.onDrawEnd?.({ type: 'road', geometry, coordinates }));
+      return true;
+    }
+
     if (this.activeDraw && typeof this.activeDraw.finishDrawing === 'function') {
       this.activeDraw.finishDrawing();
       this.stopDrawing();
+      return true;
     }
+    return false;
   }
 
   stopDrawing() {
     if (this.activeDraw) this.map.removeInteraction(this.activeDraw);
     this.activeDraw = null;
     this.activeDrawingType = null;
-    this.roadStartCoordinate = null;
-    this.roadAnchorOverlay.setPosition(undefined);
-    this.roadAnchorElement.hidden = true;
+    this.clearRoadDraft();
     this.map.getViewport().style.cursor = '';
     this.selectInteraction.setActive(true);
   }
