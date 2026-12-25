@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createFeature, createProject, createRelationship } from '../src/core/schema.js';
 import { evaluateChallenge, getChallengeHints, lineLengthKm, measureProject, updateChallengeRating } from '../src/network/challenge.js';
+import { findPath } from '../src/network/graph.js';
 
 const point = (lon = 13.35, lat = 38.12) => ({ type: 'Point', coordinates: [lon, lat] });
 const line = (offset = 0) => ({
@@ -205,4 +206,33 @@ test('the rating ledger reverses an earlier manual bonus when a compliant link i
   assert.equal(updateChallengeRating(session, evaluateChallenge(project)), 0);
   assert.equal(session.events[0].delta, -5);
   assert.match(session.events[0].title, /rimosso o modificato/);
+});
+
+
+test('an optical splice closure carries the FTTH path transparently between separate feeder cable sections', () => {
+  const { project, olt, feeder, cabinet, building } = makeCompleteNetwork();
+  const secondFeeder = createFeature('cable', line(0.001), {
+    attributes: { fiberCount: 48, cableCategory: 'feeder' },
+  });
+  const closure = createFeature('splice_closure', point(13.351, 38.12));
+  project.features.push(closure, secondFeeder);
+  project.relationships = project.relationships.filter(relation =>
+    !(relation.from === feeder.id && relation.to === cabinet.id)
+  );
+  project.relationships.push(
+    createRelationship(feeder.id, closure.id, 'spliced_to'),
+    createRelationship(closure.id, secondFeeder.id, 'spliced_to'),
+    createRelationship(secondFeeder.id, cabinet.id, 'feeds'),
+  );
+
+  const result = evaluateChallenge(project);
+  assert.equal(result.objectives.find(item => item.id === 'feeder_segment').complete, true);
+  assert.equal(result.objectives.find(item => item.id === 'end_to_end').complete, true);
+  assert.equal(result.mistakes.length, 0);
+
+  const path = findPath(project, olt.id, building.id);
+  assert.ok(path);
+  assert.ok(path.includes(feeder.id));
+  assert.ok(path.includes(closure.id));
+  assert.ok(path.includes(secondFeeder.id));
 });
