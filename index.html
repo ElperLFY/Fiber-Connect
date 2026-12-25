@@ -154,7 +154,7 @@
         <div class="map-bottom-right map-overlay">
           <span class="map-scale" id="map-scale">Scala —</span>
         </div>
-        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
+        <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="undo-cable-point-button" class="text-button hidden" type="button" aria-label="Rimuovi l’ultimo punto del cavo ottico" title="Rimuovi l’ultimo punto del cavo ottico">↶ Indietro</button><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
       </section>
 
       <aside class="right-panel panel">
@@ -205,6 +205,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>
-  <script type="module" src="./src/app.js?v=20261225-cable-snap-01"></script>
+  <script type="module" src="./src/app.js?v=20261225-cable-undo-01"></script>
 </body>
 </html>
