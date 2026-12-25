@@ -19,10 +19,11 @@ export function createProjectLibrary({
   $ = selector => document.querySelector(selector),
 }) {
   async function activateImportedProject(project, { overwrite = false } = {}) {
+    const importedProject = normalizeProject(project);
+    ensureOpticalInventory(importedProject);
     await persistProject();
-    await saveProject(project, { overwrite });
-    state.project = normalizeProject(project);
-    ensureOpticalInventory(state.project);
+    await saveProject(importedProject, { overwrite });
+    state.project = importedProject;
     state.selectedId = null;
     state.dirty = false;
     setStoredProjectId(state.project.id);
@@ -50,6 +51,7 @@ export function createProjectLibrary({
     }
     state.project = normalizeProject(project);
     ensureOpticalInventory(state.project);
+    await saveProject(state.project, { overwrite: true });
     state.selectedId = null;
     state.dirty = false;
     setStoredProjectId(state.project.id);
