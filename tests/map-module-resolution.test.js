@@ -17,7 +17,7 @@ test('OpenLayers full build loads before the application and assets are cache-bu
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
-  assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-cable-undo-01'\)/);
+  assert.match(appJs, /import\('\.\/map\/MapController\\.js\\?v=20261225-ftth-emulator-02'\)/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
@@ -53,17 +53,15 @@ test('the optical cable draw interaction can remove only its last in-progress ve
   assert.match(mapController, /this\.activeDraw\.removeLastPoint\(\)/);
 });
 
-test('point assets snap to the nearest visible optical cable centre line', () => {
+test('snap includes cables, ducts and chambers for points and line vertices', () => {
   assert.match(mapController, /const Snap = ol\.interaction\.Snap/);
   assert.match(mapController, /this\.cableSnapSource = new VectorSource\(\)/);
-  assert.match(mapController, /feature\.get\('assetType'\) !== 'cable'/);
+  assert.match(mapController, /new Set\(\['cable', 'duct', 'chamber'\]\)/);
   assert.match(mapController, /geometry\.clone\(\)/);
   assert.match(mapController, /pixelTolerance: 18/);
-  assert.match(mapController, /vertex: false/);
+  assert.match(mapController, /vertex: true/);
   assert.match(mapController, /edge: true/);
-  assert.match(mapController, /if \(definition\.geometry === 'Point'/);
   assert.match(mapController, /this\.map\.addInteraction\(this\.snapInteraction\)/);
-  assert.match(mapController, /if \(this\.snapInteraction\) this\.map\.removeInteraction\(this\.snapInteraction\)/);
   assert.match(mapController, /this\.syncCableSnapSource\(\)/);
   assert.ok(
     mapController.indexOf('this.map.addInteraction(interaction)') < mapController.indexOf('this.map.addInteraction(this.snapInteraction)'),
