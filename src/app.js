@@ -58,7 +58,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-cable-snap-01');
+    const { MapController } = await import('./map/MapController.js?v=20261225-cable-undo-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
@@ -275,11 +275,13 @@ function startDrawing(type) {
   $('#network-hud').classList.add('hidden');
   map.startDrawing(type);
   const isPoint = ASSET_TYPES[type].geometry === 'Point';
+  const isCable = type === 'cable';
   const isRoad = type === 'road';
   $('#road-crosshair').classList.toggle('hidden', !isRoad);
   $('#finish-draw-button').classList.remove('hidden');
   $('#finish-draw-button').textContent = isRoad ? 'Termina (0)' : 'Termina';
   $('#finish-draw-button').disabled = isRoad;
+  $('#undo-cable-point-button').classList.toggle('hidden', !isCable);
   $('#drawing-banner-text').textContent = isPoint
     ? `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · tocca la mappa per posizionare`
     : isRoad
@@ -297,6 +299,7 @@ function startDrawing(type) {
 function finishDrawingUI() {
   $('#network-hud').classList.remove('hidden');
   $('#drawing-banner').classList.add('hidden'); $('#cancel-draw-button').disabled = true;
+  $('#undo-cable-point-button').classList.add('hidden');
   $('#road-crosshair').classList.add('hidden');
   $('#finish-draw-button').classList.remove('hidden');
   $('#finish-draw-button').disabled = false;
@@ -466,6 +469,9 @@ delegate('.mobile-nav-button[data-mobile-panel]', 'click', (event, button) => {
 });
 bind('#cancel-draw-button', 'click', cancelDrawing);
 bind('#drawing-cancel-small', 'click', cancelDrawing);
+bind('#undo-cable-point-button', 'click', () => {
+  if (state.drawingType === 'cable') map?.undoLastCablePoint();
+});
 bind('#finish-draw-button', 'click', () => {
   if (!map || !state.drawingType || !['LineString', 'Polygon'].includes(ASSET_TYPES[state.drawingType].geometry)) return;
   if (state.drawingType === 'road' && map.getRoadVertexCount() < 2) {
