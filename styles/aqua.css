@@ -80,3 +80,38 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .road-crosshair-dot{background:#087f72;box-shadow:0 0 0 1px #075d54}
 .road-crosshair-label{background:#075b53ed;border-color:#fff;color:#fff}
 .road-vertex-marker{background:#087f72}
+
+/* Aqua theme overrides for the FTTH challenge HUD and score feedback. */
+.network-hud-button{background:#ffffffed;border-color:#c3dfd8;color:#183c39;box-shadow:0 6px 20px #164d4524}
+.network-hud-button:hover{background:#f3fbf9;border-color:#26b7a7}
+.network-hud-header>span{color:#63827a}
+.network-hud-header>strong{color:#118f83}
+.network-hud.negative .network-hud-header>strong{color:#c04452}
+.network-hud-metrics{color:#628078}
+.network-hud-metrics b{color:#28564e}
+.network-hud-hint{color:#77938b}
+.challenge-summary{background:#edf8f5;border-color:#cfe6df}
+.challenge-summary-score{color:#138f83}
+.challenge-summary-score.negative{color:#c04452}
+.challenge-summary p,.challenge-copy{color:#607d75}
+.challenge-distance{background:#f5fbf9;border-color:#dbece6}
+.challenge-distance strong{color:#24534b}
+.challenge-distance span{color:#718f87}
+.challenge-section-title{color:#5d8077}
+.challenge-objective{background:#f5fbf9;border-color:#dbece6}
+.challenge-objective.complete{background:#e5f7ef;border-color:#a9dfc5}
+.challenge-objective-marker{color:#78958d}
+.challenge-objective.complete .challenge-objective-marker,.challenge-objective.complete>b{color:#16875f}
+.challenge-objective strong,.challenge-mistake strong{color:#28564e}
+.challenge-objective p,.challenge-mistake p{color:#66847c}
+.challenge-objective>b{color:#78948c}
+.challenge-mistake{background:#fff0f0;border-color:#e8b8bc}
+.challenge-mistake>b{color:#bd3e4b}
+.challenge-empty{color:#718d85}
+.challenge-event{background:#f3faf8}
+.challenge-event.positive{background:#e5f7ef;border-color:#a9dfc5}
+.challenge-event.positive>b{color:#16875f}
+.challenge-event.negative{background:#fff0f0;border-color:#e8b8bc}
+.challenge-event.negative>b{color:#bd3e4b}
+.challenge-event span{color:#55756d}
+.challenge-manual-link{color:#138f83}
