@@ -59,7 +59,7 @@ function setSaveState(text, tone = 'normal') {
   $('#save-state').innerHTML = `<span class="state-dot"></span>${text}`;
   $('#save-state').style.color = tone === 'error' ? 'var(--red)' : tone === 'saving' ? 'var(--orange)' : 'var(--muted)';
 }
-function markDirty(message = 'Changes pending') {
+function markDirty(message = 'Modifiche in attesa') {
   if (!state.project) return;
   state.dirty = true;
   state.project.updatedAt = new Date().toISOString();
@@ -90,10 +90,22 @@ async function boot() {
     const previousId = localStorage.getItem('fiber-connect-current-project');
     state.project = (previousId && await loadProject(previousId)) || projects[0] || createProject('Progetto FTTH senza titolo');
     state.project = normalizeProject(state.project);
+    const savedMap = state.project.settings.map || {};
+    const savedCenter = savedMap.center || [];
+    const looksLikeOldRegionalDefault = savedMap.zoom <= 6.5
+      && Math.abs((savedCenter[0] ?? 0) - 12.4964) < 0.01
+      && Math.abs((savedCenter[1] ?? 0) - 41.9028) < 0.01;
+    if (!state.project.features.length && (savedMap.zoom == null || looksLikeOldRegionalDefault)) {
+      state.project.settings.map = {
+        center: PALERMO_CENTRO_SCENARIO.center,
+        zoom: PALERMO_CENTRO_SCENARIO.zoom,
+        basemap: 'streets',
+      };
+    }
     map.loadProject(state.project); map.setProjectView(state.project.settings.map);
     await persistProject();
   } catch (error) {
-    console.warn('Using an in-memory project because local persistence is unavailable.', error);
+    console.warn('Archivio locale non disponibile: verrà usato un progetto temporaneo.', error);
     state.project = createProject('Progetto FTTH senza titolo');
     map.loadProject(state.project);
     setSaveState('Solo sessione', 'error');
@@ -101,6 +113,7 @@ async function boot() {
   localStorage.setItem('fiber-connect-current-project', state.project.id);
   renderAll();
   setStatus('Pronto · Seleziona un elemento o inizia a disegnare');
+  requestAnimationFrame(() => map.updateSize());
 }
 
 function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); updateEmptyHint(); }
@@ -128,7 +141,7 @@ function handleDrawEnd(drawn) {
   const feature = createFeature(drawn.type, drawn.geometry, { attributes: defaultAttributes(drawn.type) });
   state.project.features.push(feature);
   state.drawingType = null; map.stopDrawing(); map.loadProject(state.project); map.selectById(feature.id);
-  finishDrawingUI(); markDirty(`Added ${ASSET_TYPES[feature.type].label.toLowerCase()}`); renderAll();
+  finishDrawingUI(); markDirty(`${ASSET_TYPES[feature.type].label} aggiunto`); renderAll();
   toast(`${ASSET_TYPES[feature.type].label} aggiunto`, 'success');
 }
 function defaultAttributes(type) {
@@ -177,8 +190,16 @@ function renderInspector(id) {
   $('#feature-notes').value = feature.properties.notes || '';
   renderDynamicAttributes(feature);
   const geometry = feature.geometry;
-  const coordinates = geometry.type === 'Point' ? geometry.coordinates.map(value => Number(value).toFixed(6)).join(', ') : `${geometry.coordinates.length} vertices`;
-  $('#geometry-meta').textContent = `${geometry.type} · ${coordinates}`;
+  const geometryLabels = { Point: 'Punto', LineString: 'Linea', Polygon: 'Poligono' };
+  let coordinates;
+  if (geometry.type === 'Point') {
+    coordinates = geometry.coordinates.map(value => Number(value).toFixed(6)).join(', ');
+  } else if (geometry.type === 'Polygon') {
+    coordinates = `${geometry.coordinates[0]?.length || 0} vertici · ${geometry.coordinates.length} anelli`;
+  } else {
+    coordinates = `${geometry.coordinates.length} vertici`;
+  }
+  $('#geometry-meta').textContent = `${geometryLabels[geometry.type] || geometry.type} · ${coordinates}`;
   renderFeatureRelationships(feature.id);
 }
 function renderDynamicAttributes(feature) {
@@ -341,7 +362,7 @@ $('#project-file-input').addEventListener('change', async event => {
   finally { event.target.value = ''; }
 });
 
-function openModal({ eyebrow = 'PROJECT', title, body, buttons = [] }) {
+function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   $('#modal-eyebrow').textContent = eyebrow; $('#modal-title').textContent = title;
   $('#modal-body').replaceChildren(); $('#modal-footer').replaceChildren();
   if (typeof body === 'string') { const p = document.createElement('p'); p.className = 'modal-copy'; p.textContent = body; $('#modal-body').append(p); }
@@ -369,7 +390,7 @@ $('#new-project-button').addEventListener('click', () => {
 $('#rename-project-button').addEventListener('click', () => {
   const wrap = document.createElement('div'); wrap.className = 'modal-field'; const label = document.createElement('label'); label.textContent = 'Nome progetto';
   const input = document.createElement('input'); input.className = 'text-input'; input.value = state.project.name; input.maxLength = 120; wrap.append(label, input);
-  openModal({ title: 'Rinomina progetto', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Salva nome', primary: true, action: () => { state.project.name = input.value.trim() || 'Untitled project'; renderProjectName(); markDirty('Progetto rinominato'); } }] });
+  openModal({ title: 'Rinomina progetto', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Salva nome', primary: true, action: () => { state.project.name = input.value.trim() || 'Progetto senza titolo'; renderProjectName(); markDirty('Progetto rinominato'); } }] });
 });
 
 $('#validate-button').addEventListener('click', runValidation);
@@ -390,7 +411,7 @@ function runValidation() {
     if (issue.featureId) row.addEventListener('click', () => { $('#modal-dialog').close(); map.selectById(issue.featureId); });
     list.append(row);
   }
-  body.append(list); openModal({ eyebrow: 'CONTROLLI TECNICI', title: 'Rapporto di verifica', body, buttons: [{ label: 'Close', primary: true }] });
+  body.append(list); openModal({ eyebrow: 'CONTROLLI TECNICI', title: 'Rapporto di verifica', body, buttons: [{ label: 'Chiudi', primary: true }] });
   setStatus(`Verifica completata · ${counts.error} errori, ${counts.warning} avvisi`);
 }
 
@@ -402,7 +423,7 @@ $('#open-asset-list-button').addEventListener('click', () => {
   for (const feature of state.project.features) {
     const tr = document.createElement('tr'); const name = document.createElement('td'); name.textContent = feature.properties.label;
     const type = document.createElement('td'); type.textContent = ASSET_TYPES[feature.type].label;
-    const status = document.createElement('td'); status.textContent = feature.properties.status; tr.append(name, type, status);
+    const status = document.createElement('td'); status.textContent = statusLabel(feature.properties.status); tr.append(name, type, status);
     tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { $('#modal-dialog').close(); map.selectById(feature.id); }); tbody.append(tr);
   }
   if (!state.project.features.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Il progetto non contiene ancora elementi.'; tr.append(td); tbody.append(tr); }
@@ -416,7 +437,7 @@ $('#open-relations-button').addEventListener('click', () => {
     const tr = document.createElement('tr'); for (const value of [byId.get(relation.from)?.properties.label || 'Elemento mancante', RELATIONSHIP_TYPES[relation.kind], byId.get(relation.to)?.properties.label || 'Elemento mancante']) { const td = document.createElement('td'); td.textContent = value; tr.append(td); } tbody.append(tr);
   }
   if (!state.project.relationships.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Nessuna relazione registrata.'; tr.append(td); tbody.append(tr); }
-  table.append(tbody); body.append(table); openModal({ title: 'Relazioni di rete', body, buttons: [{ label: 'Close', primary: true }] });
+  table.append(tbody); body.append(table); openModal({ title: 'Relazioni di rete', body, buttons: [{ label: 'Chiudi', primary: true }] });
 });
 
 $('#add-relationship-button').addEventListener('click', () => {
@@ -444,5 +465,6 @@ window.FiberConnect = Object.freeze({
   findOpticalPath: (from, to) => findPath(state.project, from, to, { opticalOnly: true }),
 });
 
+window.addEventListener('resize', () => map.updateSize());
 window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
 boot();
