@@ -16,7 +16,7 @@ function setMobilePanel(panel) {
   const workspace = $('.workspace');
   if (!workspace || !allowedPanels.includes(panel)) return;
   workspace.dataset.mobilePanel = panel;
-  $('.mobile-nav-button').forEach(button => {
+  $$('.mobile-nav-button').forEach(button => {
     const active = button.dataset.mobilePanel === panel;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
