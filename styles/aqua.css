@@ -73,3 +73,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
   .ellipsis-icon{width:18px;height:18px;gap:3px}
   .ellipsis-icon i{width:3.5px;height:3.5px}
 }
+
+/* Road crosshair contrast in the Aqua theme. */
+.road-crosshair-reticle{border-color:#fff;box-shadow:0 0 0 1px #075d54,0 2px 9px #063e3880}
+.road-crosshair-reticle::before,.road-crosshair-reticle::after{background:#fff;box-shadow:0 0 0 1px #075d54}
+.road-crosshair-dot{background:#087f72;box-shadow:0 0 0 1px #075d54}
+.road-crosshair-label{background:#075b53ed;border-color:#fff;color:#fff}
+.road-anchor-marker{background:#087f72}
