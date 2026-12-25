@@ -65,8 +65,8 @@ test('il caricamento scenario usa POST e ripiega sul secondo endpoint se il prim
 
   const result = await loadPalermoCentroScenario({ fetchImpl });
   assert.equal(calls.length, 2);
-  assert.match(calls[0].url, /overpass-api\\.de/);
-  assert.match(calls[1].url, /overpass\\.private\\.coffee/);
+  assert.ok(calls[0].url.includes('overpass-api.de'));
+  assert.ok(calls[1].url.includes('overpass.private.coffee'));
   assert.equal(calls[1].options.method, 'POST');
   assert.equal(result.source, 'OpenStreetMap');
   assert.deepEqual(result.features.map(feature => feature.type), ['building_footprint', 'road']);
