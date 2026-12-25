@@ -70,8 +70,9 @@ test('la barra mobile ha cinque schede e resta disponibile anche senza cartograf
   assert.deepEqual(labels, ['Mappa', 'Aggiungi', 'Livelli', 'Dettagli', 'Esporta']);
   assert.ok(nav.includes('data-mobile-panel="data"'));
   assert.ok(nav.includes('aria-controls="mobile-export-panel"'));
-  assert.ok(app.includes("document.addEventListener('click', event =>"));
-  assert.ok(app.includes("event.target?.closest?.('.mobile-nav-button')"));
+  assert.ok(app.includes("delegate('.mobile-nav-button[data-mobile-panel]', 'click'"));
+  assert.ok(app.includes('function delegate(selector, eventName, handler)'));
+  assert.ok(app.includes('event.target?.closest?.(selector)'));
   assert.ok(panelFunction.includes("workspace.dataset.mobilePanel = panel"));
   assert.ok(panelFunction.includes("if (!map) return"));
   assert.ok(css.includes('@media(max-width:900px)'));
@@ -80,4 +81,25 @@ test('la barra mobile ha cinque schede e resta disponibile anche senza cartograf
   assert.ok(css.includes('.mobile-nav{position:relative;z-index:40;'));
   assert.ok(css.includes('pointer-events:auto;touch-action:manipulation'));
   assert.ok(html.includes('lang="it"'));
+});
+
+test('un errore di localStorage non blocca il rendering iniziale', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function getStoredProjectId()'));
+  assert.ok(app.includes('function setStoredProjectId(id)'));
+  assert.ok(app.includes('try { window.localStorage.getItem(CURRENT_PROJECT_KEY); }'));
+  assert.ok(app.includes('try { window.localStorage.setItem(CURRENT_PROJECT_KEY, id); return true; }'));
+  assert.equal(app.includes("localStorage.setItem('fiber-connect-current-project'"), false);
+  assert.ok(app.includes('renderAll();\n  setStatus(\'Progetto locale pronto'));
+  assert.ok(app.includes('mapReady = false;'));
+});
+
+test('gli eventi delegati centralizzano gli errori dei controlli ripetuti', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.ok(app.includes('function invokeHandler(selector, eventName, handler, event, element)'));
+  assert.ok(app.includes('function delegate(selector, eventName, handler)'));
+  assert.ok(app.includes("delegate('[data-draw-type]', 'click'"));
+  assert.ok(app.includes("delegate('[data-map-mode]', 'click'"));
+  assert.ok(app.includes("delegate('[data-layer]', 'change'"));
+  assert.equal(app.split(String.fromCharCode(10)).filter(line => line.includes('.forEach(') && line.includes('addEventListener')).length, 0);
 });
