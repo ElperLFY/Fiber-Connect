@@ -50,6 +50,9 @@ export function createProject(name = 'Progetto senza titolo') {
     },
     features: [],
     relationships: [],
+    fiberEntities: [],
+    opticalPorts: [],
+    fiberLinks: [],
     metadata: { source: 'Fiber-Connect', notes: '' },
   };
 }
@@ -96,6 +99,9 @@ export function normalizeProject(input) {
   project.settings ||= createProject().settings;
   project.settings.map ||= { center: [13.35712, 38.12016], zoom: 17, basemap: 'streets' };
   project.metadata ||= { source: 'Imported project', notes: '' };
+  project.fiberEntities ||= [];
+  project.opticalPorts ||= [];
+  project.fiberLinks ||= [];
   for (const feature of project.features) {
     if (!feature || typeof feature.id !== 'string' || !ASSET_TYPES[feature.type] || !feature.geometry || !feature.properties) {
       throw new Error('Il progetto contiene un elemento non valido o non supportato.');
