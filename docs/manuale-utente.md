@@ -55,7 +55,7 @@ La geometria descrive **dove si trova** l'elemento. Non crea automaticamente col
 ## 3. Disegnare gli elementi
 
 ### Elementi puntuali
-Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, PCN o Centrale TLC/OLT, quindi fai un singolo clic/tocco sulla posizione desiderata. L'elemento viene creato e può essere modificato nel pannello Dettagli.
+Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE, PCN o Centrale TLC/OLT, quindi fai un singolo clic/tocco sulla posizione desiderata. Quando disegni un elemento puntuale vicino a un Cavo ottico visibile, il punto si aggancia automaticamente al punto più vicino della linea (centro geometrico), entro 18 pixel. Lo snap considera i segmenti del cavo, non soltanto i vertici. L'elemento viene creato e può essere modificato nel pannello Dettagli.
 
 ### Strade: tracciamento continuo con mirino centrale
 La strada è una singola geometria lineare che può contenere molti vertici. Il disegno è continuo: non si apre alcuna finestra o menu fra un punto e l'altro.
