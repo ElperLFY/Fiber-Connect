@@ -6,6 +6,10 @@ import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './ne
 import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-hint-candidate-fix-01';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
+import { ensureOpticalInventory, connectOpticalEntities } from './network/optics.js';
+import { buildMaterialTakeoff } from './network/engineering.js';
+import { loadOpticalProfile, calculateOpticalBudget } from './network/opticalBudget.js';
+import { simulateCableCut } from './network/faultSimulation.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -19,7 +23,7 @@ const { bind, delegate } = createEventBindings({
     toast(`Azione non riuscita: ${error?.message || 'errore inatteso'}`, 'error');
   },
 });
-const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
+const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null, opticalProfile: null };
 let map = null;
 const CURRENT_PROJECT_KEY = 'fiber-connect-current-project';
 function getStoredProjectId() {
@@ -184,6 +188,14 @@ async function boot() {
     setSaveState('Solo sessione', 'error');
   }
 
+  ensureOpticalInventory(state.project);
+  try {
+    state.opticalProfile = await loadOpticalProfile();
+    setStatus('Profilo ottico caricato · ' + (state.opticalProfile.name || state.opticalProfile.id));
+  } catch (error) {
+    console.warn('[Fiber-Connect] Profilo ottico non caricato: il budget ottico non sarà disponibile.', error);
+    state.opticalProfile = null;
+  }
   setStoredProjectId(state.project.id);
   renderAll();
   setStatus('Progetto locale pronto · inizializzazione cartografia…');
@@ -271,6 +283,7 @@ function handleDrawEnd(drawn) {
   if (!map) return;
   const feature = createFeature(drawn.type, drawn.geometry, { attributes: defaultAttributes(drawn.type) });
   state.project.features.push(feature);
+  ensureOpticalInventory(state.project);
   state.drawingType = null; map.stopDrawing(); map.loadProject(state.project); map.selectById(feature.id);
   finishDrawingUI(); markDirty(`${ASSET_TYPES[feature.type].label} aggiunto`); renderAll();
   toast(`${ASSET_TYPES[feature.type].label} aggiunto`, 'success');
@@ -613,6 +626,7 @@ async function activateImportedProject(project, { overwrite = false } = {}) {
   await persistProject();
   await saveProject(project, { overwrite });
   state.project = normalizeProject(project);
+  ensureOpticalInventory(state.project);
   state.selectedId = null;
   state.dirty = false;
   setStoredProjectId(state.project.id);
@@ -628,6 +642,7 @@ async function switchToStoredProject(id) {
   const project = await loadProject(id);
   if (!project) throw new Error('Il progetto selezionato non esiste più nell’archivio locale.');
   state.project = normalizeProject(project);
+  ensureOpticalInventory(state.project);
   state.selectedId = null;
   state.dirty = false;
   setStoredProjectId(state.project.id);
