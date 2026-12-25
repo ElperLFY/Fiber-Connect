@@ -141,13 +141,18 @@ export function validateProject(project) {
   const opticalRelationshipKinds = new Set(['connected', 'spliced_to', 'terminates_at', 'feeds', 'serves']);
   for (const feature of project.features) {
     if (feature.type !== 'splitter') continue;
-    const hasOpticalConnection = project.relationships.some(relation =>
-      opticalRelationshipKinds.has(relation.kind)
-      && (
-        (relation.from === feature.id && byId.has(relation.to))
-        || (relation.to === feature.id && byId.has(relation.from))
-      )
-    );
+    const hasOpticalConnection = project.relationships.some(relation => {
+      if (!opticalRelationshipKinds.has(relation.kind)
+          || (relation.from !== feature.id && relation.to !== feature.id)) return false;
+      const from = byId.get(relation.from);
+      const to = byId.get(relation.to);
+      if (!from || !to) return false;
+      if (relation.kind === 'spliced_to') {
+        return (from.type === 'cable' && to.type === 'splice_closure')
+          || (from.type === 'splice_closure' && to.type === 'cable');
+      }
+      return true;
+    });
     if (!hasOpticalConnection) {
       issues.push(ISSUE('info', 'UNCONNECTED_SPLITTER', 'Splitter senza connessioni ottiche', 'Collega le porte di ingresso e uscita dello splitter quando il progetto ottico sarà definito.', feature.id));
     }
