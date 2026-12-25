@@ -4,7 +4,7 @@ export const APP_VERSION = '0.1.0';
 export const ASSET_TYPES = Object.freeze({
   chamber: { label: 'Cameretta', geometry: 'Point', layer: 'civil', symbol: '▦' },
   cabinet: { label: 'Armadio', geometry: 'Point', layer: 'civil', symbol: '▤' },
-  building: { label: 'Edificio / accesso', geometry: 'Point', layer: 'buildings', symbol: '▥' },
+  building: { label: 'Accesso edificio', geometry: 'Point', layer: 'buildings', symbol: '▥' },
   building_footprint: { label: 'Sagoma edificio', geometry: 'Polygon', layer: 'buildings', symbol: '▧' },
   road: { label: 'Strada', geometry: 'LineString', layer: 'civil', symbol: '═' },
   pole: { label: 'Palo', geometry: 'Point', layer: 'civil', symbol: '⊥' },
