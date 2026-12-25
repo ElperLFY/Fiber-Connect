@@ -77,3 +77,72 @@ test('il caricamento scenario usa POST e ripiega sul secondo endpoint se il prim
   assert.equal(result.source, 'OpenStreetMap');
   assert.deepEqual(result.features.map(feature => feature.type), ['building_footprint', 'road']);
 });
+
+
+test('un timeout su un endpoint Overpass non impedisce il failover sul secondo', async () => {
+  const calls = [];
+  const payload = { elements: [{
+    type: 'way',
+    id: 702,
+    tags: { building: 'yes', name: 'Edificio dopo timeout' },
+    geometry: [
+      { lat: 38.12, lon: 13.357 }, { lat: 38.12, lon: 13.358 },
+      { lat: 38.121, lon: 13.358 }, { lat: 38.121, lon: 13.357 },
+    ],
+  }] };
+  const fetchImpl = (url, options) => {
+    calls.push({ url, options });
+    if (calls.length === 1) {
+      return new Promise((resolve, reject) => {
+        options.signal.addEventListener('abort', () => {
+          reject(new DOMException('Request timed out', 'AbortError'));
+        }, { once: true });
+      });
+    }
+    return Promise.resolve({ ok: true, json: async () => payload });
+  };
+
+  const result = await loadPalermoCentroScenario({ fetchImpl, timeoutMs: 5 });
+  assert.equal(calls.length, 2);
+  assert.ok(calls[0].options.signal !== calls[1].options.signal);
+  assert.equal(result.features.length, 1);
+  assert.equal(result.features[0].properties.label, 'Edificio dopo timeout');
+});
+
+test('due timeout Overpass sono riportati come timeout, non come annullamento utente', async () => {
+  const calls = [];
+  const fetchImpl = (url, options) => {
+    calls.push({ url, options });
+    return new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        reject(new DOMException('Request timed out', 'AbortError'));
+      }, { once: true });
+    });
+  };
+
+  await assert.rejects(
+    loadPalermoCentroScenario({ fetchImpl, timeoutMs: 5 }),
+    error => /Timeout dopo 5 ms/.test(error.message) && !/annullato/i.test(error.message),
+  );
+  assert.equal(calls.length, 2);
+});
+
+test('un annullamento esterno ferma il caricamento senza tentare il secondo endpoint', async () => {
+  const controller = new AbortController();
+  const calls = [];
+  const fetchImpl = (url, options) => {
+    calls.push({ url, options });
+    controller.abort();
+    return new Promise((resolve, reject) => {
+      options.signal.addEventListener('abort', () => {
+        reject(new DOMException('Request aborted', 'AbortError'));
+      }, { once: true });
+    });
+  };
+
+  await assert.rejects(
+    loadPalermoCentroScenario({ fetchImpl, signal: controller.signal, timeoutMs: 100 }),
+    /Caricamento dello scenario annullato/,
+  );
+  assert.equal(calls.length, 1);
+});
