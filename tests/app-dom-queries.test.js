@@ -35,14 +35,16 @@ test('la barra mobile presenta le cinque sezioni italiane e instrada i tocchi', 
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../styles/aqua.css', import.meta.url), 'utf8');
-  const nav = html.match(/<nav class="mobile-nav"[\\s\\S]*?<\\/nav>/)?.[0] || '';
+  const nav = html.match(/<nav class="mobile-nav"[\s\S]*?<\/nav>/)?.[0] || '';
 
-  const labels = [...nav.matchAll(/<small>([^<]+)<\\/small>/g)].map(match => match[1]);
+  const labels = [...nav.matchAll(/<small>([^<]+)<\/small>/g)].map(match => match[1]);
   assert.deepEqual(labels, ['Mappa', 'Aggiungi', 'Livelli', 'Dettagli', 'Esporta']);
   assert.ok(nav.includes('data-mobile-panel="data"'));
   assert.ok(nav.includes('aria-controls="mobile-export-panel"'));
   assert.ok(app.includes("document.addEventListener('click', event =>"));
   assert.ok(app.includes("event.target?.closest?.('.mobile-nav-button')"));
+  assert.ok(app.includes("$$('.mobile-nav-button').forEach"));
+  assert.equal(app.includes("$('.mobile-nav-button').forEach"), false, 'la funzione deve usare querySelectorAll');
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel'));
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel [data-mobile-section="data"]'));
   assert.ok(css.includes('.mobile-nav{position:relative;z-index:40;'));
