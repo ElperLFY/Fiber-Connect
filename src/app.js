@@ -2,7 +2,7 @@ import { ASSET_TYPES, RELATIONSHIP_TYPES, createFeature, createProject, createRe
 import { saveProject, loadProject, listProjects } from './core/store.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
-import { getRelationshipsFor, findPath } from './network/graph.js';
+import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './network/graph.js';
 import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-hint-candidate-fix-01';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
@@ -908,6 +908,8 @@ bind('#open-relations-button', 'click', () => {
 
 bind('#add-relationship-button', 'click', () => {
   if (!state.selectedId) return;
+  const selectedFeature = state.project.features.find(feature => feature.id === state.selectedId);
+  if (!selectedFeature) return;
   const candidates = state.project.features.filter(feature => feature.id !== state.selectedId);
   if (!candidates.length) { toast('Aggiungi un altro elemento prima di creare una relazione.'); return; }
   const wrap = document.createElement('div');
@@ -918,21 +920,32 @@ bind('#add-relationship-button', 'click', () => {
   for (const [value, label] of Object.entries(RELATIONSHIP_TYPES)) { const option = document.createElement('option'); option.value = value; option.textContent = label; kind.append(option); }
   const relationHint = document.createElement('p');
   relationHint.className = 'modal-copy';
+  const isContainmentHost = feature => feature?.type === 'duct' || feature?.type === 'chamber';
   const updateRelationHint = () => {
+    const targetFeature = candidates.find(feature => feature.id === node.value);
     relationHint.textContent = kind.value === 'spliced_to'
       ? 'Giunzione ottica: collega un Cavo ottico a un Giunto ottico con “Giuntato a”. Ripeti per ogni tratta che entra nel giunto: il percorso ottico potrà proseguire da un cavo all’altro attraverso il giunto.'
       : kind.value === 'feeds'
         ? 'Alimenta è direzionale: l’origine deve essere l’elemento a monte e la destinazione quello a valle.'
-        : 'La relazione registra un collegamento esplicito tra i due elementi; la sola vicinanza sulla mappa non basta.';
+        : kind.value === 'contains' && isContainmentHost(selectedFeature) && !isContainmentHost(targetFeature)
+          ? 'Il cavidotto o la cameretta selezionati conterranno l’elemento scelto. La relazione sarà registrata dal contenuto verso il contenitore.'
+          : kind.value === 'contains' && isContainmentHost(targetFeature) && !isContainmentHost(selectedFeature)
+            ? 'L’elemento selezionato sarà contenuto nel cavidotto o nella cameretta scelti. La relazione sarà registrata dal contenuto verso il contenitore.'
+            : kind.value === 'contains'
+              ? '“Contiene” viene registrato dal contenuto verso il contenitore: scegli un cavo e un cavidotto o una cameretta.'
+              : 'La relazione registra un collegamento esplicito tra i due elementi; la sola vicinanza sulla mappa non basta.';
   };
   kind.addEventListener('change', updateRelationHint);
   node.addEventListener('change', updateRelationHint);
   wrap.append(nodeLabel, node, kindLabel, kind, relationHint);
   updateRelationHint();
   openModal({ title: 'Aggiungi relazione', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Crea relazione', primary: true, action: () => {
-    const existing = state.project.relationships.some(item => item.from === state.selectedId && item.to === node.value && item.kind === kind.value);
+    const targetFeature = candidates.find(feature => feature.id === node.value);
+    if (!targetFeature) { toast('Elemento collegato non più disponibile.', 'error'); return; }
+    const endpoints = orientRelationshipEndpoints(selectedFeature, targetFeature, kind.value);
+    const existing = state.project.relationships.some(item => item.from === endpoints.from && item.to === endpoints.to && item.kind === kind.value);
     if (existing) { toast('Questa relazione esiste già.'); return; }
-    state.project.relationships.push(createRelationship(state.selectedId, node.value, kind.value)); renderFeatureRelationships(state.selectedId); markDirty('Relazione di rete aggiunta'); toast('Relazione aggiunta', 'success');
+    state.project.relationships.push(createRelationship(endpoints.from, endpoints.to, kind.value)); renderFeatureRelationships(state.selectedId); markDirty('Relazione di rete aggiunta'); toast('Relazione aggiunta', 'success');
   } }] });
 });
 
