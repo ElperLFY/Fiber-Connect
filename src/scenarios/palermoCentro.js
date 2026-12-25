@@ -12,7 +12,7 @@ export const PALERMO_CENTRO_SCENARIO = Object.freeze({
 
 const OVERPASS_ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
 ];
 
 export function buildPalermoOverpassQuery(bounds = PALERMO_CENTRO_SCENARIO.bounds) {
