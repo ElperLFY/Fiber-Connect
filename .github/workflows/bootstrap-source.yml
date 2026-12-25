@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "source-bundle.part-*"
+      - ".github/workflows/bootstrap-source.yml"
 permissions:
   contents: write
 jobs:
@@ -22,7 +23,7 @@ jobs:
           base64 --decode source-bundle.b64 > source-bundle.tar.xz
           echo "5d34ba2d92a7b2cbc619302f35bd6aed16a48b851f674673e2934c4341d49b65  source-bundle.tar.xz" | sha256sum --check
           tar -xJf source-bundle.tar.xz -C .
-          rm -f source-bundle.part-* source-bundle.b64 source-bundle.tar.xz .github/workflows/bootstrap-source.yml
+          rm -f source-bundle.part-* source-bundle.b64 source-bundle.tar.xz .github/workflows/ci.yml .github/workflows/bootstrap-source.yml
           npm test
           npm run check
       - name: Commit the expanded source tree
