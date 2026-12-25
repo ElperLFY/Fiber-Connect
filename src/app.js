@@ -4,6 +4,7 @@ import { MapController } from './map/MapController.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
+import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -19,7 +20,7 @@ function setMobilePanel(panel) {
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
   });
-  requestAnimationFrame(() => map.map.updateSize());
+  requestAnimationFrame(() => map.updateSize());
 }
 const map = new MapController({
   target: 'map',
@@ -27,6 +28,26 @@ const map = new MapController({
   onSelect: renderInspector,
   onPointerMove: coordinate => { $('#coordinate-readout').textContent = `Lon ${coordinate[0].toFixed(5)} · Lat ${coordinate[1].toFixed(5)}`; },
   onViewChange: zoom => { $('#zoom-readout').textContent = `Scala ${Number(zoom).toFixed(1)}`; },
+  onBasemapChange: mode => {
+    const button = $('#basemap-toggle-button');
+    const attribution = $('#map-attribution');
+    if (button) {
+      button.textContent = mode === 'satellite' ? 'Mappa' : 'Satellite';
+      button.title = mode === 'satellite' ? 'Passa alla mappa stradale' : 'Passa alla vista satellitare';
+    }
+    if (attribution) {
+      attribution.innerHTML = mode === 'satellite'
+        ? 'Immagini: Esri, Vantor, Earthstar Geographics e GIS User Community'
+        : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+    }
+  },
+  onBasemapError: mode => {
+    if (state.lastBasemapError === mode) return;
+    state.lastBasemapError = mode;
+    toast(mode === 'satellite'
+      ? 'Immagini satellitari non disponibili: controlla la connessione o torna alla mappa stradale.'
+      : 'Cartografia stradale non disponibile: controlla la connessione o prova la vista satellitare.', 'error');
+  },
 });
 
 function setStatus(message) { $('#status-message').textContent = message; }
@@ -93,7 +114,7 @@ function renderStats() {
   $('#stat-assets').textContent = features.length;
   $('#stat-links').textContent = state.project.relationships.length;
   $('#stat-cables').textContent = features.filter(item => item.type === 'cable').length;
-  $('#stat-buildings').textContent = features.filter(item => item.type === 'building').length;
+  $('#stat-buildings').textContent = features.filter(item => item.type === 'building' || item.type === 'building_footprint').length;
   $('#feature-count-status').textContent = `${features.length} element${features.length === 1 ? 'o' : 'i'} in mappa`;
 }
 function renderAssetCounts() {
@@ -112,6 +133,8 @@ function handleDrawEnd(drawn) {
 }
 function defaultAttributes(type) {
   if (type === 'cable') return { fiberCount: 48, cableCategory: 'distribution', installation: 'underground' };
+  if (type === 'road') return { roadClass: 'residential', source: 'manual' };
+  if (type === 'building_footprint') return { source: 'manual' };
   if (type === 'duct') return { capacity: 4, material: 'HDPE', diameterMm: null };
   if (type === 'chamber') return { capacity: 8, chamberType: 'handhole' };
   if (type === 'splitter') return { splitterRatio: '1:16', technology: 'passive' };
@@ -235,7 +258,7 @@ $('.mobile-nav-button').forEach(button => button.addEventListener('click', () =>
 $('#cancel-draw-button').addEventListener('click', cancelDrawing);
 $('#drawing-cancel-small').addEventListener('click', cancelDrawing);
 $('#finish-draw-button').addEventListener('click', () => {
-  if (state.drawingType && ASSET_TYPES[state.drawingType].geometry === 'LineString') {
+  if (state.drawingType && ['LineString', 'Polygon'].includes(ASSET_TYPES[state.drawingType].geometry)) {
     map.finishDrawing();
     if (state.drawingType) { state.drawingType = null; finishDrawingUI(); }
   }
@@ -254,6 +277,55 @@ $('#zoom-in-button').addEventListener('click', () => map.zoomBy(1));
 $('#zoom-out-button').addEventListener('click', () => map.zoomBy(-1));
 $('#north-button').addEventListener('click', () => map.resetNorth());
 $('#fit-button').addEventListener('click', () => { map.fitProject(); setStatus('Inquadratura adattata agli elementi del progetto'); });
+
+$('#basemap-toggle-button').addEventListener('click', () => {
+  const next = map.getBasemap() === 'satellite' ? 'streets' : 'satellite';
+  map.setBasemap(next);
+  markDirty(next === 'satellite' ? 'Vista satellitare attivata' : 'Mappa stradale attivata');
+});
+
+async function loadPalermoScenario() {
+  const button = $('#load-palermo-scenario-button');
+  if (button?.disabled) return;
+  if (button) { button.disabled = true; button.textContent = 'Caricamento dati…'; }
+  setStatus('Caricamento edifici e strade da OpenStreetMap…');
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
+  try {
+    const result = await loadPalermoCentroScenario({ signal: controller.signal });
+    const existing = new Set(state.project.features.map(feature => feature.properties?.attributes?.osmRef).filter(Boolean));
+    const additions = result.features.filter(feature => !existing.has(feature.properties.attributes.osmRef));
+    if (!additions.length) {
+      toast('Lo scenario è già presente nel progetto.', 'success');
+      setStatus('Scenario di Palermo già caricato');
+      return;
+    }
+    state.project.features.push(...additions);
+    state.project.settings.map = {
+      center: PALERMO_CENTRO_SCENARIO.center,
+      zoom: PALERMO_CENTRO_SCENARIO.zoom,
+      basemap: 'satellite',
+    };
+    state.project.metadata.source = 'Fiber-Connect / OpenStreetMap';
+    state.project.metadata.notes = 'Scenario didattico Palermo · Teatro Massimo. Geometrie OSM importate su richiesta; verificare in campo.';
+    map.loadProject(state.project);
+    map.setProjectView(state.project.settings.map);
+    map.setBasemap('satellite');
+    map.updateSize();
+    renderAll();
+    setMobilePanel('map');
+    markDirty(`Scenario Palermo caricato · ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade aggiunti`);
+    toast(`Importati ${additions.filter(item => item.type === 'building_footprint').length} edifici e ${additions.filter(item => item.type === 'road').length} strade da OpenStreetMap.`, 'success');
+  } catch (error) {
+    toast(error.message || 'Impossibile caricare lo scenario.', 'error');
+    setStatus('Caricamento scenario non riuscito');
+  } finally {
+    clearTimeout(timeout);
+    if (button) { button.disabled = false; button.textContent = 'Carica scenario di Palermo'; }
+  }
+}
+
+$('#load-palermo-scenario-button').addEventListener('click', loadPalermoScenario);
 
 $('#export-project-button').addEventListener('click', () => { exportProjectFile(state.project); setStatus('Progetto JSON esportato'); toast('Progetto esportato'); });
 $('#export-csv-button').addEventListener('click', () => { exportAssetCsv(state.project); toast('Registro elementi esportato'); });
