@@ -17,12 +17,14 @@ export function orientRelationshipEndpoints(selectedFeature, targetFeature, kind
   return { from: selectedFeature.id, to: targetFeature.id };
 }
 
-export function buildAdjacency(project, { opticalOnly = false } = {}) {
+export function buildAdjacency(project, { opticalOnly = false, excludedFeatureIds = [] } = {}) {
+  const excluded = new Set(excludedFeatureIds);
   const byId = new Map(project.features.map(feature => [feature.id, feature]));
-  const adjacency = new Map(project.features.map(feature => [feature.id, []]));
+  const adjacency = new Map(project.features.filter(feature => !excluded.has(feature.id)).map(feature => [feature.id, []]));
   for (const relation of project.relationships) {
     if (opticalOnly && !OPTICAL_RELATIONSHIPS.has(relation.kind)) continue;
     if (!adjacency.has(relation.from) || !adjacency.has(relation.to)) continue;
+    if (excluded.has(relation.from) || excluded.has(relation.to)) continue;
     if (relation.kind === 'spliced_to') {
       const from = byId.get(relation.from);
       const to = byId.get(relation.to);
@@ -38,9 +40,10 @@ export function buildAdjacency(project, { opticalOnly = false } = {}) {
   return adjacency;
 }
 
-export function findPath(project, startId, endId, { opticalOnly = true } = {}) {
+export function findPath(project, startId, endId, { opticalOnly = true, excludedFeatureIds = [] } = {}) {
+  if (excludedFeatureIds.includes(startId) || excludedFeatureIds.includes(endId)) return null;
   if (startId === endId) return [startId];
-  const adjacency = buildAdjacency(project, { opticalOnly });
+  const adjacency = buildAdjacency(project, { opticalOnly, excludedFeatureIds });
   if (!adjacency.has(startId) || !adjacency.has(endId)) return null;
   const queue = [startId];
   const previous = new Map([[startId, null]]);
