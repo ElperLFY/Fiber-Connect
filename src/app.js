@@ -29,6 +29,22 @@ function bind(selector, eventName, handler) {
 }
 const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
 let map = null;
+const CURRENT_PROJECT_KEY = 'fiber-connect-current-project';
+function getStoredProjectId() {
+  try { return window.localStorage.getItem(CURRENT_PROJECT_KEY); }
+  catch (error) {
+    console.warn('[Fiber-Connect] Memoria locale del browser non disponibile; userò il progetto più recente.', error);
+    return null;
+  }
+}
+function setStoredProjectId(id) {
+  try { window.localStorage.setItem(CURRENT_PROJECT_KEY, id); return true; }
+  catch (error) {
+    console.warn('[Fiber-Connect] Impossibile memorizzare il progetto corrente nel browser.', error);
+    setSaveState('Solo sessione', 'error');
+    return false;
+  }
+}
 const STATUS_LABELS = Object.freeze({ planned: 'Pianificato', surveyed: 'Rilevato', designed: 'Progettato', installed: 'Installato', verified: 'Verificato', blocked: 'Bloccato' });
 function statusLabel(value) { return STATUS_LABELS[value] || value || 'Non definito'; }
 function setMobilePanel(panel) {
@@ -130,7 +146,7 @@ async function persistProject() {
 async function boot() {
   try {
     const projects = await listProjects();
-    const previousId = localStorage.getItem('fiber-connect-current-project');
+    const previousId = getStoredProjectId();
     state.project = (previousId && await loadProject(previousId)) || projects[0] || createProject('Progetto FTTH senza titolo');
     state.project = normalizeProject(state.project);
     const savedMap = state.project.settings.map || {};
@@ -151,11 +167,11 @@ async function boot() {
     setSaveState('Solo sessione', 'error');
   }
 
-  localStorage.setItem('fiber-connect-current-project', state.project.id);
+  setStoredProjectId(state.project.id);
   renderAll();
   setStatus('Progetto locale pronto · inizializzazione cartografia…');
 
-  const mapReady = await initializeMapController();
+  let mapReady = await initializeMapController();
   if (map) {
     try {
       map.loadProject(state.project);
@@ -163,6 +179,8 @@ async function boot() {
       map.updateSize();
     } catch (error) {
       state.mapError = error;
+      mapReady = false;
+      map = null;
       console.error('[Fiber-Connect] La mappa è stata caricata ma non è stato possibile visualizzare il progetto.', error);
       toast(`Impossibile visualizzare il progetto sulla mappa: ${error.message}`, 'error');
     }
@@ -455,7 +473,7 @@ bind('#project-file-input', 'change', async event => {
     const imported = await importProjectFile(file);
     if (!confirm(`Importare “${imported.name}” come progetto corrente? Il progetto attuale resterà salvato nell’elenco locale.`)) return;
     state.project = imported; state.selectedId = null; if (map) { map.loadProject(imported); map.setProjectView(imported.settings.map); }
-    localStorage.setItem('fiber-connect-current-project', imported.id); await persistProject(); renderAll(); toast('Progetto importato', 'success');
+    setStoredProjectId(imported.id); await persistProject(); renderAll(); toast('Progetto importato', 'success');
   } catch (error) { toast(error.message, 'error'); }
   finally { event.target.value = ''; }
 });
@@ -480,7 +498,7 @@ bind('#new-project-button', 'click', () => {
     { label: 'Annulla' },
     { label: 'Crea progetto', primary: true, action: async () => {
       await persistProject(); const project = createProject(input.value); state.project = project; state.selectedId = null;
-      if (map) { map.loadProject(project); map.setProjectView(project.settings.map); } localStorage.setItem('fiber-connect-current-project', project.id); await persistProject(); renderAll(); toast('Nuovo progetto creato', 'success');
+      if (map) { map.loadProject(project); map.setProjectView(project.settings.map); } setStoredProjectId(project.id); await persistProject(); renderAll(); toast('Nuovo progetto creato', 'success');
     } },
   ] });
   input.focus(); input.select();
