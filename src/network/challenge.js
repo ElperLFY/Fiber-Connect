@@ -114,6 +114,18 @@ const ERROR_PENALTIES = Object.freeze({
   UNKNOWN_RELATIONSHIP: 10,
 });
 
+const VALIDATION_HINTS = Object.freeze({
+  DUPLICATE_OR_MISSING_ID: 'Ogni elemento deve avere un ID univoco. Elimina o ricrea l’elemento duplicato, senza riutilizzare identificativi.',
+  DUPLICATE_RELATIONSHIP_ID: 'Controlla le relazioni duplicate o prive di ID e ricreale tramite Aggiungi relazione.',
+  UNKNOWN_ASSET_TYPE: 'Sostituisci l’elemento con uno dei tipi infrastrutturali disponibili nel pannello Aggiungi.',
+  GEOMETRY_MISMATCH: 'La geometria deve corrispondere al tipo: i nodi usano un Punto, cavi/strade/cavidotti una LineString e gli edifici una Sagoma poligonale chiusa.',
+  INVALID_FIBRE_COUNT: 'Seleziona il cavo, apri gli attributi tecnici e imposta Numero di fibre a un intero positivo.',
+  INVALID_SPLITTER_RATIO: 'Apri gli attributi dello splitter e usa un rapporto nel formato 1:4, 1:8, 1:16 o un altro rapporto previsto dal componente.',
+  BROKEN_REFERENCE: 'Apri Relazioni e ricrea il collegamento usando due elementi che esistono ancora nel progetto.',
+  CAPACITY_EXCEEDED: 'Verifica la capacità dichiarata del cavidotto/cameretta e riduci gli elementi contenuti oppure correggi la capacità sulla base dei dati tecnici.',
+  UNKNOWN_RELATIONSHIP: 'Ricrea il collegamento scegliendo una relazione disponibile: Contiene, Connesso a, Giuntato a, Termina in, Alimenta o Serve.',
+});
+
 export function evaluateChallenge(project) {
   const features = project?.features || [];
   const relationships = project?.relationships || [];
@@ -197,6 +209,7 @@ export function evaluateChallenge(project) {
     title: issue.title,
     detail: issue.message,
     points: ERROR_PENALTIES[issue.code] ?? 8,
+    hint: VALIDATION_HINTS[issue.code] || 'Apri l’elemento interessato e confronta geometria, attributi e relazioni con le regole del manuale.',
     featureId: issue.featureId || null,
   }));
 
