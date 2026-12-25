@@ -5,7 +5,7 @@ import { featureStyle } from './styles.js';
 // Map.js and View.js modules creates distinct constructors and breaks Map's instanceof check.
 const ol = globalThis.ol;
 if (
-  !ol?.Map || !ol?.View ||
+  !ol?.Map ||
   !ol?.layer?.Tile || !ol?.layer?.Vector ||
   !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
   !ol?.format?.GeoJSON ||
@@ -18,7 +18,6 @@ if (
 }
 
 const Map = ol.Map;
-const View = ol.View;
 const TileLayer = ol.layer.Tile;
 const VectorLayer = ol.layer.Vector;
 const OSM = ol.source.OSM;
@@ -55,10 +54,18 @@ export class MapController {
       source: this.source,
       style: feature => featureStyle(feature, feature.get('selected') === true),
     });
+    // OpenLayers 10.11 checks options.view with instanceof against its internal View
+    // constructor. The standalone CDN build can expose a different constructor identity,
+    // so pass the documented Promise<ViewOptions> form and let Map create its own View.
     this.map = new Map({
       target,
       layers: [this.baseLayer, this.satelliteLayer, this.vectorLayer],
-      view: new View({ center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'), zoom: 17, minZoom: 2, maxZoom: 22 }),
+      view: Promise.resolve({
+        center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'),
+        zoom: 17,
+        minZoom: 2,
+        maxZoom: 22,
+      }),
       controls: [],
     });
     this.onDrawEnd = onDrawEnd;
