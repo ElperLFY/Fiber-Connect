@@ -57,7 +57,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-02');
+    const { MapController } = await import('./map/MapController.js?v=20261225-road-crosshair-manual-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
@@ -222,24 +222,32 @@ function startDrawing(type) {
   map.startDrawing(type);
   const isPoint = ASSET_TYPES[type].geometry === 'Point';
   const isRoad = type === 'road';
+  $('#road-crosshair').classList.toggle('hidden', !isRoad);
+  $('#road-anchor-button').classList.toggle('hidden', !isRoad);
+  $('#finish-draw-button').classList.toggle('hidden', isRoad);
+  $('#road-anchor-button').textContent = 'Fissa punto A';
   $('#drawing-banner-text').textContent = isPoint
     ? `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · tocca la mappa per posizionare`
     : isRoad
-      ? 'Disegno: strada · seleziona A e poi B (segmento rettilineo)'
+      ? 'Strada · sposta la mappa per portare il punto desiderato sotto il mirino'
       : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · aggiungi punti, poi termina`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
   $('#draw-hint').textContent = isPoint
     ? 'Tocca la mappa per posizionare l’elemento.'
     : isRoad
-      ? 'Strada: tocca il punto iniziale A e poi il punto finale B. Il segmento si completa automaticamente.'
+      ? 'Trascina la mappa: il mirino resta al centro. Quando il punto desiderato è sotto il mirino, premi “Fissa punto A”. Poi sposta la mappa e premi “Fissa punto B”.'
       : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
-  $$('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
-  setStatus(`Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
+  $('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
+  setStatus(isRoad ? 'Strada · inquadra il punto A al centro' : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
 }
 function finishDrawingUI() {
   $('#drawing-banner').classList.add('hidden'); $('#cancel-draw-button').disabled = true;
-  $('#draw-hint').textContent = 'Strade: due punti A–B. Cavidotti e cavi: aggiungi più punti e termina il percorso.';
-  $$('.asset-button').forEach(button => button.classList.remove('active'));
+  $('#road-crosshair').classList.add('hidden');
+  $('#road-anchor-button').classList.add('hidden');
+  $('#road-anchor-button').textContent = 'Fissa punto A';
+  $('#finish-draw-button').classList.remove('hidden');
+  $('#draw-hint').textContent = 'Strada: fissa A e B al centro del mirino. Cavidotti e cavi: aggiungi più punti e termina il percorso.';
+  $('.asset-button').forEach(button => button.classList.remove('active'));
 }
 function cancelDrawing() { state.drawingType = null; map?.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
 
@@ -370,6 +378,23 @@ delegate('.mobile-nav-button[data-mobile-panel]', 'click', (event, button) => {
 });
 bind('#cancel-draw-button', 'click', cancelDrawing);
 bind('#drawing-cancel-small', 'click', cancelDrawing);
+bind('#road-anchor-button', 'click', () => {
+  if (!map || state.drawingType !== 'road') return;
+  try {
+    const point = map.captureRoadAnchor();
+    if (point === 'A') {
+      $('#road-anchor-button').textContent = 'Fissa punto B';
+      $('#drawing-banner-text').textContent = 'Punto A fissato · sposta la mappa per inquadrare B';
+      $('#draw-hint').textContent = 'A è ancorato sulla mappa. Trascina la cartografia finché il punto B desiderato è sotto il mirino, poi premi “Fissa punto B”.';
+      setStatus('Strada · punto A fissato, inquadra B');
+    } else {
+      $('#drawing-banner-text').textContent = 'Punto B acquisito · creazione del segmento';
+      setStatus('Strada · creazione segmento A–B');
+    }
+  } catch (error) {
+    toast(error.message || 'Impossibile fissare il punto della strada.', 'error');
+  }
+});
 bind('#finish-draw-button', 'click', () => {
   if (map && state.drawingType && ['LineString', 'Polygon'].includes(ASSET_TYPES[state.drawingType].geometry)) {
     map.finishDrawing();
