@@ -392,6 +392,36 @@ function attributeDefinitions(type) {
   };
   return definitions[type] || [];
 }
+function removeRelationshipById(id) {
+  const relation = state.project.relationships.find(item => item.id === id);
+  if (!relation) return false;
+  const byId = new Map(state.project.features.map(feature => [feature.id, feature]));
+  const fromLabel = byId.get(relation.from)?.properties?.label || 'Elemento mancante';
+  const toLabel = byId.get(relation.to)?.properties?.label || 'Elemento mancante';
+  const relationLabel = RELATIONSHIP_TYPES[relation.kind] || relation.kind;
+  if (!window.confirm(`Eliminare la relazione “${fromLabel} — ${relationLabel} → ${toLabel}”? Gli elementi resteranno nel progetto.`)) return false;
+
+  state.project.relationships = state.project.relationships.filter(item => item.id !== id);
+  if (state.selectedId) renderFeatureRelationships(state.selectedId);
+  markDirty('Relazione di rete eliminata');
+  toast('Relazione eliminata', 'success');
+  return true;
+}
+
+function createRelationshipDeleteButton(id, onRemoved = null) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'relationship-remove-button';
+  button.textContent = '×';
+  button.title = 'Elimina questa relazione';
+  button.setAttribute('aria-label', 'Elimina questa relazione');
+  button.addEventListener('click', event => {
+    event.stopPropagation();
+    if (removeRelationshipById(id)) onRemoved?.();
+  });
+  return button;
+}
+
 function renderFeatureRelationships(id) {
   const relationships = getRelationshipsFor(state.project, id);
   $('#relationship-count').textContent = relationships.length;
@@ -399,7 +429,9 @@ function renderFeatureRelationships(id) {
   if (!relationships.length) { const empty = document.createElement('span'); empty.className = 'muted-small'; empty.textContent = 'Nessuna relazione registrata.'; container.append(empty); return; }
   for (const relation of relationships) {
     const row = document.createElement('div'); row.className = 'relationship-item';
-    row.textContent = `${relation.label}: ${relation.counterpart?.properties?.label || 'Elemento mancante'}`;
+    const copy = document.createElement('span');
+    copy.textContent = `${relation.label}: ${relation.counterpart?.properties?.label || 'Elemento mancante'}`;
+    row.append(copy, createRelationshipDeleteButton(relation.id));
     container.append(row);
   }
 }
@@ -831,13 +863,41 @@ bind('#open-asset-list-button', 'click', () => {
 });
 bind('#open-relations-button', 'click', () => {
   const body = document.createElement('div'); const table = document.createElement('table'); table.className = 'modal-table';
-  table.innerHTML = '<thead><tr><th>DA</th><th>RELAZIONE</th><th>A</th></tr></thead>';
-  const tbody = document.createElement('tbody'); const byId = new Map(state.project.features.map(feature => [feature.id, feature]));
+  table.innerHTML = '<thead><tr><th>DA</th><th>RELAZIONE</th><th>A</th><th>AZIONI</th></tr></thead>';
+  const tbody = document.createElement('tbody');
+  const byId = new Map(state.project.features.map(feature => [feature.id, feature]));
   for (const relation of state.project.relationships) {
-    const tr = document.createElement('tr'); for (const value of [byId.get(relation.from)?.properties.label || 'Elemento mancante', RELATIONSHIP_TYPES[relation.kind], byId.get(relation.to)?.properties.label || 'Elemento mancante']) { const td = document.createElement('td'); td.textContent = value; tr.append(td); } tbody.append(tr);
+    const tr = document.createElement('tr');
+    for (const value of [
+      byId.get(relation.from)?.properties.label || 'Elemento mancante',
+      RELATIONSHIP_TYPES[relation.kind] || relation.kind,
+      byId.get(relation.to)?.properties.label || 'Elemento mancante',
+    ]) {
+      const td = document.createElement('td'); td.textContent = value; tr.append(td);
+    }
+    const actions = document.createElement('td');
+    actions.append(createRelationshipDeleteButton(relation.id, () => {
+      tr.remove();
+      if (!state.project.relationships.length) {
+        const emptyRow = document.createElement('tr');
+        const emptyCell = document.createElement('td');
+        emptyCell.colSpan = 4;
+        emptyCell.textContent = 'Nessuna relazione registrata.';
+        emptyRow.append(emptyCell);
+        tbody.append(emptyRow);
+      }
+    }));
+    tr.append(actions);
+    tbody.append(tr);
   }
-  if (!state.project.relationships.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Nessuna relazione registrata.'; tr.append(td); tbody.append(tr); }
-  table.append(tbody); body.append(table); openModal({ title: 'Relazioni di rete', body, buttons: [{ label: 'Chiudi', primary: true }] });
+  if (!state.project.relationships.length) {
+    const tr = document.createElement('tr');
+    const td = document.createElement('td'); td.colSpan = 4;
+    td.textContent = 'Nessuna relazione registrata.';
+    tr.append(td); tbody.append(tr);
+  }
+  table.append(tbody); body.append(table);
+  openModal({ title: 'Relazioni di rete', body, buttons: [{ label: 'Chiudi', primary: true }] });
 });
 
 bind('#add-relationship-button', 'click', () => {
@@ -850,7 +910,19 @@ bind('#add-relationship-button', 'click', () => {
   const kindLabel = document.createElement('label'); kindLabel.className = 'field-label'; kindLabel.textContent = 'Tipo di relazione';
   const kind = document.createElement('select'); kind.className = 'text-input';
   for (const [value, label] of Object.entries(RELATIONSHIP_TYPES)) { const option = document.createElement('option'); option.value = value; option.textContent = label; kind.append(option); }
-  wrap.append(nodeLabel, node, kindLabel, kind);
+  const relationHint = document.createElement('p');
+  relationHint.className = 'modal-copy';
+  const updateRelationHint = () => {
+    relationHint.textContent = kind.value === 'spliced_to'
+      ? 'Giunzione ottica: collega un Cavo ottico a un Giunto ottico con “Giuntato a”. Ripeti per ogni tratta che entra nel giunto: il percorso ottico potrà proseguire da un cavo all’altro attraverso il giunto.'
+      : kind.value === 'feeds'
+        ? 'Alimenta è direzionale: l’origine deve essere l’elemento a monte e la destinazione quello a valle.'
+        : 'La relazione registra un collegamento esplicito tra i due elementi; la sola vicinanza sulla mappa non basta.';
+  };
+  kind.addEventListener('change', updateRelationHint);
+  node.addEventListener('change', updateRelationHint);
+  wrap.append(nodeLabel, node, kindLabel, kind, relationHint);
+  updateRelationHint();
   openModal({ title: 'Aggiungi relazione', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Crea relazione', primary: true, action: () => {
     const existing = state.project.relationships.some(item => item.from === state.selectedId && item.to === node.value && item.kind === kind.value);
     if (existing) { toast('Questa relazione esiste già.'); return; }
