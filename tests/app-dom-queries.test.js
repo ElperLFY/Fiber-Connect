@@ -51,12 +51,12 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
 
   assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
     'MapController non deve essere una dipendenza statica del modulo principale');
-  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-road-continuous-vertices-01')"),
+  assert.ok(app.includes("await import('./map/MapController.js?v=20261225-cable-snap-01')"),
     'MapController deve essere caricato in modo dinamico e con cache-busting');
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-optical-splice-01"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-cable-snap-01"></script>'));
   assert.ok(app.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
     'la categoria feeder deve essere nominata esplicitamente nel selettore del cavo');
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
