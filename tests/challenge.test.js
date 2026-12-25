@@ -115,7 +115,29 @@ test('hints guide an OLT-only project to create the feeder stage first', async (
   const hints = getChallengeHints(project);
   assert.ok(hints.length > 0);
   assert.match(hints[0].title, /tratta primaria/i);
-  assert.match(hints[0].detail, /Primario/);
+  assert.match(hints[0].detail, /Aggiungi → Cavo ottico/);
+  assert.match(hints[0].detail, /Dettagli → Attributi tecnici/);
+  assert.match(hints[0].detail, /Primario \(feeder\)/);
+  assert.match(hints[0].detail, /nuovi cavi partono da “Distribuzione”/);
+});
+
+test('a skipped OLT-to-cabinet link explains that feeder is a cable category, not a separate asset', async () => {
+  const { getChallengeHints } = await import('../src/network/challenge.js');
+  const project = createProject();
+  const olt = createFeature('olt', point());
+  const cabinet = createFeature('cabinet', point(13.351, 38.12));
+  project.features.push(olt, cabinet);
+  project.relationships.push(createRelationship(olt.id, cabinet.id, 'feeds'));
+
+  const mistake = evaluateChallenge(project).mistakes.find(item => item.code === 'MANUAL_SEQUENCE');
+  assert.ok(mistake);
+  assert.match(mistake.hint, /non esiste nel menu Aggiungi/i);
+  assert.match(mistake.hint, /Cavo ottico classificato come Primario/i);
+  assert.match(mistake.hint, /Centrale OLT al cavo e dal cavo all’Armadio/i);
+
+  const hints = getChallengeHints(project);
+  assert.equal(hints[0].kind, 'correction');
+  assert.match(hints[0].detail, /Primario \(feeder\)/);
 });
 
 test('hints prioritise correcting a broken manual sequence', async () => {
