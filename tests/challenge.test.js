@@ -87,3 +87,53 @@ test('an invalid fibre count becomes a scored technical mistake', () => {
   project.features.push(createFeature('cable', line(), { attributes: { fiberCount: 0 } }));
   assert.ok(evaluateChallenge(project).mistakes.some(item => item.code === 'INVALID_FIBRE_COUNT' && item.points === 10));
 });
+
+
+test('each correctly ordered Alimenta relation earns a manual-compliance bonus', () => {
+  const { project } = makeCompleteNetwork();
+  const result = evaluateChallenge(project);
+  assert.equal(result.compliantFeedLinks.length, 7);
+  assert.equal(result.compliantFeedLinks.reduce((sum, item) => sum + item.points, 0), 35);
+  assert.ok(result.compliantFeedLinks.every(item => item.title.includes('Manuale rispettato')));
+});
+
+test('a forward link that skips a required FTTH stage is penalised as a manual violation', () => {
+  const { project, feeder, pte } = makeCompleteNetwork();
+  project.relationships = project.relationships.filter(relation => !(relation.from === feeder.id && relation.to === pte.id));
+  project.relationships.push(createRelationship(feeder.id, pte.id, 'feeds'));
+  const result = evaluateChallenge(project);
+  const mistake = result.mistakes.find(item => item.code === 'MANUAL_SEQUENCE');
+  assert.ok(mistake);
+  assert.equal(mistake.points, 10);
+  assert.ok(mistake.hint.includes('manuale'));
+});
+
+test('hints guide an OLT-only project to create the feeder stage first', async () => {
+  const { getChallengeHints } = await import('../src/network/challenge.js');
+  const project = createProject();
+  project.features.push(createFeature('olt', point()));
+  const hints = getChallengeHints(project);
+  assert.ok(hints.length > 0);
+  assert.match(hints[0].title, /tratta primaria/i);
+  assert.match(hints[0].detail, /Primario/);
+});
+
+test('hints prioritise correcting a broken manual sequence', async () => {
+  const { getChallengeHints } = await import('../src/network/challenge.js');
+  const { project, feeder, pte } = makeCompleteNetwork();
+  project.relationships = project.relationships.filter(relation => !(relation.from === feeder.id && relation.to === pte.id));
+  project.relationships.push(createRelationship(feeder.id, pte.id, 'feeds'));
+  const hints = getChallengeHints(project);
+  assert.equal(hints[0].kind, 'correction');
+  assert.match(hints[0].title, /Sequenza FTTH non conforme/);
+  assert.match(hints[0].detail, /prossima tappa/i);
+});
+
+test('technical validation errors include a practical corrective hint', async () => {
+  const { getChallengeHints } = await import('../src/network/challenge.js');
+  const project = createProject();
+  project.features.push(createFeature('cable', line(), { attributes: { fiberCount: 0 } }));
+  const hints = getChallengeHints(project);
+  assert.equal(hints[0].kind, 'correction');
+  assert.match(hints[0].detail, /Numero di fibre/);
+});
