@@ -129,7 +129,18 @@ export class MapController {
     this.stopDrawing();
     const definition = ASSET_TYPES[type];
     if (!definition) throw new Error(`Unknown asset type: ${type}`);
-    const interaction = new Draw({ source: this.source, type: definition.geometry });
+    const drawOptions = {
+      source: this.source,
+      type: definition.geometry,
+      freehand: false,
+    };
+    // A road is a straight A-to-B segment, not a free-form polyline.
+    // Other line assets (ducts and optical cables) retain multi-vertex drawing.
+    if (type === 'road') {
+      drawOptions.minPoints = 2;
+      drawOptions.maxPoints = 2;
+    }
+    const interaction = new Draw(drawOptions);
     interaction.on('drawend', event => {
       const geojson = format.writeFeatureObject(event.feature, { featureProjection: 'EPSG:3857', dataProjection: 'EPSG:4326' });
       const feature = { type, geometry: geojson.geometry, coordinates: geojson.geometry.coordinates };
