@@ -550,6 +550,8 @@ async function loadPalermoScenario() {
 
 bind('#load-palermo-scenario-button', 'click', loadPalermoScenario);
 bind('#mobile-new-project-button', 'click', () => $('#new-project-button').click());
+bind('#project-library-button', 'click', openProjectLibrary);
+bind('#mobile-project-library-button', 'click', openProjectLibrary);
 bind('#mobile-open-project-button', 'click', () => $('#open-project-button').click());
 bind('#mobile-export-project-button', 'click', () => $('#export-project-button').click());
 bind('#mobile-export-csv-button', 'click', () => $('#export-csv-button').click());
@@ -561,12 +563,122 @@ bind('#project-file-input', 'change', async event => {
   const file = event.target.files?.[0]; if (!file) return;
   try {
     const imported = await importProjectFile(file);
-    if (!confirm(`Importare “${imported.name}” come progetto corrente? Il progetto attuale resterà salvato nell’elenco locale.`)) return;
-    state.project = imported; state.selectedId = null; if (map) { map.loadProject(imported); map.setProjectView(imported.settings.map); }
-    setStoredProjectId(imported.id); await persistProject(); renderAll(); toast('Progetto importato', 'success');
+    const collision = await loadProject(imported.id);
+    openModal({
+      eyebrow: 'IMPORTAZIONE JSON',
+      title: collision ? 'ID progetto già esistente' : 'Conferma importazione',
+      body: collision
+        ? 'Questo ID è già presente nell’archivio. Puoi importare come copia o sostituire esplicitamente il progetto locale.'
+        : 'Il progetto corrente resterà salvato nell’archivio locale.',
+      buttons: collision
+        ? [
+          { label: 'Annulla' },
+          { label: 'Importa come copia', primary: true, action: () => activateImportedProject({ ...imported, id: createId('project'), createdAt: new Date().toISOString() }, { overwrite: false }) },
+          { label: 'Sostituisci progetto locale', action: () => activateImportedProject(imported, { overwrite: true }) },
+        ]
+        : [
+          { label: 'Annulla' },
+          { label: 'Importa progetto', primary: true, action: () => activateImportedProject(imported, { overwrite: false }) },
+        ],
+    });
   } catch (error) { toast(error.message, 'error'); }
   finally { event.target.value = ''; }
 });
+
+async function activateImportedProject(project, { overwrite = false } = {}) {
+  await persistProject();
+  await saveProject(project, { overwrite });
+  state.project = normalizeProject(project);
+  state.selectedId = null;
+  state.dirty = false;
+  setStoredProjectId(state.project.id);
+  if (map) { map.loadProject(state.project); map.setProjectView(state.project.settings.map); }
+  renderAll();
+  setSaveState('Salvato in locale');
+  setStatus('Progetto importato e salvato localmente');
+  toast(overwrite ? 'Progetto locale sostituito dopo conferma' : 'Progetto importato senza sovrascrivere dati locali', 'success');
+}
+
+async function switchToStoredProject(id) {
+  await persistProject();
+  const project = await loadProject(id);
+  if (!project) throw new Error('Il progetto selezionato non esiste più nell’archivio locale.');
+  state.project = normalizeProject(project);
+  state.selectedId = null;
+  state.dirty = false;
+  setStoredProjectId(state.project.id);
+  if (map) { map.loadProject(state.project); map.setProjectView(state.project.settings.map); }
+  renderAll();
+  setSaveState('Salvato in locale');
+  setStatus('Progetto aperto · ' + state.project.name);
+  toast('Aperto “' + state.project.name + '”', 'success');
+}
+
+async function removeStoredProject(id) {
+  const target = await loadProject(id);
+  if (!target) { toast('Il progetto è già stato eliminato.', 'error'); return; }
+  if (!confirm('Eliminare definitivamente “' + target.name + '” dall’archivio di questo browser? Questa operazione non può essere annullata.')) return;
+  const wasActive = state.project?.id === id;
+  if (wasActive) await persistProject();
+  await deleteProject(id);
+  if (wasActive) {
+    const remaining = await listProjects();
+    state.project = remaining[0] ? normalizeProject(remaining[0]) : createProject('Nuovo progetto FTTH');
+    state.selectedId = null;
+    setStoredProjectId(state.project.id);
+    if (map) { map.loadProject(state.project); map.setProjectView(state.project.settings.map); }
+    await saveProject(state.project, { overwrite: true });
+    state.dirty = false;
+    renderAll();
+  }
+  toast('Progetto eliminato', 'success');
+  if ($('#modal-dialog').open) $('#modal-dialog').close();
+  await openProjectLibrary();
+}
+
+async function openProjectLibrary() {
+  const projects = await listProjects();
+  const body = document.createElement('div');
+  body.className = 'project-library';
+  if (!projects.length) {
+    const empty = document.createElement('p');
+    empty.className = 'modal-copy';
+    empty.textContent = 'Nessun progetto salvato in questo browser.';
+    body.append(empty);
+  }
+  for (const project of projects) {
+    const row = document.createElement('div');
+    row.className = 'project-library-row';
+    const copy = document.createElement('div');
+    copy.className = 'project-library-copy';
+    const title = document.createElement('strong');
+    title.textContent = project.name || 'Progetto senza titolo';
+    const meta = document.createElement('small');
+    const changed = project.updatedAt ? new Date(project.updatedAt).toLocaleString('it-IT') : 'data non disponibile';
+    meta.textContent = (project.features?.length || 0) + ' elementi · ultima modifica ' + changed + (project.id === state.project?.id ? ' · APERTO' : '');
+    copy.append(title, meta);
+    const actions = document.createElement('div');
+    actions.className = 'project-library-actions';
+    const open = document.createElement('button');
+    open.className = 'button button-primary';
+    open.type = 'button';
+    open.textContent = project.id === state.project?.id ? 'Attivo' : 'Apri';
+    open.disabled = project.id === state.project?.id;
+    open.addEventListener('click', async () => {
+      try { await switchToStoredProject(project.id); $('#modal-dialog').close(); }
+      catch (error) { toast(error.message, 'error'); }
+    });
+    const remove = document.createElement('button');
+    remove.className = 'button button-danger-quiet';
+    remove.type = 'button';
+    remove.textContent = 'Elimina';
+    remove.addEventListener('click', () => removeStoredProject(project.id).catch(error => toast(error.message, 'error')));
+    actions.append(open, remove);
+    row.append(copy, actions);
+    body.append(row);
+  }
+  openModal({ eyebrow: 'ARCHIVIO LOCALE', title: 'Progetti salvati', body, buttons: [{ label: 'Chiudi', primary: true }] });
+}
 
 function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   $('#modal-eyebrow').textContent = eyebrow; $('#modal-title').textContent = title;
