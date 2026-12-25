@@ -67,6 +67,7 @@ Questo progetto è un prototipo di pianificazione, non un sistema di progettazio
 
 - [Architettura applicativa](docs/architecture.md)
 - [Modello dei dati](docs/data-model.md)
+- [Indagine sui pulsanti e sull'avvio dell'app](docs/button-runtime-investigation.md)
 
 ## Licenza
 
