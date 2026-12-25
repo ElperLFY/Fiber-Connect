@@ -9,7 +9,7 @@ if (
   !ol?.layer?.Tile || !ol?.layer?.Vector ||
   !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
   !ol?.format?.GeoJSON || !ol?.Overlay || !ol?.Feature || !ol?.geom?.LineString ||
-  !ol?.interaction?.Draw || !ol?.interaction?.Select ||
+  !ol?.interaction?.Draw || !ol?.interaction?.Select || !ol?.interaction?.Snap ||
   !ol?.events?.condition?.click ||
   !ol?.proj?.transform ||
   !ol?.style?.Style || !ol?.style?.Fill || !ol?.style?.Stroke
@@ -29,6 +29,7 @@ const Feature = ol.Feature;
 const LineString = ol.geom.LineString;
 const Draw = ol.interaction.Draw;
 const Select = ol.interaction.Select;
+const Snap = ol.interaction.Snap;
 const click = ol.events.condition.click;
 const transform = ol.proj.transform;
 const { Style, Fill, Stroke } = ol.style;
@@ -39,6 +40,8 @@ const layerForType = type => ASSET_TYPES[type]?.layer || 'civil';
 export class MapController {
   constructor({ target, onDrawEnd, onRoadPoint, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError }) {
     this.source = new VectorSource();
+    // Snapping is restricted to optical cable LineStrings in this dedicated source.
+    this.cableSnapSource = new VectorSource();
     this.osmSource = new OSM();
     this.baseLayer = new TileLayer({ source: this.osmSource, properties: { title: 'OpenStreetMap' } });
     this.satelliteSource = new XYZ({
@@ -90,6 +93,7 @@ export class MapController {
     this.osmSource.on('tileloaderror', () => this.onBasemapError?.('streets'));
     this.satelliteSource.on('tileloaderror', () => this.onBasemapError?.('satellite'));
     this.activeDraw = null;
+    this.snapInteraction = null;
     this.activeDrawingType = null;
     this.roadCoordinates = [];
     this.roadVertexOverlays = [];
@@ -182,6 +186,19 @@ export class MapController {
     });
     this.activeDraw = interaction;
     this.map.addInteraction(interaction);
+
+    // Point assets snap to the nearest location along an existing cable centre line.
+    // Add Snap after Draw so the drawing interaction receives adjusted map coordinates.
+    if (definition.geometry === 'Point' && this.cableSnapSource.getFeatures().length) {
+      this.snapInteraction = new Snap({
+        source: this.cableSnapSource,
+        pixelTolerance: 18,
+        vertex: false,
+        edge: true,
+      });
+      this.map.addInteraction(this.snapInteraction);
+    }
+
     this.selectInteraction.setActive(false);
     return definition;
   }
@@ -256,7 +273,9 @@ export class MapController {
 
   stopDrawing() {
     if (this.activeDraw) this.map.removeInteraction(this.activeDraw);
+    if (this.snapInteraction) this.map.removeInteraction(this.snapInteraction);
     this.activeDraw = null;
+    this.snapInteraction = null;
     this.activeDrawingType = null;
     this.clearRoadDraft();
     this.map.getViewport().style.cursor = '';
@@ -279,12 +298,25 @@ export class MapController {
     this.applyLayerVisibility();
   }
 
+  syncCableSnapSource() {
+    this.cableSnapSource.clear();
+    if (!this.visibleLayers.optical) return;
+
+    for (const feature of this.source.getFeatures()) {
+      if (feature.get('assetType') !== 'cable') continue;
+      const geometry = feature.getGeometry();
+      if (geometry?.getType() !== 'LineString') continue;
+      this.cableSnapSource.addFeature(new Feature({ geometry: geometry.clone() }));
+    }
+  }
+
   applyLayerVisibility() {
     for (const feature of this.source.getFeatures()) {
       const layer = feature.get('layer') || layerForType(feature.get('assetType'));
       feature.set('hiddenByLayer', !this.visibleLayers[layer]);
     }
     this.vectorLayer.setStyle(feature => feature.get('hiddenByLayer') ? new Style({ fill: new Fill({ color: 'rgba(0,0,0,0)' }), stroke: new Stroke({ color: 'rgba(0,0,0,0)', width: 0 }), image: undefined }) : featureStyle(feature, feature.get('assetId') === this.selectedFeature?.get('assetId')));
+    this.syncCableSnapSource();
   }
 
   updateFeature(asset) {
