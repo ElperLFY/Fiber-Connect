@@ -2,26 +2,26 @@ export const PROJECT_SCHEMA_VERSION = 1;
 export const APP_VERSION = '0.1.0';
 
 export const ASSET_TYPES = Object.freeze({
-  chamber: { label: 'Chamber', geometry: 'Point', layer: 'civil', symbol: '▦' },
-  cabinet: { label: 'Cabinet', geometry: 'Point', layer: 'civil', symbol: '▤' },
-  building: { label: 'Building', geometry: 'Point', layer: 'buildings', symbol: '▥' },
-  pole: { label: 'Pole', geometry: 'Point', layer: 'civil', symbol: '⊥' },
-  duct: { label: 'Duct route', geometry: 'LineString', layer: 'civil', symbol: '━' },
-  cable: { label: 'Optical cable', geometry: 'LineString', layer: 'optical', symbol: '〰' },
-  splice_closure: { label: 'Splice closure', geometry: 'Point', layer: 'optical', symbol: '◉' },
+  chamber: { label: 'Cameretta', geometry: 'Point', layer: 'civil', symbol: '▦' },
+  cabinet: { label: 'Armadio', geometry: 'Point', layer: 'civil', symbol: '▤' },
+  building: { label: 'Edificio', geometry: 'Point', layer: 'buildings', symbol: '▥' },
+  pole: { label: 'Palo', geometry: 'Point', layer: 'civil', symbol: '⊥' },
+  duct: { label: 'Percorso cavidotto', geometry: 'LineString', layer: 'civil', symbol: '━' },
+  cable: { label: 'Cavo ottico', geometry: 'LineString', layer: 'optical', symbol: '〰' },
+  splice_closure: { label: 'Giunto ottico', geometry: 'Point', layer: 'optical', symbol: '◉' },
   splitter: { label: 'Splitter', geometry: 'Point', layer: 'optical', symbol: '⑂' },
   pte: { label: 'PTE / ROE', geometry: 'Point', layer: 'optical', symbol: '▣' },
   olt: { label: 'OLT / POP', geometry: 'Point', layer: 'functional', symbol: '▥' },
 });
 
 export const RELATIONSHIP_TYPES = Object.freeze({
-  contains: 'Contains',
-  routes_through: 'Routes through',
-  connected: 'Connected to',
-  spliced_to: 'Spliced to',
-  terminates_at: 'Terminates at',
-  feeds: 'Feeds',
-  serves: 'Serves',
+  contains: 'Contiene',
+  routes_through: 'Passa attraverso',
+  connected: 'Connesso a',
+  spliced_to: 'Giuntato a',
+  terminates_at: 'Termina in',
+  feeds: 'Alimenta',
+  serves: 'Serve',
 });
 
 export function createId(prefix = 'fc') {
@@ -29,13 +29,13 @@ export function createId(prefix = 'fc') {
   return `${prefix}_${random}`;
 }
 
-export function createProject(name = 'Untitled project') {
+export function createProject(name = 'Progetto senza titolo') {
   const now = new Date().toISOString();
   return {
     schemaVersion: PROJECT_SCHEMA_VERSION,
     appVersion: APP_VERSION,
     id: createId('project'),
-    name: String(name).trim() || 'Untitled project',
+    name: String(name).trim() || 'Progetto senza titolo',
     description: '',
     createdAt: now,
     updatedAt: now,
@@ -53,7 +53,7 @@ export function createProject(name = 'Untitled project') {
 
 export function createFeature(type, geometry, properties = {}) {
   const definition = ASSET_TYPES[type];
-  if (!definition) throw new Error(`Unsupported asset type: ${type}`);
+  if (!definition) throw new Error(`Tipo di elemento non supportato: ${type}`);
   return {
     id: createId(type),
     type,
@@ -70,7 +70,7 @@ export function createFeature(type, geometry, properties = {}) {
 }
 
 export function createRelationship(from, to, kind, properties = {}) {
-  if (!RELATIONSHIP_TYPES[kind]) throw new Error(`Unsupported relationship type: ${kind}`);
+  if (!RELATIONSHIP_TYPES[kind]) throw new Error(`Tipo di relazione non supportato: ${kind}`);
   return {
     id: createId('rel'),
     from,
@@ -82,11 +82,11 @@ export function createRelationship(from, to, kind, properties = {}) {
 }
 
 export function normalizeProject(input) {
-  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('The selected file is not a valid project object.');
+  if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Il file selezionato non contiene un progetto valido.');
   if (input.schemaVersion !== PROJECT_SCHEMA_VERSION) {
     throw new Error(`Unsupported project schema version: ${input.schemaVersion ?? 'missing'}. This build supports version ${PROJECT_SCHEMA_VERSION}.`);
   }
-  if (!Array.isArray(input.features) || !Array.isArray(input.relationships)) throw new Error('Project is missing its features or relationships arrays.');
+  if (!Array.isArray(input.features) || !Array.isArray(input.relationships)) throw new Error('Nel progetto mancano gli elenchi degli elementi o delle relazioni.');
   const project = structuredClone(input);
   project.id ||= createId('project');
   project.name = String(project.name || 'Imported project').slice(0, 120);
@@ -95,7 +95,7 @@ export function normalizeProject(input) {
   project.metadata ||= { source: 'Imported project', notes: '' };
   for (const feature of project.features) {
     if (!feature || typeof feature.id !== 'string' || !ASSET_TYPES[feature.type] || !feature.geometry || !feature.properties) {
-      throw new Error('Project contains a malformed or unsupported asset record.');
+      throw new Error('Il progetto contiene un elemento non valido o non supportato.');
     }
     feature.properties.attributes ||= {};
     feature.properties.status ||= 'planned';
@@ -104,7 +104,7 @@ export function normalizeProject(input) {
   }
   for (const relationship of project.relationships) {
     if (!relationship || typeof relationship.id !== 'string' || !RELATIONSHIP_TYPES[relationship.kind]) {
-      throw new Error('Project contains a malformed or unsupported relationship record.');
+      throw new Error('Il progetto contiene una relazione non valida o non supportata.');
     }
   }
   project.updatedAt = new Date().toISOString();
