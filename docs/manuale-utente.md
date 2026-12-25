@@ -136,11 +136,13 @@ Le relazioni rappresentano il collegamento logico o funzionale tra due elementi.
 | **Alimenta** | Un nodo fornisce servizio o segnale a un altro nodo. |
 | **Serve** | Un elemento o nodo serve un altro elemento o un'area rappresentata. |
 
-La vicinanza sulla mappa non crea automaticamente una relazione: bisogna registrarla esplicitamente. La relazione è un'informazione del modello e non verifica da sola la continuità fisica delle fibre o la compatibilità tecnica dei componenti.
+La vicinanza sulla mappa non crea automaticamente una relazione: bisogna registrarla esplicitamente. Le relazioni descrivono la connettività tra gli elementi del modello, ma non verificano la continuità fibra per fibra, le giunzioni effettive nel contenitore o la compatibilità tecnica dei componenti.
+
+Per modellare una **giunzione ottica reale**, disegna ogni tratta come un Cavo ottico distinto e posiziona un **Giunto ottico** nel punto in cui le tratte si incontrano. Seleziona il primo cavo e crea **Giuntato a → Giunto ottico**; ripeti dal giunto verso ogni altro cavo che deve proseguire. Il giunto diventa un nodo passivo e bidirezionale di continuità: il percorso ottico può attraversare **cavo A → giunto → cavo B** senza trasformare i due cavi in un unico elemento. Le tratte mantengono geometrie, lunghezze e attributi indipendenti. Per rappresentare una continuità cartografica chiara, colloca il punto del giunto in corrispondenza dell'estremità delle tratte. Non usare **Alimenta** per simulare la fusione fisica dei cavi: Alimenta descrive la sequenza funzionale della rete; Giuntato a descrive la giunzione. Il giunto non è uno splitter né un gateway IP: è un punto passivo di transito ottico nel grafo del progetto.
 
 Per l'esercitazione FTTH, la relazione **Alimenta** è direzionale: va impostata dall'elemento a monte verso quello a valle. I cavi devono essere modellati come elementi intermedi della catena, non soltanto come linee disegnate vicino ai nodi. La sequenza didattica richiesta è: OLT → cavo primario → armadio → splitter → cavo distribuzione → PTE/ROE → cavo derivazione → accesso edificio.
 
-La scheda **Relazioni** elenca tutti i collegamenti del progetto.
+La scheda **Relazioni** elenca tutti i collegamenti del progetto e permette di eliminare una singola relazione con il comando **Elimina**. La rimozione non cancella i due elementi collegati: elimina soltanto quel collegamento. La stessa azione è disponibile accanto a ogni relazione nell'ispettore dell'elemento selezionato. Dopo la conferma, il punteggio e la verifica vengono aggiornati sul progetto corrente.
 
 ## 7. Esercitazione FTTH, punteggio e chilometraggi
 
@@ -156,7 +158,7 @@ L'esercitazione propone una topologia di riferimento a splitting distribuito, ut
 4. **Splitter → cavo di distribuzione → PTE/ROE**: disegna il secondo tratto ottico e imposta *Tipologia cavo = Distribuzione*.
 5. **PTE/ROE → cavo di derivazione → accesso edificio**: disegna il tratto finale e imposta *Tipologia cavo = Derivazione utente*. L'accesso edificio è un punto distinto dalla sagoma dell'edificio.
 
-Per ogni passaggio seleziona il primo elemento, premi **Aggiungi relazione**, seleziona quello successivo e imposta **Alimenta**. Il verso è importante: l'alimentazione deve procedere dalla centrale verso l'utente. Se vuoi modellare la posa in infrastruttura civile, aggiungi un cavidotto e una relazione **Contiene** dal cavo al cavidotto. Un PCN è facoltativo nel modello generico: se lo inserisci, collegalo alla centrale OLT con **Connesso a**.
+Per ogni passaggio funzionale seleziona il primo elemento, premi **Aggiungi relazione**, seleziona quello successivo e imposta **Alimenta**. Il verso è importante: l'alimentazione deve procedere dalla centrale verso l'utente. Quando una tratta è suddivisa in più cavi fisici, collega i segmenti attraverso un **Giunto ottico** usando **Giuntato a**: il percorso FTTH e la verifica della sequenza possono attraversare il giunto senza richiedere un collegamento Alimenta fra i segmenti. Se vuoi modellare la posa in infrastruttura civile, aggiungi un cavidotto e una relazione **Contiene** dal cavo al cavidotto. Un PCN è facoltativo nel modello generico: se lo inserisci, collegalo alla centrale OLT con **Connesso a**.
 
 ### Come viene calcolato il punteggio
 
