@@ -1,14 +1,23 @@
 import { ASSET_TYPES, RELATIONSHIP_TYPES, createFeature, createProject, createRelationship, normalizeProject } from './core/schema.js';
 import { saveProject, loadProject, listProjects } from './core/store.js';
-import { MapController } from './map/MapController.js';
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath } from './network/graph.js';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 
 const $ = selector => document.querySelector(selector);
-const $$ = selector => [...document.querySelectorAll(selector)];
-const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false };
+const $ = selector => [...document.querySelectorAll(selector)];
+function bind(selector, eventName, handler) {
+  const element = $(selector);
+  if (!element) {
+    console.error(`[Fiber-Connect] Controllo ${selector} non trovato: evento ${eventName} non registrato.`);
+    return false;
+  }
+  element.addEventListener(eventName, handler);
+  return true;
+}
+const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null };
+let map = null;
 const STATUS_LABELS = Object.freeze({ planned: 'Pianificato', surveyed: 'Rilevato', designed: 'Progettato', installed: 'Installato', verified: 'Verificato', blocked: 'Bloccato' });
 function statusLabel(value) { return STATUS_LABELS[value] || value || 'Non definito'; }
 function setMobilePanel(panel) {
@@ -27,33 +36,50 @@ function setMobilePanel(panel) {
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(refreshMap);
   else refreshMap();
 }
-const map = new MapController({
-  target: 'map',
-  onDrawEnd: handleDrawEnd,
-  onSelect: renderInspector,
-  onPointerMove: coordinate => { $('#coordinate-readout').textContent = `Lon ${coordinate[0].toFixed(5)} · Lat ${coordinate[1].toFixed(5)}`; },
-  onViewChange: zoom => { $('#zoom-readout').textContent = `Scala ${Number(zoom).toFixed(1)}`; },
-  onBasemapChange: mode => {
-    const button = $('#basemap-toggle-button');
-    const attribution = $('#map-attribution');
-    if (button) {
-      button.textContent = mode === 'satellite' ? 'Mappa' : 'Satellite';
-      button.title = mode === 'satellite' ? 'Passa alla mappa stradale' : 'Passa alla vista satellitare';
-    }
-    if (attribution) {
-      attribution.innerHTML = mode === 'satellite'
-        ? 'Immagini: Esri, Vantor, Earthstar Geographics e GIS User Community'
-        : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
-    }
-  },
-  onBasemapError: mode => {
-    if (state.lastBasemapError === mode) return;
-    state.lastBasemapError = mode;
-    toast(mode === 'satellite'
-      ? 'Immagini satellitari non disponibili: controlla la connessione o torna alla mappa stradale.'
-      : 'Cartografia stradale non disponibile: controlla la connessione o prova la vista satellitare.', 'error');
-  },
-});
+async function initializeMapController() {
+  try {
+    const { MapController } = await import('./map/MapController.js');
+  map = new MapController({
+    target: 'map',
+    onDrawEnd: handleDrawEnd,
+    onSelect: renderInspector,
+    onPointerMove: coordinate => { $('#coordinate-readout').textContent = `Lon ${coordinate[0].toFixed(5)} · Lat ${coordinate[1].toFixed(5)}`; },
+    onViewChange: zoom => { $('#zoom-readout').textContent = `Scala ${Number(zoom).toFixed(1)}`; },
+    onBasemapChange: mode => {
+      const button = $('#basemap-toggle-button');
+      const attribution = $('#map-attribution');
+      if (button) {
+        button.textContent = mode === 'satellite' ? 'Mappa' : 'Satellite';
+        button.title = mode === 'satellite' ? 'Passa alla mappa stradale' : 'Passa alla vista satellitare';
+      }
+      if (attribution) {
+        attribution.innerHTML = mode === 'satellite'
+          ? 'Immagini: Esri, Vantor, Earthstar Geographics e GIS User Community'
+          : '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>';
+      }
+    },
+    onBasemapError: mode => {
+      if (state.lastBasemapError === mode) return;
+      state.lastBasemapError = mode;
+      toast(mode === 'satellite'
+        ? 'Immagini satellitari non disponibili: controlla la connessione o torna alla mappa stradale.'
+        : 'Cartografia stradale non disponibile: controlla la connessione o prova la vista satellitare.', 'error');
+    },
+  });
+    return true;
+  } catch (error) {
+    state.mapError = error;
+    console.error('[Fiber-Connect] Inizializzazione della mappa non riuscita; la gestione del progetto resta disponibile.', error);
+    const title = $('#empty-map-hint strong');
+    const message = $('#empty-map-hint span');
+    if (title) title.textContent = 'Mappa non disponibile';
+    if (message) message.textContent = 'La cartografia non è stata caricata. Puoi comunque usare i pannelli e gestire il progetto.';
+    setStatus('Mappa non disponibile · controlla la connessione e ricarica');
+    toast(`Mappa non disponibile: ${error?.message || 'errore nel caricamento dei moduli cartografici'}`, 'error');
+    return false;
+  }
+}
+
 
 function setStatus(message) { $('#status-message').textContent = message; }
 function toast(message, type = '') {
@@ -68,7 +94,7 @@ function markDirty(message = 'Modifiche in attesa') {
   if (!state.project) return;
   state.dirty = true;
   state.project.updatedAt = new Date().toISOString();
-  state.project.settings.map = map.getProjectView();
+  if (map) state.project.settings.map = map.getProjectView();
   setSaveState('Modifiche non salvate', 'saving');
   setStatus(message);
   clearTimeout(state.saveTimer);
@@ -78,7 +104,7 @@ function markDirty(message = 'Modifiche in attesa') {
 async function persistProject() {
   if (!state.project) return;
   try {
-    state.project.settings.map = map.getProjectView();
+    if (map) state.project.settings.map = map.getProjectView();
     await saveProject(state.project);
     state.dirty = false;
     setSaveState('Salvato in locale');
@@ -90,6 +116,7 @@ async function persistProject() {
 }
 
 async function boot() {
+  const mapReady = await initializeMapController();
   try {
     const projects = await listProjects();
     const previousId = localStorage.getItem('fiber-connect-current-project');
@@ -107,18 +134,18 @@ async function boot() {
         basemap: 'streets',
       };
     }
-    map.loadProject(state.project); map.setProjectView(state.project.settings.map);
+    if (map) { map.loadProject(state.project); map.setProjectView(state.project.settings.map); }
     await persistProject();
   } catch (error) {
     console.warn('Archivio locale non disponibile: verrà usato un progetto temporaneo.', error);
     state.project = createProject('Progetto FTTH senza titolo');
-    map.loadProject(state.project);
+    if (map) map.loadProject(state.project);
     setSaveState('Solo sessione', 'error');
   }
   localStorage.setItem('fiber-connect-current-project', state.project.id);
   renderAll();
   setStatus('Pronto · Seleziona un elemento o inizia a disegnare');
-  requestAnimationFrame(() => map.updateSize());
+  if (map && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => map.updateSize());
 }
 
 function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); updateEmptyHint(); }
@@ -143,6 +170,7 @@ function renderAssetCounts() {
 function updateEmptyHint() { $('#empty-map-hint').classList.toggle('hidden', state.project.features.length > 0); }
 
 function handleDrawEnd(drawn) {
+  if (!map) return;
   const feature = createFeature(drawn.type, drawn.geometry, { attributes: defaultAttributes(drawn.type) });
   state.project.features.push(feature);
   state.drawingType = null; map.stopDrawing(); map.loadProject(state.project); map.selectById(feature.id);
@@ -161,6 +189,7 @@ function defaultAttributes(type) {
 }
 function startDrawing(type) {
   if (!state.project) return;
+  if (!map) { toast('Disegno non disponibile: la mappa non è stata caricata.', 'error'); return; }
   if (window.matchMedia('(max-width: 780px)').matches) setMobilePanel('map');
   state.drawingType = type; state.activeMode = 'draw';
   map.startDrawing(type);
@@ -175,7 +204,7 @@ function finishDrawingUI() {
   $('#draw-hint').textContent = 'Scegli un elemento e tocca la mappa. Per i percorsi servono almeno due punti; fai doppio tocco per terminare.';
   $$('.asset-button').forEach(button => button.classList.remove('active'));
 }
-function cancelDrawing() { state.drawingType = null; map.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
+function cancelDrawing() { state.drawingType = null; map?.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
 
 function renderInspector(id) {
   state.selectedId = id;
@@ -274,7 +303,7 @@ function renderFeatureRelationships(id) {
   }
 }
 
-$('#inspector-form').addEventListener('submit', event => {
+bind('#inspector-form', 'submit', event => {
   event.preventDefault();
   const feature = state.project.features.find(item => item.id === state.selectedId); if (!feature) return;
   feature.properties.label = $('#feature-label').value.trim() || ASSET_TYPES[feature.type].label;
@@ -285,17 +314,17 @@ $('#inspector-form').addEventListener('submit', event => {
     const value = input.type === 'number' ? (input.value === '' ? null : Number(input.value)) : input.value;
     feature.properties.attributes[field] = value;
   }
-  feature.updatedAt = new Date().toISOString(); map.updateFeature(feature); renderInspector(feature.id); markDirty('Proprietà elemento aggiornate'); toast('Proprietà salvate', 'success');
+  feature.updatedAt = new Date().toISOString(); map?.updateFeature(feature); renderInspector(feature.id); markDirty('Proprietà elemento aggiornate'); toast('Proprietà salvate', 'success');
 });
-$('#delete-feature-button').addEventListener('click', () => {
+bind('#delete-feature-button', 'click', () => {
   const feature = state.project.features.find(item => item.id === state.selectedId); if (!feature) return;
   if (!confirm(`Eliminare “${feature.properties.label}” e le relative relazioni? L’operazione non può essere annullata.`)) return;
   const id = feature.id;
   state.project.features = state.project.features.filter(item => item.id !== id);
   state.project.relationships = state.project.relationships.filter(item => item.from !== id && item.to !== id);
-  state.selectedId = null; map.loadProject(state.project); renderAll(); markDirty('Elemento eliminato'); toast('Elemento eliminato');
+  state.selectedId = null; map?.loadProject(state.project); renderAll(); markDirty('Elemento eliminato'); toast('Elemento eliminato');
 });
-$('#clear-selection-button').addEventListener('click', () => map.clearSelection());
+bind('#clear-selection-button', 'click', () => map.clearSelection());
 
 $$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
 document.addEventListener('click', event => {
@@ -304,10 +333,10 @@ document.addEventListener('click', event => {
   event.preventDefault();
   setMobilePanel(button.dataset.mobilePanel);
 });
-$('#cancel-draw-button').addEventListener('click', cancelDrawing);
-$('#drawing-cancel-small').addEventListener('click', cancelDrawing);
-$('#finish-draw-button').addEventListener('click', () => {
-  if (state.drawingType && ['LineString', 'Polygon'].includes(ASSET_TYPES[state.drawingType].geometry)) {
+bind('#cancel-draw-button', 'click', cancelDrawing);
+bind('#drawing-cancel-small', 'click', cancelDrawing);
+bind('#finish-draw-button', 'click', () => {
+  if (map && state.drawingType && ['LineString', 'Polygon'].includes(ASSET_TYPES[state.drawingType].geometry)) {
     map.finishDrawing();
     if (state.drawingType) { state.drawingType = null; finishDrawingUI(); }
   }
@@ -316,24 +345,30 @@ document.addEventListener('keydown', event => { if (event.key === 'Escape' && st
 
 $$('[data-map-mode]').forEach(button => button.addEventListener('click', () => {
   if (state.drawingType) cancelDrawing();
+  if (!map) { toast('Modalità mappa non disponibile: cartografia non caricata.', 'error'); return; }
   state.activeMode = button.dataset.mapMode; map.setMode(state.activeMode);
   $$('[data-map-mode]').forEach(item => item.classList.toggle('active', item === button));
   setStatus(state.activeMode === 'pan' ? 'Modalità spostamento · trascina la mappa' : 'Modalità selezione · tocca un elemento');
 }));
-$$('[data-layer]').forEach(input => input.addEventListener('change', () => map.setLayerVisibility(input.dataset.layer, input.checked)));
-$('#all-layers-button').addEventListener('click', () => $$('[data-layer]').forEach(input => { input.checked = true; map.setLayerVisibility(input.dataset.layer, true); }));
-$('#zoom-in-button').addEventListener('click', () => map.zoomBy(1));
-$('#zoom-out-button').addEventListener('click', () => map.zoomBy(-1));
-$('#north-button').addEventListener('click', () => map.resetNorth());
-$('#fit-button').addEventListener('click', () => { map.fitProject(); setStatus('Inquadratura adattata agli elementi del progetto'); });
+$('[data-layer]').forEach(input => input.addEventListener('change', () => {
+  if (map) map.setLayerVisibility(input.dataset.layer, input.checked);
+  else toast('Livelli non disponibili: la mappa non è stata caricata.', 'error');
+}));
+bind('#all-layers-button', 'click', () => $('[data-layer]').forEach(input => { input.checked = true; if (map) map.setLayerVisibility(input.dataset.layer, true); }));
+bind('#zoom-in-button', 'click', () => map ? map.zoomBy(1) : toast('Mappa non disponibile.', 'error'));
+bind('#zoom-out-button', 'click', () => map ? map.zoomBy(-1) : toast('Mappa non disponibile.', 'error'));
+bind('#north-button', 'click', () => map ? map.resetNorth() : toast('Mappa non disponibile.', 'error'));
+bind('#fit-button', 'click', () => { if (!map) { toast('Mappa non disponibile.', 'error'); return; } map.fitProject(); setStatus('Inquadratura adattata agli elementi del progetto'); });
 
-$('#basemap-toggle-button').addEventListener('click', () => {
+bind('#basemap-toggle-button', 'click', () => {
+  if (!map) { toast('Mappa non disponibile.', 'error'); return; }
   const next = map.getBasemap() === 'satellite' ? 'streets' : 'satellite';
   map.setBasemap(next);
   markDirty(next === 'satellite' ? 'Vista satellitare attivata' : 'Mappa stradale attivata');
 });
 
 async function loadPalermoScenario() {
+  if (!map) { toast('Scenario non caricabile: la mappa non è stata caricata.', 'error'); return; }
   const button = $('#load-palermo-scenario-button');
   if (button?.disabled) return;
   if (button) { button.disabled = true; button.textContent = 'Caricamento dati…'; }
@@ -382,21 +417,21 @@ async function loadPalermoScenario() {
   }
 }
 
-$('#load-palermo-scenario-button').addEventListener('click', loadPalermoScenario);
-$('#mobile-new-project-button').addEventListener('click', () => $('#new-project-button').click());
-$('#mobile-open-project-button').addEventListener('click', () => $('#open-project-button').click());
-$('#mobile-export-project-button').addEventListener('click', () => $('#export-project-button').click());
-$('#mobile-export-csv-button').addEventListener('click', () => $('#export-csv-button').click());
+bind('#load-palermo-scenario-button', 'click', loadPalermoScenario);
+bind('#mobile-new-project-button', 'click', () => $('#new-project-button').click());
+bind('#mobile-open-project-button', 'click', () => $('#open-project-button').click());
+bind('#mobile-export-project-button', 'click', () => $('#export-project-button').click());
+bind('#mobile-export-csv-button', 'click', () => $('#export-csv-button').click());
 
-$('#export-project-button').addEventListener('click', () => { exportProjectFile(state.project); setStatus('Progetto JSON esportato'); toast('Progetto esportato'); });
-$('#export-csv-button').addEventListener('click', () => { exportAssetCsv(state.project); toast('Registro elementi esportato'); });
-$('#open-project-button').addEventListener('click', () => $('#project-file-input').click());
-$('#project-file-input').addEventListener('change', async event => {
+bind('#export-project-button', 'click', () => { exportProjectFile(state.project); setStatus('Progetto JSON esportato'); toast('Progetto esportato'); });
+bind('#export-csv-button', 'click', () => { exportAssetCsv(state.project); toast('Registro elementi esportato'); });
+bind('#open-project-button', 'click', () => $('#project-file-input').click());
+bind('#project-file-input', 'change', async event => {
   const file = event.target.files?.[0]; if (!file) return;
   try {
     const imported = await importProjectFile(file);
     if (!confirm(`Importare “${imported.name}” come progetto corrente? Il progetto attuale resterà salvato nell’elenco locale.`)) return;
-    state.project = imported; state.selectedId = null; map.loadProject(imported); map.setProjectView(imported.settings.map);
+    state.project = imported; state.selectedId = null; if (map) { map.loadProject(imported); map.setProjectView(imported.settings.map); }
     localStorage.setItem('fiber-connect-current-project', imported.id); await persistProject(); renderAll(); toast('Progetto importato', 'success');
   } catch (error) { toast(error.message, 'error'); }
   finally { event.target.value = ''; }
@@ -413,8 +448,8 @@ function openModal({ eyebrow = 'PROGETTO', title, body, buttons = [] }) {
   }
   $('#modal-dialog').showModal();
 }
-$('#modal-close-button').addEventListener('click', () => $('#modal-dialog').close());
-$('#new-project-button').addEventListener('click', () => {
+bind('#modal-close-button', 'click', () => $('#modal-dialog').close());
+bind('#new-project-button', 'click', () => {
   const wrap = document.createElement('div'); wrap.className = 'modal-field';
   const label = document.createElement('label'); label.textContent = 'Nome progetto';
   const input = document.createElement('input'); input.className = 'text-input'; input.id = 'new-project-name'; input.value = 'Nuovo progetto FTTH'; input.maxLength = 120; label.htmlFor = input.id; wrap.append(label, input);
@@ -422,19 +457,19 @@ $('#new-project-button').addEventListener('click', () => {
     { label: 'Annulla' },
     { label: 'Crea progetto', primary: true, action: async () => {
       await persistProject(); const project = createProject(input.value); state.project = project; state.selectedId = null;
-      map.loadProject(project); map.setProjectView(project.settings.map); localStorage.setItem('fiber-connect-current-project', project.id); await persistProject(); renderAll(); toast('Nuovo progetto creato', 'success');
+      if (map) { map.loadProject(project); map.setProjectView(project.settings.map); } localStorage.setItem('fiber-connect-current-project', project.id); await persistProject(); renderAll(); toast('Nuovo progetto creato', 'success');
     } },
   ] });
   input.focus(); input.select();
 });
-$('#rename-project-button').addEventListener('click', () => {
+bind('#rename-project-button', 'click', () => {
   const wrap = document.createElement('div'); wrap.className = 'modal-field'; const label = document.createElement('label'); label.textContent = 'Nome progetto';
   const input = document.createElement('input'); input.className = 'text-input'; input.value = state.project.name; input.maxLength = 120; wrap.append(label, input);
   openModal({ title: 'Rinomina progetto', body: wrap, buttons: [{ label: 'Annulla' }, { label: 'Salva nome', primary: true, action: () => { state.project.name = input.value.trim() || 'Progetto senza titolo'; renderProjectName(); markDirty('Progetto rinominato'); } }] });
 });
 
-$('#validate-button').addEventListener('click', runValidation);
-$('#open-validation-button').addEventListener('click', runValidation);
+bind('#validate-button', 'click', runValidation);
+bind('#open-validation-button', 'click', runValidation);
 function runValidation() {
   state.lastValidation = validateProject(state.project);
   const counts = { error: 0, warning: 0, info: 0 }; state.lastValidation.forEach(issue => counts[issue.severity]++);
@@ -448,14 +483,14 @@ function runValidation() {
     const mark = document.createElement('span'); mark.className = `issue-mark ${issue.severity}`; mark.textContent = issue.severity.toUpperCase();
     const copy = document.createElement('div'); const title = document.createElement('strong'); title.textContent = issue.title;
     const description = document.createElement('p'); description.textContent = `${issue.code} · ${issue.message}`; copy.append(title, description); row.append(mark, copy);
-    if (issue.featureId) row.addEventListener('click', () => { $('#modal-dialog').close(); map.selectById(issue.featureId); });
+    if (issue.featureId) row.addEventListener('click', () => { $('#modal-dialog').close(); if (map) map.selectById(issue.featureId); else toast('Mappa non disponibile.', 'error'); });
     list.append(row);
   }
   body.append(list); openModal({ eyebrow: 'CONTROLLI TECNICI', title: 'Rapporto di verifica', body, buttons: [{ label: 'Chiudi', primary: true }] });
   setStatus(`Verifica completata · ${counts.error} errori, ${counts.warning} avvisi`);
 }
 
-$('#open-asset-list-button').addEventListener('click', () => {
+bind('#open-asset-list-button', 'click', () => {
   const body = document.createElement('div');
   const table = document.createElement('table'); table.className = 'modal-table';
   const head = document.createElement('thead'); head.innerHTML = '<tr><th>ELEMENTO</th><th>TIPO</th><th>STATO</th></tr>'; table.append(head);
@@ -464,12 +499,12 @@ $('#open-asset-list-button').addEventListener('click', () => {
     const tr = document.createElement('tr'); const name = document.createElement('td'); name.textContent = feature.properties.label;
     const type = document.createElement('td'); type.textContent = ASSET_TYPES[feature.type].label;
     const status = document.createElement('td'); status.textContent = statusLabel(feature.properties.status); tr.append(name, type, status);
-    tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { $('#modal-dialog').close(); map.selectById(feature.id); }); tbody.append(tr);
+    tr.style.cursor = 'pointer'; tr.addEventListener('click', () => { $('#modal-dialog').close(); if (map) map.selectById(feature.id); else toast('Mappa non disponibile.', 'error'); }); tbody.append(tr);
   }
   if (!state.project.features.length) { const tr = document.createElement('tr'); const td = document.createElement('td'); td.colSpan = 3; td.textContent = 'Il progetto non contiene ancora elementi.'; tr.append(td); tbody.append(tr); }
   table.append(tbody); body.append(table); openModal({ title: 'Registro elementi', body, buttons: [{ label: 'Esporta CSV', action: () => exportAssetCsv(state.project) }, { label: 'Chiudi', primary: true }] });
 });
-$('#open-relations-button').addEventListener('click', () => {
+bind('#open-relations-button', 'click', () => {
   const body = document.createElement('div'); const table = document.createElement('table'); table.className = 'modal-table';
   table.innerHTML = '<thead><tr><th>DA</th><th>RELAZIONE</th><th>A</th></tr></thead>';
   const tbody = document.createElement('tbody'); const byId = new Map(state.project.features.map(feature => [feature.id, feature]));
@@ -480,7 +515,7 @@ $('#open-relations-button').addEventListener('click', () => {
   table.append(tbody); body.append(table); openModal({ title: 'Relazioni di rete', body, buttons: [{ label: 'Chiudi', primary: true }] });
 });
 
-$('#add-relationship-button').addEventListener('click', () => {
+bind('#add-relationship-button', 'click', () => {
   if (!state.selectedId) return;
   const candidates = state.project.features.filter(feature => feature.id !== state.selectedId);
   if (!candidates.length) { toast('Aggiungi un altro elemento prima di creare una relazione.'); return; }
@@ -505,6 +540,6 @@ window.FiberConnect = Object.freeze({
   findOpticalPath: (from, to) => findPath(state.project, from, to, { opticalOnly: true }),
 });
 
-window.addEventListener('resize', () => map.updateSize());
+window.addEventListener('resize', () => map?.updateSize());
 window.addEventListener('beforeunload', event => { if (state.dirty) { event.preventDefault(); event.returnValue = ''; } });
 boot();
