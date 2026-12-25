@@ -41,7 +41,7 @@ export class MapController {
     this.map = new Map({
       target,
       layers: [this.baseLayer, this.satelliteLayer, this.vectorLayer],
-      view: new View({ center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'), zoom: 18, minZoom: 2, maxZoom: 22 }),
+      view: new View({ center: transform([13.35712, 38.12016], 'EPSG:4326', 'EPSG:3857'), zoom: 17, minZoom: 2, maxZoom: 22 }),
       controls: [],
     });
     this.onDrawEnd = onDrawEnd;
