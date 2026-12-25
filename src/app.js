@@ -57,7 +57,7 @@ function setMobilePanel(panel) {
 }
 async function initializeMapController() {
   try {
-    const { MapController } = await import('./map/MapController.js?v=20261225-view-promise-fix-01');
+    const { MapController } = await import('./map/MapController.js?v=20261225-road-ab-overlay-cleanup-01');
   map = new MapController({
     target: 'map',
     onDrawEnd: handleDrawEnd,
@@ -89,10 +89,6 @@ async function initializeMapController() {
   } catch (error) {
     state.mapError = error;
     console.error('[Fiber-Connect] Inizializzazione della mappa non riuscita; la gestione del progetto resta disponibile.', error);
-    const title = $('#empty-map-hint strong');
-    const message = $('#empty-map-hint span');
-    if (title) title.textContent = 'Mappa non disponibile';
-    if (message) message.textContent = 'La cartografia non è stata caricata. Puoi comunque usare i pannelli e gestire il progetto.';
     setStatus('Mappa non disponibile · controlla la connessione e ricarica');
     toast(`Mappa non disponibile: ${error?.message || 'errore nel caricamento dei moduli cartografici'}`, 'error');
     return false;
@@ -180,7 +176,7 @@ async function boot() {
   setStatus(mapReady && map ? 'Pronto · Seleziona un elemento o inizia a disegnare' : 'Progetto pronto · Mappa non disponibile');
 }
 
-function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); updateEmptyHint(); }
+function renderAll() { renderProjectName(); renderStats(); renderAssetCounts(); renderInspector(state.selectedId); }
 function renderProjectName() {
   $('#project-name-top').textContent = state.project.name;
   $('#project-name-side').textContent = state.project.name;
@@ -199,7 +195,6 @@ function renderAssetCounts() {
   for (const feature of state.project.features) counts[ASSET_TYPES[feature.type]?.layer || 'civil']++;
   for (const [layer, count] of Object.entries(counts)) $(`#layer-count-${layer}`).textContent = count;
 }
-function updateEmptyHint() { $('#empty-map-hint').classList.toggle('hidden', state.project.features.length > 0); }
 
 function handleDrawEnd(drawn) {
   if (!map) return;
@@ -225,15 +220,25 @@ function startDrawing(type) {
   if (window.matchMedia('(max-width: 900px)').matches) setMobilePanel('map');
   state.drawingType = type; state.activeMode = 'draw';
   map.startDrawing(type);
-  $('#drawing-banner-text').textContent = `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · ${ASSET_TYPES[type].geometry === 'Point' ? 'tocca la mappa per posizionare' : 'tocca per aggiungere punti, doppio tocco per terminare'}`;
+  const isPoint = ASSET_TYPES[type].geometry === 'Point';
+  const isRoad = type === 'road';
+  $('#drawing-banner-text').textContent = isPoint
+    ? `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · tocca la mappa per posizionare`
+    : isRoad
+      ? 'Disegno: strada · seleziona A e poi B (segmento rettilineo)'
+      : `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · aggiungi punti, poi termina`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
-  $('#draw-hint').textContent = ASSET_TYPES[type].geometry === 'Point' ? 'Tocca la mappa per posizionare l’elemento.' : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
+  $('#draw-hint').textContent = isPoint
+    ? 'Tocca la mappa per posizionare l’elemento.'
+    : isRoad
+      ? 'Strada: tocca il punto iniziale A e poi il punto finale B. Il segmento si completa automaticamente.'
+      : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
   $$('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
   setStatus(`Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
 }
 function finishDrawingUI() {
   $('#drawing-banner').classList.add('hidden'); $('#cancel-draw-button').disabled = true;
-  $('#draw-hint').textContent = 'Scegli un elemento e tocca la mappa. Per i percorsi servono almeno due punti; fai doppio tocco per terminare.';
+  $('#draw-hint').textContent = 'Strade: due punti A–B. Cavidotti e cavi: aggiungi più punti e termina il percorso.';
   $$('.asset-button').forEach(button => button.classList.remove('active'));
 }
 function cancelDrawing() { state.drawingType = null; map?.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
