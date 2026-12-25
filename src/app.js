@@ -15,7 +15,7 @@ function setMobilePanel(panel) {
   const workspace = $('.workspace');
   if (!workspace) return;
   workspace.dataset.mobilePanel = panel;
-  $('.mobile-nav-button').forEach(button => {
+  $$('.mobile-nav-button').forEach(button => {
     const active = button.dataset.mobilePanel === panel;
     button.classList.toggle('active', active);
     button.setAttribute('aria-pressed', String(active));
@@ -149,13 +149,13 @@ function startDrawing(type) {
   $('#drawing-banner-text').textContent = `Disegno: ${ASSET_TYPES[type].label.toLowerCase()} · ${ASSET_TYPES[type].geometry === 'Point' ? 'tocca la mappa per posizionare' : 'tocca per aggiungere punti, doppio tocco per terminare'}`;
   $('#drawing-banner').classList.remove('hidden'); $('#cancel-draw-button').disabled = false;
   $('#draw-hint').textContent = ASSET_TYPES[type].geometry === 'Point' ? 'Tocca la mappa per posizionare l’elemento.' : 'Tocca per aggiungere punti al percorso. Fai doppio tocco o premi Termina.';
-  $$('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
+  $$$('.asset-button').forEach(button => button.classList.toggle('active', button.dataset.drawType === type));
   setStatus(`Disegno: ${ASSET_TYPES[type].label.toLowerCase()}`);
 }
 function finishDrawingUI() {
   $('#drawing-banner').classList.add('hidden'); $('#cancel-draw-button').disabled = true;
   $('#draw-hint').textContent = 'Scegli un elemento e tocca la mappa. Per i percorsi servono almeno due punti; fai doppio tocco per terminare.';
-  $$('.asset-button').forEach(button => button.classList.remove('active'));
+  $$$('.asset-button').forEach(button => button.classList.remove('active'));
 }
 function cancelDrawing() { state.drawingType = null; map.stopDrawing(); finishDrawingUI(); setStatus('Disegno annullato'); }
 
@@ -253,8 +253,8 @@ $('#delete-feature-button').addEventListener('click', () => {
 });
 $('#clear-selection-button').addEventListener('click', () => map.clearSelection());
 
-$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
-$('.mobile-nav-button').forEach(button => button.addEventListener('click', () => setMobilePanel(button.dataset.mobilePanel)));
+$$('[data-draw-type]').forEach(button => button.addEventListener('click', () => startDrawing(button.dataset.drawType)));
+$$('.mobile-nav-button').forEach(button => button.addEventListener('click', () => setMobilePanel(button.dataset.mobilePanel)));
 $('#cancel-draw-button').addEventListener('click', cancelDrawing);
 $('#drawing-cancel-small').addEventListener('click', cancelDrawing);
 $('#finish-draw-button').addEventListener('click', () => {
@@ -265,14 +265,14 @@ $('#finish-draw-button').addEventListener('click', () => {
 });
 document.addEventListener('keydown', event => { if (event.key === 'Escape' && state.drawingType) cancelDrawing(); });
 
-$$('[data-map-mode]').forEach(button => button.addEventListener('click', () => {
+$$$('[data-map-mode]').forEach(button => button.addEventListener('click', () => {
   if (state.drawingType) cancelDrawing();
   state.activeMode = button.dataset.mapMode; map.setMode(state.activeMode);
-  $$('[data-map-mode]').forEach(item => item.classList.toggle('active', item === button));
+  $$$('[data-map-mode]').forEach(item => item.classList.toggle('active', item === button));
   setStatus(state.activeMode === 'pan' ? 'Modalità spostamento · trascina la mappa' : 'Modalità selezione · tocca un elemento');
 }));
-$$('[data-layer]').forEach(input => input.addEventListener('change', () => map.setLayerVisibility(input.dataset.layer, input.checked)));
-$('#all-layers-button').addEventListener('click', () => $$('[data-layer]').forEach(input => { input.checked = true; map.setLayerVisibility(input.dataset.layer, true); }));
+$$$('[data-layer]').forEach(input => input.addEventListener('change', () => map.setLayerVisibility(input.dataset.layer, input.checked)));
+$('#all-layers-button').addEventListener('click', () => $$$('[data-layer]').forEach(input => { input.checked = true; map.setLayerVisibility(input.dataset.layer, true); }));
 $('#zoom-in-button').addEventListener('click', () => map.zoomBy(1));
 $('#zoom-out-button').addEventListener('click', () => map.zoomBy(-1));
 $('#north-button').addEventListener('click', () => map.resetNorth());
