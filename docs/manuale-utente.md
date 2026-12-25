@@ -40,7 +40,7 @@ Il pannello destro mostra le proprietà dell'elemento selezionato. Su smartphone
 | **Armadio** | Punto | Rappresenta un armadio di rete, ad esempio un punto di distribuzione, aggregazione o permutazione. |
 | **Accesso edificio** | Punto | Indica il punto geografico d'ingresso della rete in un edificio. Non rappresenta il perimetro dell'edificio. |
 | **Sagoma edificio** | Poligono | Rappresenta l'impronta a terra dell'edificio. Il contorno si disegna con almeno tre vertici. |
-| **Strada** | Linea A–B | Rappresenta un asse o segmento stradale di riferimento. La geometria manuale è un segmento rettilineo definito da due punti. |
+| **Strada** | Linea continua multi-vertice | Rappresenta l'asse stradale. Una singola strada può contenere due o più vertici in sequenza, anche lungo una curva. |
 | **Palo** | Punto | Rappresenta un sostegno della rete aerea o un punto di supporto. |
 | **Percorso cavidotto** | Linea | Rappresenta il tracciato di un'infrastruttura civile interrata o canalizzata. Può avere più vertici. |
 | **Cavo ottico** | Linea | Rappresenta il percorso geografico di un cavo in fibra. Può avere più vertici e attributi tecnici come numero di fibre, categoria e modalità di posa. |
@@ -56,18 +56,18 @@ La geometria descrive **dove si trova** l'elemento. Non crea automaticamente col
 ### Elementi puntuali
 Seleziona Cameretta, Armadio, Accesso edificio, Palo, Giunto ottico, Splitter, PTE/ROE o OLT/POP, quindi fai un singolo clic/tocco sulla posizione desiderata. L'elemento viene creato e può essere modificato nel pannello Dettagli.
 
-### Strade: mirino fisso e acquisizione A–B
-La strada usa una modalità dedicata, diversa dal disegno delle altre linee:
+### Strade: tracciamento continuo con mirino centrale
+La strada è una singola geometria lineare che può contenere molti vertici. Il disegno è continuo: non si apre alcuna finestra o menu fra un punto e l'altro.
 
 1. Seleziona **Strada**. Compare un mirino fisso al centro dell'area cartografica.
-2. **Trascina la mappa** fino a portare il punto iniziale della strada sotto il centro del mirino. Il mirino non si trascina: resta fermo sullo schermo mentre la cartografia scorre sotto di esso.
-3. Premi **Fissa punto A**. La posizione geografica del punto A viene acquisita e resta indicata sulla mappa con un contrassegno **A**.
-4. Trascina ancora la mappa fino a portare il punto finale sotto il mirino.
-5. Premi **Fissa punto B**. Fiber-Connect crea automaticamente il segmento rettilineo A–B.
+2. **Trascina la mappa** per portare il primo punto desiderato sotto il mirino. Il mirino resta fermo sullo schermo mentre la cartografia scorre sotto di esso.
+3. Tocca/clicca la mappa una volta: viene registrato il vertice **A** e compare il relativo marcatore.
+4. Trascina di nuovo la mappa per allineare il punto successivo al mirino, quindi tocca/clicca ancora: viene aggiunto **B**. La linea provvisoria collega immediatamente A e B.
+5. Continua nello stesso modo per aggiungere **C, D, E…**. Il numero di vertici viene aggiornato nel banner; il pulsante finale mostra il conteggio, per esempio **Termina (5)**.
 
-Non serve attivare **Sposta**: durante il disegno della strada la mappa è già trascinabile. Se i punti A e B risultano quasi coincidenti, l'applicazione chiede di spostare la mappa e acquisire un punto B distinto. Per interrompere il comando usa **Annulla disegno** o il tasto **Esc**.
+Un trascinamento sposta la cartografia e non aggiunge vertici; un tap/click aggiunge un punto. Quando il tracciato è completo, premi **Termina una sola volta**. Fiber-Connect salva tutti i vertici in ordine come **un'unica geometria LineString e un solo elemento Strada**, dall'inizio alla fine. Non vengono creati segmenti separati per ogni coppia di punti.
 
-Questa modalità è utile per posizionare gli estremi con precisione in un punto stabile dello schermo, in particolare su smartphone. Il segmento non segue automaticamente le curve della strada: per una strada curva occorrono più segmenti A–B separati, oppure una geometria importata in futuro tramite un apposito strumento GIS.
+Non serve attivare **Sposta**: la mappa è già trascinabile durante il tracciamento. Per annullare l'intero disegno usa **Annulla disegno** o il tasto **Esc**. Servono almeno due vertici per terminare la strada.
 
 ### Cavidotti e cavi ottici
 Seleziona **Percorso cavidotto** o **Cavo ottico**, quindi clicca/tocca i vertici successivi del percorso. Servono almeno due punti. Premi **Termina** nel banner oppure fai doppio clic per concludere la linea. Diversamente dalle strade, queste geometrie possono contenere più vertici e quindi seguire percorsi non rettilinei.
@@ -78,8 +78,7 @@ Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il p
 ### Annullare o concludere un disegno
 - **Annulla disegno** interrompe il comando corrente senza salvare l'elemento.
 - **Esc** annulla il disegno corrente.
-- **Termina** conclude una linea o un poligono multi-vertice.
-- Le strade si completano con **Fissa punto A** e **Fissa punto B**; non usano il comando Termina.
+- **Termina** conclude una strada, un cavidotto, un cavo ottico o un poligono. Per una strada lo usi una sola volta, dopo aver aggiunto tutti i vertici.
 
 ## 4. Livelli cartografici
 
