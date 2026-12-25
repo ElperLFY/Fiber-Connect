@@ -122,3 +122,36 @@ test('a splice closure with fewer than two cable sections is reported as incompl
   ));
   assert.equal(findings.some(issue => issue.severity === 'error'), false);
 });
+
+
+test('contains selection stores the cable as the source and the selected duct as the container', async () => {
+  const { orientRelationshipEndpoints } = await import('../src/network/graph.js');
+  const project = createProject();
+  const duct = createFeature('duct', line(), { attributes: { capacity: 1 } });
+  const cableA = createFeature('cable', line(), { attributes: { fiberCount: 24 } });
+  const cableB = createFeature('cable', line(), { attributes: { fiberCount: 24 } });
+  project.features.push(duct, cableA, cableB);
+
+  for (const cable of [cableA, cableB]) {
+    const endpoints = orientRelationshipEndpoints(duct, cable, 'contains');
+    project.relationships.push(createRelationship(endpoints.from, endpoints.to, 'contains'));
+  }
+
+  const findings = validateProject(project);
+  assert.ok(findings.some(issue => issue.code === 'CAPACITY_EXCEEDED'));
+  assert.equal(findings.some(issue => issue.code === 'CONTAINS_TARGET_TYPE'), false);
+});
+
+test('a splitter with an incoming feeds relation is connected without making feeds bidirectional', () => {
+  const project = createProject();
+  const olt = createFeature('olt', point());
+  const splitter = createFeature('splitter', point());
+  project.features.push(olt, splitter);
+  project.relationships.push(createRelationship(olt.id, splitter.id, 'feeds'));
+
+  assert.equal(validateProject(project).some(issue =>
+    issue.code === 'UNCONNECTED_SPLITTER' && issue.featureId === splitter.id
+  ), false);
+  assert.deepEqual(findPath(project, olt.id, splitter.id), [olt.id, splitter.id]);
+  assert.equal(findPath(project, splitter.id, olt.id), null);
+});
