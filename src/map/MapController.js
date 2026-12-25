@@ -1,16 +1,17 @@
-import Map from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/Map.js';
-import View from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/View.js';
-import TileLayer from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/layer/Tile.js';
-import VectorLayer from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/layer/Vector.js';
-import OSM from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/OSM.js';
-import XYZ from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/XYZ.js';
-import VectorSource from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/source/Vector.js';
-import GeoJSON from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/format/GeoJSON.js';
-import Draw from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/interaction/Draw.js';
-import Select from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/interaction/Select.js';
-import { click } from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/events/condition.js';
-import { transform } from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/proj.js';
-import { Style, Fill, Stroke } from 'https://cdn.jsdelivr.net/npm/ol@10.11.0/style.js';
+// esm.sh rewrites OpenLayers' transitive npm imports (including "rbush") to browser-resolvable URLs.
+import Map from 'https://esm.sh/ol@10.11.0/Map.js';
+import View from 'https://esm.sh/ol@10.11.0/View.js';
+import TileLayer from 'https://esm.sh/ol@10.11.0/layer/Tile.js';
+import VectorLayer from 'https://esm.sh/ol@10.11.0/layer/Vector.js';
+import OSM from 'https://esm.sh/ol@10.11.0/source/OSM.js';
+import XYZ from 'https://esm.sh/ol@10.11.0/source/XYZ.js';
+import VectorSource from 'https://esm.sh/ol@10.11.0/source/Vector.js';
+import GeoJSON from 'https://esm.sh/ol@10.11.0/format/GeoJSON.js';
+import Draw from 'https://esm.sh/ol@10.11.0/interaction/Draw.js';
+import Select from 'https://esm.sh/ol@10.11.0/interaction/Select.js';
+import { click } from 'https://esm.sh/ol@10.11.0/events/condition.js';
+import { transform } from 'https://esm.sh/ol@10.11.0/proj.js';
+import { Style, Fill, Stroke } from 'https://esm.sh/ol@10.11.0/style.js';
 import { ASSET_TYPES } from '../core/schema.js';
 import { featureStyle } from './styles.js';
 
