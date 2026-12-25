@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-test('le iterazioni su collezioni DOM usano querySelectorAll', async () => {
+test('le iterazioni sulle collezioni DOM usano querySelectorAll', async () => {
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
 
   assert.equal(app.includes('$$$('), false, 'non deve esistere un helper $$$');
@@ -24,14 +24,38 @@ test('le iterazioni su collezioni DOM usano querySelectorAll', async () => {
   assert.deepEqual(invalidLoops, [], 'querySelector non può essere usato come collezione');
 });
 
-test('gli eventi del menu progetto e dello scenario sono collegati', async () => {
+test('ogni associazione statica è protetta da bind e punta a un elemento esistente', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
-  assert.ok(app.includes("$('#rename-project-button').addEventListener('click'"));
-  assert.ok(app.includes("$('#load-palermo-scenario-button').addEventListener('click'"));
+  const htmlIds = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+  const boundIds = [...app.matchAll(/bind\('#([^']+)'/g)].map(match => match[1]);
+  const missingIds = [...new Set(boundIds.filter(id => !htmlIds.has(id)))];
+
+  assert.ok(app.includes('function bind(selector, eventName, handler)'));
+  assert.ok(app.includes('if (!element) {'));
+  assert.deepEqual(missingIds, [], 'un binding punta a un id che non esiste in index.html');
+  assert.equal(/\$\(['"]#[^'"]+['"]\)\.addEventListener/.test(app), false,
+    'i listener statici non devono agganciarsi direttamente a un elemento nullable');
+  assert.ok(app.lastIndexOf('boot();') > app.indexOf("bind('#add-relationship-button'"),
+    'i listener devono essere registrati prima dell’avvio asincrono');
 });
 
+test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti', async () => {
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
-test('la barra mobile presenta le cinque sezioni italiane e instrada i tocchi', async () => {
+  assert.equal(app.includes("import { MapController } from './map/MapController.js'"), false,
+    'MapController non deve essere una dipendenza statica del modulo principale');
+  assert.ok(app.includes("await import('./map/MapController.js')"),
+    'MapController deve essere caricato in modo dinamico');
+  assert.ok(app.includes('catch (error) {'));
+  assert.ok(app.includes('state.mapError = error'));
+  assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=major-fix-20261225"></script>'));
+  assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
+});
+
+test('la barra mobile ha cinque schede e resta disponibile anche senza cartografia', async () => {
   const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const css = await readFile(new URL('../styles/aqua.css', import.meta.url), 'utf8');
@@ -39,17 +63,21 @@ test('la barra mobile presenta le cinque sezioni italiane e instrada i tocchi', 
   const navEnd = html.indexOf('</nav>', navStart);
   const nav = navStart >= 0 && navEnd >= 0 ? html.slice(navStart, navEnd + 6) : '';
   const labels = nav.split('<small>').slice(1).map(fragment => fragment.split('</small>')[0]);
+  const panelStart = app.indexOf('function setMobilePanel');
+  const panelEnd = app.indexOf('async function initializeMapController', panelStart);
+  const panelFunction = app.slice(panelStart, panelEnd);
 
   assert.deepEqual(labels, ['Mappa', 'Aggiungi', 'Livelli', 'Dettagli', 'Esporta']);
   assert.ok(nav.includes('data-mobile-panel="data"'));
   assert.ok(nav.includes('aria-controls="mobile-export-panel"'));
   assert.ok(app.includes("document.addEventListener('click', event =>"));
   assert.ok(app.includes("event.target?.closest?.('.mobile-nav-button')"));
-  const panelFunction = app.slice(app.indexOf('function setMobilePanel'), app.indexOf('const map = new MapController'));
-  const selectorLoop = panelFunction.split(String.fromCharCode(10)).find(line => line.includes('.mobile-nav-button') && line.includes('.forEach'));
-  assert.ok(selectorLoop?.trim().startsWith("$$("), 'la funzione deve usare querySelectorAll');
+  assert.ok(panelFunction.includes("workspace.dataset.mobilePanel = panel"));
+  assert.ok(panelFunction.includes("if (!map) return"));
+  assert.ok(css.includes('@media(max-width:900px)'));
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel'));
   assert.ok(css.includes('.workspace[data-mobile-panel="data"] .left-panel [data-mobile-section="data"]'));
   assert.ok(css.includes('.mobile-nav{position:relative;z-index:40;'));
+  assert.ok(css.includes('pointer-events:auto;touch-action:manipulation'));
   assert.ok(html.includes('lang="it"'));
 });
