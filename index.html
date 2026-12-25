@@ -70,7 +70,9 @@
             <div class="asset-grid">
               <button class="asset-button" data-draw-type="chamber"><span class="asset-symbol symbol-chamber">▦</span><span>Cameretta</span></button>
               <button class="asset-button" data-draw-type="cabinet"><span class="asset-symbol symbol-cabinet">▤</span><span>Armadio</span></button>
-              <button class="asset-button" data-draw-type="building"><span class="asset-symbol symbol-building">▥</span><span>Edificio</span></button>
+              <button class="asset-button" data-draw-type="building"><span class="asset-symbol symbol-building">▥</span><span>Accesso edificio</span></button>
+              <button class="asset-button" data-draw-type="building_footprint"><span class="asset-symbol symbol-building">▧</span><span>Sagoma edificio</span></button>
+              <button class="asset-button" data-draw-type="road"><span class="asset-symbol symbol-duct">═</span><span>Strada</span></button>
               <button class="asset-button" data-draw-type="pole"><span class="asset-symbol symbol-pole">⊥</span><span>Palo</span></button>
               <button class="asset-button" data-draw-type="duct"><span class="asset-symbol symbol-duct">━</span><span>Percorso cavidotto</span></button>
               <button class="asset-button" data-draw-type="cable"><span class="asset-symbol symbol-cable">〰</span><span>Cavo ottico</span></button>
@@ -93,6 +95,13 @@
 
           <section class="panel-section" data-mobile-section="data">
             <div class="section-heading"><span>DATI PROGETTO</span></div>
+            <div class="scenario-card">
+              <span class="scenario-tag">SCENARIO REALE</span>
+              <strong>Palermo · Teatro Massimo</strong>
+              <p>Carica gli assi stradali e le sagome degli edifici da OpenStreetMap. Poi passa alla vista satellitare per pianificare i percorsi.</p>
+              <button class="button button-primary button-full" id="load-palermo-scenario-button" type="button">Carica scenario di Palermo</button>
+              <small>Area pubblica · Piazza Giuseppe Verdi</small>
+            </div>
             <button class="nav-row" id="open-validation-button"><span class="nav-icon">✓</span><span>Rapporto di verifica</span><span class="nav-chevron">›</span></button>
             <button class="nav-row" id="open-asset-list-button"><span class="nav-icon">☷</span><span>Registro elementi</span><span class="nav-chevron">›</span></button>
             <button class="nav-row" id="open-relations-button"><span class="nav-icon">⌘</span><span>Relazioni</span><span class="nav-chevron">›</span></button>
@@ -107,20 +116,21 @@
           <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
         </div>
         <div class="map-top-right map-overlay">
+          <button class="map-control" id="basemap-toggle-button" title="Passa alla vista satellitare">Satellite</button>
           <button class="map-control" id="zoom-in-button" title="Ingrandisci">+</button>
           <button class="map-control" id="zoom-out-button" title="Riduci">−</button>
           <button class="map-control" id="north-button" title="Ripristina orientamento nord">N</button>
         </div>
         <div class="map-bottom-left map-overlay">
-          <span class="map-attribution">© OpenStreetMap contributors</span>
+          <span class="map-attribution" id="map-attribution">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></span>
         </div>
         <div class="map-bottom-right map-overlay">
-          <span class="map-scale" id="map-scale">Scale unavailable</span>
+          <span class="map-scale" id="map-scale">Scala —</span>
         </div>
         <div class="empty-map-hint" id="empty-map-hint">
           <div class="empty-map-icon">⌖</div>
-          <strong>La mappa è ancora vuota</strong>
-          <span>Apri Aggiungi, scegli un elemento e posizionalo sulla mappa.</span>
+          <strong>Area di pianificazione</strong>
+          <span>Carica lo scenario di Palermo oppure aggiungi strade, edifici e infrastrutture.</span>
         </div>
         <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Drawing asset</span><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button">×</button></div>
       </section>
