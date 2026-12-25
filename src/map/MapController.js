@@ -9,9 +9,9 @@ if (
   !ol?.layer?.Tile || !ol?.layer?.Vector ||
   !ol?.source?.OSM || !ol?.source?.XYZ || !ol?.source?.Vector ||
   !ol?.format?.GeoJSON || !ol?.Overlay || !ol?.Feature || !ol?.geom?.LineString ||
-  !ol?.interaction?.Draw || !ol?.interaction?.Select || !ol?.interaction?.Snap ||
+  !ol?.interaction?.Draw || !ol?.interaction?.Select || !ol?.interaction?.Snap || !ol?.interaction?.Modify ||
   !ol?.events?.condition?.click ||
-  !ol?.proj?.transform ||
+  !ol?.proj?.transform || !ol?.proj?.transformExtent ||
   !ol?.style?.Style || !ol?.style?.Fill || !ol?.style?.Stroke
 ) {
   throw new Error('OpenLayers 10.11.0 non è stato caricato correttamente.');
@@ -30,15 +30,17 @@ const LineString = ol.geom.LineString;
 const Draw = ol.interaction.Draw;
 const Select = ol.interaction.Select;
 const Snap = ol.interaction.Snap;
+const Modify = ol.interaction.Modify;
 const click = ol.events.condition.click;
 const transform = ol.proj.transform;
+const transformExtent = ol.proj.transformExtent;
 const { Style, Fill, Stroke } = ol.style;
 
 const format = new GeoJSON();
 const layerForType = type => ASSET_TYPES[type]?.layer || 'civil';
 
 export class MapController {
-  constructor({ target, onDrawEnd, onRoadPoint, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError }) {
+  constructor({ target, onDrawEnd, onRoadPoint, onSelect, onPointerMove, onViewChange, onBasemapChange, onBasemapError, onGeometryChange, onHistoryChange }) {
     this.source = new VectorSource();
     // Snapping is restricted to optical cable LineStrings in this dedicated source.
     this.cableSnapSource = new VectorSource();
@@ -89,11 +91,18 @@ export class MapController {
     this.onViewChange = onViewChange;
     this.onBasemapChange = onBasemapChange;
     this.onBasemapError = onBasemapError;
+    this.onGeometryChange = onGeometryChange;
+    this.onHistoryChange = onHistoryChange;
     this.basemap = 'streets';
     this.osmSource.on('tileloaderror', () => this.onBasemapError?.('streets'));
     this.satelliteSource.on('tileloaderror', () => this.onBasemapError?.('satellite'));
     this.activeDraw = null;
     this.snapInteraction = null;
+    this.modifySnapInteraction = null;
+    this.geometryEditing = false;
+    this.geometryHistory = [];
+    this.geometryRedoHistory = [];
+    this.modifyStartSnapshot = null;
     this.activeDrawingType = null;
     this.roadCoordinates = [];
     this.roadVertexOverlays = [];
@@ -112,6 +121,34 @@ export class MapController {
       this.onSelect?.(feature?.get('assetId') || null);
     });
     this.map.addInteraction(this.selectInteraction);
+    this.modifyInteraction = new Modify({
+      features: this.selectInteraction.getFeatures(),
+      pixelTolerance: 10,
+    });
+    this.modifyInteraction.setActive(false);
+    this.modifyInteraction.on('modifystart', event => {
+      this.modifyStartSnapshot = new Map();
+      event.features.forEach(feature => {
+        const id = feature.get('assetId');
+        if (id) this.modifyStartSnapshot.set(id, this.serializeGeometry(feature));
+      });
+    });
+    this.modifyInteraction.on('modifyend', event => {
+      const changes = [];
+      event.features.forEach(feature => {
+        const id = feature.get('assetId');
+        const before = this.modifyStartSnapshot?.get(id);
+        const after = this.serializeGeometry(feature);
+        if (id && before && JSON.stringify(before) !== JSON.stringify(after)) changes.push({ id, before, after });
+      });
+      this.modifyStartSnapshot = null;
+      if (!changes.length) return;
+      this.geometryHistory.push(changes);
+      this.geometryRedoHistory = [];
+      this.onGeometryChange?.(changes.map(change => ({ id: change.id, geometry: change.after })));
+      this.notifyHistoryChange();
+    });
+    this.map.addInteraction(this.modifyInteraction);
     this.map.on('pointermove', event => {
       if (event.dragging) return;
       const lonLat = transform(event.coordinate, 'EPSG:3857', 'EPSG:4326');
@@ -151,6 +188,10 @@ export class MapController {
         console.warn(`Could not display asset ${asset.id}`, error);
       }
     }
+    this.setGeometryEditing(false);
+    this.geometryHistory = [];
+    this.geometryRedoHistory = [];
+    this.notifyHistoryChange();
     this.applyLayerVisibility();
     this.clearSelection();
   }
@@ -188,13 +229,13 @@ export class MapController {
     this.activeDraw = interaction;
     this.map.addInteraction(interaction);
 
-    // Point assets snap to the nearest location along an existing cable centre line.
-    // Add Snap after Draw so the drawing interaction receives adjusted map coordinates.
-    if (definition.geometry === 'Point' && this.cableSnapSource.getFeatures().length) {
+    // Snap points and line vertices/edges to visible cables, ducts and chambers.
+    // Snap is registered after Draw so it adjusts pointer coordinates before Draw consumes them.
+    if (this.cableSnapSource.getFeatures().length) {
       this.snapInteraction = new Snap({
         source: this.cableSnapSource,
         pixelTolerance: 18,
-        vertex: false,
+        vertex: true,
         edge: true,
       });
       this.map.addInteraction(this.snapInteraction);
@@ -290,6 +331,7 @@ export class MapController {
   }
 
   setMode(mode) {
+    this.setGeometryEditing(false);
     if (mode === 'pan') {
       this.stopDrawing();
       this.selectInteraction.setActive(false);
@@ -332,7 +374,12 @@ export class MapController {
     const existing = this.source.getFeatures().find(feature => feature.get('assetId') === asset.id);
     if (!existing) return;
     existing.set('label', asset.properties.label);
+    if (asset.geometry) existing.setGeometry(format.readGeometry(asset.geometry, {
+      dataProjection: 'EPSG:4326',
+      featureProjection: 'EPSG:3857',
+    }));
     existing.changed();
+    this.syncCableSnapSource();
   }
 
   removeFeature(id) {
@@ -342,6 +389,7 @@ export class MapController {
   }
 
   clearSelection() {
+    this.setGeometryEditing(false);
     this.selectInteraction.getFeatures().clear();
     this.selectedFeature = null;
     this.onSelect?.(null);
@@ -365,6 +413,94 @@ export class MapController {
     }
     if (Number.isFinite(mapSettings?.zoom)) this.map.getView().setZoom(mapSettings.zoom);
     this.setBasemap(mapSettings?.basemap || 'streets');
+  }
+
+  getCurrentExtent4326() {
+    const size = this.map.getSize();
+    if (!size) throw new Error('La mappa non ha ancora una dimensione valida.');
+    const extent3857 = this.map.getView().calculateExtent(size);
+    const extent4326 = transformExtent(extent3857, 'EPSG:3857', 'EPSG:4326');
+    return { west: extent4326[0], south: extent4326[1], east: extent4326[2], north: extent4326[3] };
+  }
+
+  serializeGeometry(feature) {
+    return format.writeGeometryObject(feature.getGeometry(), {
+      featureProjection: 'EPSG:3857',
+      dataProjection: 'EPSG:4326',
+    });
+  }
+
+  notifyHistoryChange() {
+    this.onHistoryChange?.({
+      canUndo: this.geometryHistory.length > 0,
+      canRedo: this.geometryRedoHistory.length > 0,
+      geometryEditing: this.geometryEditing,
+    });
+  }
+
+  setGeometryEditing(enabled) {
+    if (!enabled) {
+      this.geometryEditing = false;
+      this.modifyInteraction?.setActive(false);
+      if (this.modifySnapInteraction) {
+        this.map.removeInteraction(this.modifySnapInteraction);
+        this.modifySnapInteraction = null;
+      }
+      this.selectInteraction?.setActive(true);
+      this.notifyHistoryChange();
+      return true;
+    }
+    if (!this.selectedFeature || this.selectedFeature.get('hiddenByLayer')) return false;
+    this.stopDrawing();
+    this.geometryEditing = true;
+    this.selectInteraction.setActive(false);
+    this.modifyInteraction.setActive(true);
+    if (this.cableSnapSource.getFeatures().length) {
+      this.modifySnapInteraction = new Snap({
+        source: this.cableSnapSource,
+        pixelTolerance: 18,
+        vertex: true,
+        edge: true,
+      });
+      this.map.addInteraction(this.modifySnapInteraction);
+    }
+    this.notifyHistoryChange();
+    return true;
+  }
+
+  undoGeometry() {
+    const changes = this.geometryHistory.pop();
+    if (!changes) return false;
+    this.geometryRedoHistory.push(changes);
+    this.applyGeometryHistory(changes, 'before');
+    this.notifyHistoryChange();
+    return true;
+  }
+
+  redoGeometry() {
+    const changes = this.geometryRedoHistory.pop();
+    if (!changes) return false;
+    this.geometryHistory.push(changes);
+    this.applyGeometryHistory(changes, 'after');
+    this.notifyHistoryChange();
+    return true;
+  }
+
+  applyGeometryHistory(changes, key) {
+    const updates = [];
+    for (const change of changes) {
+      const feature = this.source.getFeatures().find(item => item.get('assetId') === change.id);
+      if (!feature) continue;
+      const geometry = change[key];
+      feature.setGeometry(format.readGeometry(geometry, {
+        dataProjection: 'EPSG:4326',
+        featureProjection: 'EPSG:3857',
+      }));
+      feature.changed();
+      updates.push({ id: change.id, geometry });
+    }
+    if (updates.length) this.onGeometryChange?.(updates);
+    this.syncCableSnapSource();
   }
 
   getProjectView() {
