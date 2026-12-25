@@ -176,5 +176,6 @@ export class MapController {
 
   zoomBy(delta) { this.map.getView().animate({ zoom: this.map.getView().getZoom() + delta, duration: 180 }); }
   resetNorth() { this.map.getView().animate({ rotation: 0, duration: 180 }); }
+  updateSize() { this.map.updateSize(); }
   getResolution() { return this.map.getView().getResolution(); }
 }
