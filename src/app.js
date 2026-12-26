@@ -830,7 +830,8 @@ function openMaterialReport() {
     ['Voce', 'Quantità', 'Unità'],
     [
       ['Strade', totals.roadKm.toFixed(3), 'km'],
-      ['Cavi ottici', totals.cableKm.toFixed(3), 'km'],
+      ['Cavi ottici (incl. montanti 3D)', totals.cableKm.toFixed(3), 'km'],
+      ['di cui montanti verticali 3D', totals.verticalCableKm.toFixed(3), 'km'],
       ['Cavidotti', totals.ductKm.toFixed(3), 'km'],
       ['Capacità fibra posata', totals.fibreKm.toFixed(3), 'fibra-km'],
       ['Cavi', totals.cableCount, 'pezzi'],
@@ -841,8 +842,11 @@ function openMaterialReport() {
       ['PTE / ROE', totals.ptes, 'pezzi'],
     ],
   ));
-  reportSection(body, 'Cavi per categoria e fibre', ['Categoria', 'Fibre', 'Tratte', 'Lunghezza', 'Fibra-km'],
-    report.cableGroups.map(item => [item.category, item.fibres, item.count, item.lengthKm.toFixed(3) + ' km', item.fibreKm.toFixed(3)]));
+  reportSection(body, 'Cavi per categoria e fibre', ['Categoria', 'Fibre', 'Tratte', 'Lunghezza totale', 'di cui verticale 3D', 'Fibra-km'],
+    report.cableGroups.map(item => [
+      item.category, item.fibres, item.count, item.lengthKm.toFixed(3) + ' km',
+      item.verticalLengthKm.toFixed(3) + ' km', item.fibreKm.toFixed(3),
+    ]));
   reportSection(body, 'Cavidotti per materiale e diametro', ['Materiale', 'Diametro', 'Tratte', 'Lunghezza'],
     report.ductGroups.map(item => [item.material, item.diameter, item.count, item.lengthKm.toFixed(3) + ' km']));
   const note = document.createElement('p');
