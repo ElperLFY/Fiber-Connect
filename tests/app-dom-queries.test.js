@@ -84,7 +84,8 @@ test('the map workspace exposes a separate 3D building camera and floor-by-floor
   assert.ok(controller.includes('ExtrudeGeometry'));
   const touchOrbit = await readFile(new URL('../src/map/touchOrbit.js', import.meta.url), 'utf8');
   assert.ok(touchOrbit.includes("event.pointerType !== 'touch'"));
-  assert.ok(touchOrbit.includes('controls.rotateSpeed = activeTouchPointers.size ? -normalRotateSpeed : normalRotateSpeed'));
+  assert.ok(touchOrbit.includes('const reflectedPageX = startX - (event.pageX - startX)'));
+  assert.ok(touchOrbit.includes('touchStartX.size !== 1'));
   assert.ok(app.includes("setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', false)"));
   assert.ok(app.includes("setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', true)"));
   assert.ok(controller.includes('setReachedFloor(floor)'));
