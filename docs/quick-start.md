@@ -22,6 +22,15 @@ Non è un caricamento di un'immagine: vengono importati oggetti vettoriali che p
 
 Le geometrie OSM non sono un rilievo certificato. Verifica confini, accessi, posizioni e condizioni sul campo prima di usarle per un progetto esecutivo.
 
+### Creare un montante ottico in 3D
+
+1. Disegna o importa una **Sagoma edificio** e controlla i campi **Numero piani** e **Altezza**.
+2. Seleziona la sagoma e premi **3D** sulla mappa.
+3. Premi **Aggiungi passaggio al piano successivo** per estendere il cavo un livello per volta.
+4. Premi **Salva Cavo ottico 3D**. Tornando alla mappa, il montante è un normale Cavo ottico 2D; selezionandolo puoi riaprire la camera per visualizzarne il profilo.
+
+La vista 3D usa un'altezza stimata di 3 m per piano quando manca uno dei due dati verticali; segnala le stime. Se mancano sia piani sia altezza, inserisci prima almeno uno di questi valori. La geometria cartografica è la proiezione in pianta, mentre quote e livelli restano in 'verticalProfile3D'. Il modello non ricostruisce vani scala o cavedi interni.
+
 ### Stimare le porte del PTE in base al fabbricato
 
 Dopo aver importato gli edifici OSM, seleziona un PTE: Fiber-Connect cerca la sagoma che lo contiene oppure quella più vicina entro 15 m. Seleziona poi la sagoma associata e inserisci il numero di piani e le UI per piano; il pulsante **🎲 Randomizza unità** può generare una simulazione. Tornando sul PTE, vedrai le porte utente necessarie confrontate con quelle dichiarate. Per dati reali, sostituisci sempre la simulazione con il numero di unità rilevato.
