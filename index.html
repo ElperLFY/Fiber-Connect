@@ -9,6 +9,14 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/ol@10.11.0/ol.css" />
   <link rel="stylesheet" href="./styles/main.css?v=20261225-building-capacity-01" />
   <link rel="stylesheet" href="./styles/aqua.css?v=20261225-building-capacity-01" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body>
   <div class="app-shell">
@@ -152,6 +160,7 @@
           <div class="map-title"><span class="map-title-icon">⌖</span><div><strong>Mappa della rete</strong><small>Area geografica</small></div></div>
         </div>
         <div class="map-top-right map-overlay">
+          <button class="map-control" id="building-3d-open-button" title="Apri la camera 3D della sagoma edificio selezionata">3D</button>
           <button class="map-control" id="basemap-toggle-button" title="Immagini Esri · uso non commerciale salvo licenza">Satellite</button>
           <button class="map-control" id="zoom-in-button" title="Ingrandisci">+</button>
           <button class="map-control" id="zoom-out-button" title="Riduci">−</button>
@@ -164,6 +173,28 @@
           <span class="map-scale" id="map-scale">Scala —</span>
         </div>
         <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="undo-cable-point-button" class="text-button hidden" type="button" aria-label="Rimuovi l’ultimo punto del cavo ottico" title="Rimuovi l’ultimo punto del cavo ottico">↶ Indietro</button><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
+        <section class="building-3d-workspace hidden" id="building-3d-workspace" aria-label="Camera 3D edificio">
+          <canvas id="building-3d-canvas" aria-label="Modello tridimensionale dell'edificio e del montante ottico"></canvas>
+          <header class="building-3d-header">
+            <div class="building-3d-heading">
+              <span>MODALITÀ 3D · VISTA EDIFICIO</span>
+              <strong id="building-3d-building-name">Edificio selezionato</strong>
+            </div>
+            <button class="button button-outline" id="building-3d-close-button" type="button">↙ Torna alla mappa 2D</button>
+          </header>
+          <aside class="building-3d-panel">
+            <div class="section-heading">MONTANTE OTTICO</div>
+            <p class="building-3d-description" id="building-3d-description">Il modello usa la sagoma, il numero di piani e l'altezza dichiarata.</p>
+            <div class="building-3d-stats" id="building-3d-stats"></div>
+            <div class="section-heading">PERCORSO PIANO PER PIANO</div>
+            <ol class="building-3d-floor-list" id="building-3d-floor-list"></ol>
+            <button class="button button-outline button-full" id="building-3d-add-floor-button" type="button">Aggiungi passaggio al piano 1</button>
+            <button class="button button-primary button-full" id="building-3d-save-cable-button" type="button" disabled>Salva Cavo ottico 3D</button>
+            <button class="text-button building-3d-reset-button" id="building-3d-reset-button" type="button">↶ Annulla il montante in corso</button>
+            <p class="building-3d-note">Ogni passaggio aggiunge il livello successivo. Il profilo verticale resta associato al cavo; la geometria sulla mappa 2D è la sua proiezione planimetrica.</p>
+          </aside>
+          <div class="building-3d-camera-hint">Trascina per orbitare · rotella o pinch per zoom · trascina con tasto destro per spostare</div>
+        </section>
       </section>
 
       <aside class="right-panel panel">
@@ -214,6 +245,6 @@
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
   <script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>
-  <script type="module" src="./src/app.js?v=20261225-building-capacity-03"></script>
+  <script type="module" src="./src/app.js?v=20261226-building-3d-01"></script>
 </body>
 </html>
