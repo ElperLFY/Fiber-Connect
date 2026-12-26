@@ -678,7 +678,6 @@ async function openBuilding3DMode() {
 
 bind('#building-3d-open-button', 'click', openBuilding3DMode);
 bind('#building-3d-close-button', 'click', closeBuilding3DMode);
-bind('#building-3d-close-button', 'click', closeBuilding3DMode);
 bind('#building-3d-heading-hide-button', 'click', () => {
   setBuilding3DWindow('#building-3d-header', '#building-3d-show-header-button', false);
 });
