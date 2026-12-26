@@ -41,6 +41,7 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
 
   await page.goto('/');
   await expect(page.locator('#project-name-top')).toContainText('Progetto', { timeout: 20_000 });
+  await expect(page.locator('#status-message')).toContainText('Seleziona un elemento o inizia a disegnare', { timeout: 20_000 });
   await page.locator('[data-draw-type="building_footprint"]').click();
 
   await expect(page.locator('#drawing-banner')).toBeVisible();
