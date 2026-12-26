@@ -56,11 +56,27 @@ test('il caricamento OpenLayers non può impedire la registrazione dei pulsanti'
   assert.ok(app.includes('catch (error) {'));
   assert.ok(app.includes('state.mapError = error'));
   assert.ok(app.includes('Progetto pronto · Mappa non disponibile'));
-  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261225-building-capacity-03"></script>'));
+  assert.ok(html.includes('<script type="module" src="./src/app.js?v=20261226-building-3d-02"></script>'));
   const inspector = await readFile(new URL('../src/ui/inspector.js', import.meta.url), 'utf8');
   assert.ok(inspector.includes("{ value: 'feeder', label: 'Primario (feeder)' }"),
     'la categoria feeder deve essere nominata esplicitamente nel selettore del cavo');
   assert.ok(app.indexOf("bind('#add-relationship-button'") < app.lastIndexOf('boot();'));
+});
+
+test('the map workspace exposes a separate 3D building camera and floor-by-floor cable workflow', async () => {
+  const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
+  const controller = await readFile(new URL('../src/map/Building3DController.js', import.meta.url), 'utf8');
+  assert.ok(html.includes('id="building-3d-workspace"'));
+  assert.ok(html.includes('id="building-3d-add-floor-button"'));
+  assert.ok(html.includes('id="building-3d-save-cable-button"'));
+  assert.ok(app.includes('createVerticalProfileMetadata'));
+  assert.ok(app.includes('createBuildingPlanProjection'));
+  assert.ok(app.includes('verticalProfile3D'));
+  assert.ok(app.includes('building3DController.setReachedFloor(nextFloor)'));
+  assert.ok(controller.includes('OrbitControls'));
+  assert.ok(controller.includes('ExtrudeGeometry'));
+  assert.ok(controller.includes('setReachedFloor(floor)'));
 });
 
 test('la barra mobile ha cinque schede e resta disponibile anche senza cartografia', async () => {
