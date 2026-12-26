@@ -1,5 +1,5 @@
 import { findPath } from './graph.js';
-import { lineLengthKm } from './challenge.js';
+import { cableLengthKm, lineLengthKm } from './challenge.js';
 import { traceOpticalPortPath } from './optics.js';
 
 export async function loadOpticalProfile(fetchImpl = globalThis.fetch) {
@@ -52,7 +52,7 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
   const assetCableIds = pathFeatures.filter(feature => feature.type === 'cable').map(feature => feature.id);
   const assetCableKm = pathFeatures
     .filter(feature => feature.type === 'cable')
-    .reduce((total, feature) => total + lineLengthKm(feature.geometry), 0);
+    .reduce((total, feature) => total + cableLengthKm(feature), 0);
   const fibreCableIds = fibreRoute
     ? [...new Set(fibreRoute.route.fibers.map(item => item.cableId))]
     : [];
@@ -60,7 +60,7 @@ export function calculateOpticalBudget(project, oltId, pteId, profile) {
   const cableKm = fibreRoute
     ? fibreCableIds.reduce((total, id) => {
       const feature = byId.get(id);
-      return total + (feature ? lineLengthKm(feature.geometry) : 0);
+      return total + (feature ? cableLengthKm(feature) : 0);
     }, 0)
     : assetCableKm;
 
