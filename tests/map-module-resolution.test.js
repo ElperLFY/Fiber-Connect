@@ -29,7 +29,7 @@ test('the 3D building editor uses the documented Three.js module and addon impor
   assert.match(appJs, /deriveBuilding3DProfile/);
   assert.match(appJs, /Building3DController\.js\?v=20261226-touch-controls-03/);
   assert.match(await readFile(new URL('../src/map/Building3DController.js', import.meta.url), 'utf8'),
-    /touchOrbit\.js\?v=20261226-touch-controls-02/);
+    /touchOrbit\.js\?v=20261226-touch-controls-03/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
