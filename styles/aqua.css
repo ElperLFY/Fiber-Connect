@@ -149,3 +149,18 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .pte-capacity-row strong{color:#244d45}
 .pte-capacity-status.adequate{background:#e0f4e9;color:#176346}
 .pte-capacity-status.insufficient{background:#fff0ee;color:#a83c42}
+
+
+/* Aqua theme for the standalone 3D building workspace. */
+.building-3d-workspace{background:#eaf0f1}
+.building-3d-heading,.building-3d-panel,.building-3d-camera-hint{background:#ffffffed;border-color:#d1dfdf;color:#29454b}
+.building-3d-heading span{color:#0b8d7e}
+.building-3d-heading strong{color:#29454b}
+.building-3d-description,.building-3d-note{color:#60777a}
+.building-3d-stat{background:#f4f8f7;border-color:#dce8e7}
+.building-3d-stat strong{color:#1b625b}
+.building-3d-stat span{color:#6b8380}
+.building-3d-floor-list li{background:#f8fbfa;border-color:#e0e9e8;color:#617777}
+.building-3d-floor-list li.complete{background:#e5f5ee;border-color:#b9e2d0;color:#206f50}
+.building-3d-floor-list li.current{border-color:#19a58f;color:#12695c}
+#building-3d-open-button{color:#087b70;border-color:#b3d8d1;background:#ffffffed}
