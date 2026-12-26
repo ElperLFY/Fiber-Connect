@@ -70,6 +70,6 @@ export function buildMaterialTakeoff(project) {
       fibreKm: round(item.fibreKm),
     })),
     ductGroups: [...groups.ducts.values()].map(item => ({ ...item, lengthKm: round(item.lengthKm) })),
-    note: 'Quantità geometriche nette. Non includono scorte, sfridi, riserve, sovrappassi o maggiorazioni di posa.',
+    note: 'Le lunghezze dei cavi sommano la proiezione planimetrica e gli eventuali montanti verticali 3D dichiarati. Non includono scorte, sfridi, riserve, sovrappassi o maggiorazioni di posa.',
   };
 }
