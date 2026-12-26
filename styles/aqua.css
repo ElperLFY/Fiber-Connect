@@ -164,3 +164,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .building-3d-floor-list li.complete{background:#e5f5ee;border-color:#b9e2d0;color:#206f50}
 .building-3d-floor-list li.current{border-color:#19a58f;color:#12695c}
 #building-3d-open-button{color:#087b70;border-color:#b3d8d1;background:#ffffffed}
+
+
+/* Aqua theme for dismissible 3D windows and their restore controls. */
+.building-3d-window-close{background:#f7fbfa;border-color:#d5e2e1;color:#55716f}
+.building-3d-window-close:hover{background:#e8f5f2;border-color:#9fcfc5;color:#116f62}
+.building-3d-window-restore{background:#ffffffed;border-color:#cbdcda;color:#335d58}
+.building-3d-window-restore:hover{background:#edf8f5;border-color:#8fc7bd}
+.building-3d-return-button{background:#173d3a;border-color:#3f7772;color:#e5fff7}
+.building-3d-return-button:hover{background:#245d55;color:#fff}
