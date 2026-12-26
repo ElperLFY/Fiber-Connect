@@ -561,11 +561,15 @@ function renderBuilding3DFloorProgress() {
   saveButton.classList.toggle('hidden', readOnly);
   $('#building-3d-reset-button').disabled = building3DEditorContext.reachedFloor === 0 || readOnly;
   $('#building-3d-reset-button').classList.toggle('hidden', readOnly);
+  const estimationNote = profile.estimatedHeight || profile.estimatedLevels
+    ? ' Attenzione: almeno un dato verticale è stato stimato.'
+    : '';
   $('#building-3d-description').textContent = readOnly
     ? 'Visualizzazione del montante ottico salvato. Quote e passaggi di piano sono conservati nel profilo 3D del cavo.'
     : 'Percorso verticale: PT → '
       + (building3DEditorContext.reachedFloor > 0 ? 'Piano ' + building3DEditorContext.reachedFloor : 'nessun piano aggiunto')
-      + '. Ogni passaggio corrisponde a un livello reale o stimato dell’edificio.';
+      + '. Ogni passaggio corrisponde a un livello reale o stimato dell’edificio.'
+      + estimationNote;
 }
 
 async function openBuilding3DMode() {
