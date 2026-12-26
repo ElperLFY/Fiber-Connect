@@ -441,6 +441,7 @@ const inspectorController = createInspectorController({
   getMap: () => map,
   $,
   renderFeatureRelationships,
+  openBuilding3D: openBuilding3DMode,
 });
 renderInspector = inspectorController.renderInspector;
 
@@ -532,7 +533,7 @@ function closeBuilding3DMode() {
 
 function renderBuilding3DFloorProgress() {
   if (!building3DEditorContext) return;
-  const { profile } = building3DEditorContext;
+  const { profile, readOnly = false } = building3DEditorContext;
   const list = $('#building-3d-floor-list');
   list.replaceChildren();
   for (let floor = 0; floor < profile.levels; floor += 1) {
@@ -551,15 +552,20 @@ function renderBuilding3DFloorProgress() {
   const addButton = $('#building-3d-add-floor-button');
   const saveButton = $('#building-3d-save-cable-button');
   const complete = nextFloor >= profile.levels;
-  addButton.disabled = complete;
+  addButton.disabled = complete || readOnly;
+  addButton.classList.toggle('hidden', readOnly);
   addButton.textContent = complete
     ? 'Tutti i piani sono stati aggiunti'
     : 'Aggiungi passaggio al piano ' + nextFloor;
-  saveButton.disabled = building3DEditorContext.reachedFloor < 1;
-  $('#building-3d-reset-button').disabled = building3DEditorContext.reachedFloor === 0;
-  $('#building-3d-description').textContent = 'Percorso verticale: PT → '
-    + (building3DEditorContext.reachedFloor > 0 ? 'Piano ' + building3DEditorContext.reachedFloor : 'nessun piano aggiunto')
-    + '. Ogni passaggio corrisponde a un livello reale o stimato dell’edificio.';
+  saveButton.disabled = building3DEditorContext.reachedFloor < 1 || readOnly;
+  saveButton.classList.toggle('hidden', readOnly);
+  $('#building-3d-reset-button').disabled = building3DEditorContext.reachedFloor === 0 || readOnly;
+  $('#building-3d-reset-button').classList.toggle('hidden', readOnly);
+  $('#building-3d-description').textContent = readOnly
+    ? 'Visualizzazione del montante ottico salvato. Quote e passaggi di piano sono conservati nel profilo 3D del cavo.'
+    : 'Percorso verticale: PT → '
+      + (building3DEditorContext.reachedFloor > 0 ? 'Piano ' + building3DEditorContext.reachedFloor : 'nessun piano aggiunto')
+      + '. Ogni passaggio corrisponde a un livello reale o stimato dell’edificio.';
 }
 
 async function openBuilding3DMode() {
@@ -567,12 +573,19 @@ async function openBuilding3DMode() {
   if (state.drawingType) cancelDrawing();
   if (map.geometryEditing) map.setGeometryEditing(false);
 
-  const building = state.project.features.find(feature =>
-    feature.id === state.selectedId && feature.type === 'building_footprint');
+  const selected = state.project.features.find(feature => feature.id === state.selectedId);
+  const selectedVerticalProfile = selected?.type === 'cable'
+    ? selected.properties?.attributes?.verticalProfile3D : null;
+  const building = selected?.type === 'building_footprint'
+    ? selected
+    : selectedVerticalProfile
+      ? state.project.features.find(feature => feature.id === selectedVerticalProfile.buildingId && feature.type === 'building_footprint')
+      : null;
   if (!building) {
-    toast('Seleziona prima una Sagoma edificio nella mappa o nel registro elementi.');
+    toast('Seleziona una Sagoma edificio oppure un Cavo ottico con profilo verticale 3D.');
     return;
   }
+  const readOnly = Boolean(selectedVerticalProfile);
 
   let profile;
   try {
@@ -617,7 +630,19 @@ async function openBuilding3DMode() {
       profile,
       existingCables,
     });
-    building3DEditorContext = { building, profile, reachedFloor: 0 };
+    const existingTopFloor = readOnly && Array.isArray(selectedVerticalProfile.floorStops)
+      ? Math.max(0, ...selectedVerticalProfile.floorStops.map(item => Number(item.floor) || 0))
+      : 0;
+    building3DEditorContext = { building, profile, reachedFloor: existingTopFloor, readOnly };
+    if (readOnly) {
+      $('#building-3d-add-floor-button').classList.add('hidden');
+      $('#building-3d-save-cable-button').classList.add('hidden');
+      $('#building-3d-reset-button').classList.add('hidden');
+    } else {
+      $('#building-3d-add-floor-button').classList.remove('hidden');
+      $('#building-3d-save-cable-button').classList.remove('hidden');
+      $('#building-3d-reset-button').classList.remove('hidden');
+    }
     renderBuilding3DFloorProgress();
   } catch (error) {
     closeBuilding3DMode();
