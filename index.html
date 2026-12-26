@@ -175,15 +175,27 @@
         <div class="drawing-banner hidden" id="drawing-banner"><span class="drawing-pulse"></span><span id="drawing-banner-text">Disegno in corso</span><button id="undo-cable-point-button" class="text-button hidden" type="button" aria-label="Rimuovi l’ultimo punto del cavo ottico" title="Rimuovi l’ultimo punto del cavo ottico">↶ Indietro</button><button id="finish-draw-button" class="text-button">Termina</button><button id="drawing-cancel-small" class="icon-button" type="button" aria-label="Annulla disegno">×</button></div>
         <section class="building-3d-workspace hidden" id="building-3d-workspace" aria-label="Camera 3D edificio">
           <canvas id="building-3d-canvas" aria-label="Modello tridimensionale dell'edificio e del montante ottico"></canvas>
-          <header class="building-3d-header">
+          <header class="building-3d-header" id="building-3d-header">
             <div class="building-3d-heading">
-              <span>MODALITÀ 3D · VISTA EDIFICIO</span>
-              <strong id="building-3d-building-name">Edificio selezionato</strong>
+              <div class="building-3d-heading-copy">
+                <span>MODALITÀ 3D · VISTA EDIFICIO</span>
+                <strong id="building-3d-building-name">Edificio selezionato</strong>
+              </div>
+              <button class="building-3d-window-close" id="building-3d-heading-hide-button" type="button" aria-label="Nascondi intestazione 3D" title="Nascondi finestra">×</button>
             </div>
             <button class="button button-outline" id="building-3d-close-button" type="button">↙ Torna alla mappa 2D</button>
           </header>
-          <aside class="building-3d-panel">
-            <div class="section-heading">MONTANTE OTTICO</div>
+          <div class="building-3d-window-tools" id="building-3d-window-tools">
+            <button class="building-3d-window-restore hidden" id="building-3d-show-header-button" type="button">Mostra titolo</button>
+            <button class="building-3d-window-restore hidden" id="building-3d-show-panel-button" type="button">Mostra controlli</button>
+            <button class="building-3d-window-restore hidden" id="building-3d-show-camera-hint-button" type="button">Mostra aiuto</button>
+            <button class="building-3d-window-restore building-3d-return-button" id="building-3d-return-button" type="button">2D · Esci</button>
+          </div>
+          <aside class="building-3d-panel" id="building-3d-panel">
+            <div class="building-3d-panel-heading">
+              <span class="section-heading">MONTANTE OTTICO</span>
+              <button class="building-3d-window-close" id="building-3d-panel-close-button" type="button" aria-label="Nascondi pannello montante" title="Nascondi finestra">×</button>
+            </div>
             <p class="building-3d-description" id="building-3d-description">Il modello usa la sagoma, il numero di piani e l'altezza dichiarata.</p>
             <div class="building-3d-stats" id="building-3d-stats"></div>
             <div class="section-heading">PERCORSO PIANO PER PIANO</div>
@@ -193,7 +205,10 @@
             <button class="text-button building-3d-reset-button" id="building-3d-reset-button" type="button">↶ Annulla il montante in corso</button>
             <p class="building-3d-note">Ogni passaggio aggiunge il livello successivo. Il profilo verticale resta associato al cavo; la geometria sulla mappa 2D è la sua proiezione planimetrica.</p>
           </aside>
-          <div class="building-3d-camera-hint">Trascina per orbitare · rotella o pinch per zoom · trascina con tasto destro per spostare</div>
+          <div class="building-3d-camera-hint" id="building-3d-camera-hint">
+            <span>Trascina per orbitare · rotella o pinch per zoom · trascina con tasto destro per spostare</span>
+            <button class="building-3d-window-close" id="building-3d-camera-hint-close-button" type="button" aria-label="Nascondi suggerimento gesti" title="Nascondi suggerimento">×</button>
+          </div>
         </section>
       </section>
 
