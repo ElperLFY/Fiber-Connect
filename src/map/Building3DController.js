@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { bindInvertedTouchOrbit } from './touchOrbit.js?v=20261226-touch-controls-01';
 
 const METERS_PER_DEGREE = 111_320;
 
@@ -62,6 +63,7 @@ export class Building3DController {
     const height = Math.max(canvas.clientHeight || 480, 1);
     this.camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 500);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
+    this.disposeTouchOrbit = bindInvertedTouchOrbit(this.controls, this.renderer.domElement);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.07;
     this.controls.maxPolarAngle = Math.PI * 0.49;
@@ -273,6 +275,8 @@ export class Building3DController {
     this.resizeObserver?.disconnect();
     window.removeEventListener('resize', this.onWindowResize);
     this.controls?.dispose();
+    this.disposeTouchOrbit?.();
+    this.disposeTouchOrbit = null;
     disposeGroup(this.buildingGroup);
     disposeGroup(this.dynamicGroup);
     this.scene?.traverse(object => {
