@@ -69,6 +69,7 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
   await expect(page.locator('#building-3d-workspace')).toBeVisible();
   await expect(page.locator('#building-3d-building-name')).not.toBeEmpty();
   await expect(page.locator('#building-3d-add-floor-button')).toContainText('piano 1');
+  await expect(page.locator('#building-3d-add-floor-button')).toBeEnabled({ timeout: 15_000 });
   await page.locator('#building-3d-add-floor-button').click();
   await expect(page.locator('#building-3d-save-cable-button')).toBeEnabled();
   await page.locator('#building-3d-save-cable-button').click();
