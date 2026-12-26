@@ -91,5 +91,6 @@ test('vertical cable metadata stores one elevation stop per reached floor and re
   assert.equal(metadata.floorStops.length, 4);
   assert.deepEqual(metadata.floorStops.map(item => item.floor), [0, 1, 2, 3]);
   assert.deepEqual(metadata.floorStops.map(item => item.elevationM), [0, 3, 6, 9]);
+  assert.equal(metadata.verticalLengthM, 9);
   assert.equal(metadata.projection, 'planimetric-2d-line-plus-vertical-profile');
 });
