@@ -185,6 +185,7 @@ export function createVerticalProfileMetadata(profile, topFloor) {
     floorCount: profile.levels,
     buildingHeightM: profile.heightM,
     floorHeightM: profile.floorHeightM,
+    verticalLengthM: Number((lastFloor * profile.floorHeightM).toFixed(3)),
     heightEstimated: profile.estimatedHeight,
     levelsEstimated: profile.estimatedLevels,
     anchorCoordinates: [...profile.anchorCoordinates],
