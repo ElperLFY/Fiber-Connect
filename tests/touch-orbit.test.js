@@ -77,7 +77,7 @@ test('two-finger touch movements are left unchanged for pinch zoom and pan', () 
   assert.equal(firstMove.pageY, 120);
   assert.equal(secondMove.pageY, 120);
 
-  element.dispatch('pointerup', { pointerType: 'touch', pointerId: 3 });
+  documentTarget.dispatch('pointerup', { pointerType: 'touch', pointerId: 3 });
   const remainingFingerMove = { pointerType: 'touch', pointerId: 2, pageX: 80, pageY: 130 };
   documentTarget.dispatch('pointermove', remainingFingerMove);
   assert.equal(remainingFingerMove.pageX, 100);
@@ -90,7 +90,7 @@ test('touch cancellation and dispose clear pointer state and listeners', () => {
   const { documentTarget, element } = createTargets();
   const dispose = bindInvertedTouchOrbit({}, element);
   element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 9, pageX: 100 });
-  element.dispatch('pointercancel', { pointerType: 'touch', pointerId: 9 });
+  documentTarget.dispatch('pointercancel', { pointerType: 'touch', pointerId: 9 });
 
   const afterCancel = { pointerType: 'touch', pointerId: 9, pageX: 120, pageY: 120 };
   documentTarget.dispatch('pointermove', afterCancel);
