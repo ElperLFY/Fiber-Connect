@@ -3,7 +3,7 @@ import { saveProject, loadProject, listProjects, deleteProject } from './core/st
 import { exportAssetCsv, exportProjectFile, importProjectFile } from './io/projectIO.js';
 import { validateProject } from './network/validation.js';
 import { getRelationshipsFor, findPath, orientRelationshipEndpoints } from './network/graph.js';
-import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261225-ftth-emulator-03';
+import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRating } from './network/challenge.js?v=20261226-building-3d-01';
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 import { createProjectLibrary } from './ui/projectLibrary.js';
