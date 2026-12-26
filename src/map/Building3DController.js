@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { bindInvertedTouchOrbit } from './touchOrbit.js?v=20261226-touch-controls-01';
+import { bindInvertedTouchOrbit } from './touchOrbit.js?v=20261226-touch-controls-02';
 
 const METERS_PER_DEGREE = 111_320;
 
