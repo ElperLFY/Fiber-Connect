@@ -30,12 +30,27 @@ export function lineLengthKm(geometry) {
   return length;
 }
 
+export function cableLengthKm(feature) {
+  const planLengthKm = lineLengthKm(feature?.geometry);
+  const profile = feature?.properties?.attributes?.verticalProfile3D;
+  const storedVerticalLengthM = Number(profile?.verticalLengthM);
+  const floorStops = Array.isArray(profile?.floorStops) ? profile.floorStops : [];
+  const fallbackVerticalLengthM = floorStops.length > 1
+    ? Math.max(...floorStops.map(stop => Number(stop.elevationM) || 0))
+      - Math.min(...floorStops.map(stop => Number(stop.elevationM) || 0))
+    : 0;
+  const verticalLengthKm = Number.isFinite(storedVerticalLengthM) && storedVerticalLengthM >= 0
+    ? storedVerticalLengthM / 1000
+    : fallbackVerticalLengthM / 1000;
+  return planLengthKm + verticalLengthKm;
+}
+
 export function measureProject(project) {
   const totals = { roadKm: 0, cableKm: 0, ductKm: 0 };
   for (const feature of project?.features || []) {
     const length = lineLengthKm(feature.geometry);
     if (feature.type === 'road') totals.roadKm += length;
-    if (feature.type === 'cable') totals.cableKm += length;
+    if (feature.type === 'cable') totals.cableKm += cableLengthKm(feature);
     if (feature.type === 'duct') totals.ductKm += length;
   }
   totals.totalKm = totals.roadKm + totals.cableKm + totals.ductKm;
