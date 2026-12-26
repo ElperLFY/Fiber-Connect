@@ -94,6 +94,10 @@ export function deriveBuilding3DProfile(building) {
   const holes = rings.slice(1).map(cleanRing).filter(ring => ring.length >= 3)
     .map(ring => ring.map(point => localPoint(point, origin)));
   const anchorLocal = polygonCentroid(outer);
+  const xValues = outer.map(point => point.x);
+  const zValues = outer.map(point => point.z);
+  const widthM = Math.max(...xValues) - Math.min(...xValues);
+  const depthM = Math.max(...zValues) - Math.min(...zValues);
   const heightDeclared = Number(building.properties?.attributes?.heightM);
   const heightAvailable = Number.isFinite(heightDeclared) && heightDeclared > 0;
   let levels = positiveInteger(building.properties?.attributes?.levels);
@@ -122,6 +126,8 @@ export function deriveBuilding3DProfile(building) {
     outer,
     holes,
     anchorLocal,
+    widthM,
+    depthM,
     anchorCoordinates: geographicPoint(anchorLocal, origin),
     levels,
     heightM,
