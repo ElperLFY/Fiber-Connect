@@ -1,4 +1,4 @@
-import { lineLengthKm } from './challenge.js';
+import { cableLengthKm, lineLengthKm } from './challenge.js';
 
 const round = value => Math.round((Number(value) + Number.EPSILON) * 1000) / 1000;
 
@@ -10,6 +10,7 @@ export function buildMaterialTakeoff(project) {
   const totals = {
     roadKm: 0,
     cableKm: 0,
+    verticalCableKm: 0,
     ductKm: 0,
     fibreKm: 0,
     cableCount: 0,
@@ -26,7 +27,11 @@ export function buildMaterialTakeoff(project) {
 
     if (feature.type === 'road') totals.roadKm += lengthKm;
     if (feature.type === 'cable') {
-      totals.cableKm += lengthKm;
+      const cableLength = cableLengthKm(feature);
+      const verticalLengthKm = Number(attributes.verticalProfile3D?.verticalLengthM) > 0
+        ? Number(attributes.verticalProfile3D.verticalLengthM) / 1000 : 0;
+      totals.cableKm += cableLength;
+      totals.verticalCableKm += verticalLengthKm;
       totals.cableCount += 1;
       const fibres = Number(attributes.fiberCount) || 0;
       totals.fibreKm += lengthKm * fibres;
@@ -34,8 +39,9 @@ export function buildMaterialTakeoff(project) {
       const key = category + ' · ' + fibres + 'F';
       const current = groups.cables.get(key) || { category, fibres, count: 0, lengthKm: 0, fibreKm: 0 };
       current.count += 1;
-      current.lengthKm += lengthKm;
-      current.fibreKm += lengthKm * fibres;
+      current.lengthKm += cableLength;
+      current.verticalLengthKm = (current.verticalLengthKm || 0) + verticalLengthKm;
+      current.fibreKm += cableLength * fibres;
       groups.cables.set(key, current);
     }
     if (feature.type === 'duct') {
@@ -57,7 +63,12 @@ export function buildMaterialTakeoff(project) {
 
   return {
     totals: Object.fromEntries(Object.entries(totals).map(([key, value]) => [key, round(value)])),
-    cableGroups: [...groups.cables.values()].map(item => ({ ...item, lengthKm: round(item.lengthKm), fibreKm: round(item.fibreKm) })),
+    cableGroups: [...groups.cables.values()].map(item => ({
+      ...item,
+      lengthKm: round(item.lengthKm),
+      verticalLengthKm: round(item.verticalLengthKm || 0),
+      fibreKm: round(item.fibreKm),
+    })),
     ductGroups: [...groups.ducts.values()].map(item => ({ ...item, lengthKm: round(item.lengthKm) })),
     note: 'Quantità geometriche nette. Non includono scorte, sfridi, riserve, sovrappassi o maggiorazioni di posa.',
   };
