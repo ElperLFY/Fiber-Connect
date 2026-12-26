@@ -1,41 +1,57 @@
 /**
- * OrbitControls uses rotateSpeed for its one-finger touch orbit. Temporarily
- * reversing its sign gives touch dragging the expected direct-manipulation
- * direction while leaving mouse orbit and two-finger dolly/pan unchanged.
+ * Reverse only the horizontal coordinate of one-finger touch orbit input.
+ * Vertical touch movement, two-finger dolly/pan, and mouse controls remain
+ * unchanged. OrbitControls consumes PointerEvent.pageX in its touch handler.
  */
-export function bindInvertedTouchOrbit(controls, element) {
-  if (!controls || !element?.addEventListener) {
-    throw new TypeError('OrbitControls and a DOM element are required.');
+export function bindInvertedTouchOrbit(_controls, element) {
+  const documentTarget = element?.ownerDocument;
+  if (!element?.addEventListener || !documentTarget?.addEventListener) {
+    throw new TypeError('OrbitControls element must belong to a document.');
   }
 
-  const normalRotateSpeed = Math.abs(Number(controls.rotateSpeed) || 1);
-  const activeTouchPointers = new Set();
+  const touchStartX = new Map();
 
-  const syncRotateSpeed = () => {
-    controls.rotateSpeed = activeTouchPointers.size ? -normalRotateSpeed : normalRotateSpeed;
-  };
   const onPointerDown = event => {
-    if (event.pointerType !== 'touch') return;
-    activeTouchPointers.add(event.pointerId);
-    syncRotateSpeed();
+    if (event.pointerType !== 'touch' || !Number.isFinite(event.pageX)) return;
+    touchStartX.set(event.pointerId, event.pageX);
   };
+
+  const onPointerMove = event => {
+    if (event.pointerType !== 'touch' || touchStartX.size !== 1) return;
+    const startX = touchStartX.get(event.pointerId);
+    if (!Number.isFinite(startX) || !Number.isFinite(event.pageX)) return;
+
+    // Reflect X around the gesture origin, preserving incremental deltas with
+    // opposite sign. Leave pageY and all two-finger events untouched.
+    const reflectedPageX = startX - (event.pageX - startX);
+    try {
+      Object.defineProperty(event, 'pageX', {
+        configurable: true,
+        value: reflectedPageX,
+      });
+    } catch {
+      // If a browser does not allow shadowing PointerEvent.pageX, leave the
+      // gesture untouched rather than breaking OrbitControls input.
+    }
+  };
+
   const onPointerEnd = event => {
     if (event.pointerType !== 'touch') return;
-    activeTouchPointers.delete(event.pointerId);
-    syncRotateSpeed();
+    touchStartX.delete(event.pointerId);
   };
 
-  element.addEventListener('pointerdown', onPointerDown);
-  element.addEventListener('pointerup', onPointerEnd);
-  element.addEventListener('pointercancel', onPointerEnd);
-  element.addEventListener('lostpointercapture', onPointerEnd);
+  element.addEventListener('pointerdown', onPointerDown, true);
+  documentTarget.addEventListener('pointermove', onPointerMove, true);
+  documentTarget.addEventListener('pointerup', onPointerEnd, true);
+  documentTarget.addEventListener('pointercancel', onPointerEnd, true);
+  documentTarget.addEventListener('lostpointercapture', onPointerEnd, true);
 
   return () => {
-    element.removeEventListener('pointerdown', onPointerDown);
-    element.removeEventListener('pointerup', onPointerEnd);
-    element.removeEventListener('pointercancel', onPointerEnd);
-    element.removeEventListener('lostpointercapture', onPointerEnd);
-    activeTouchPointers.clear();
-    syncRotateSpeed();
+    element.removeEventListener('pointerdown', onPointerDown, true);
+    documentTarget.removeEventListener('pointermove', onPointerMove, true);
+    documentTarget.removeEventListener('pointerup', onPointerEnd, true);
+    documentTarget.removeEventListener('pointercancel', onPointerEnd, true);
+    documentTarget.removeEventListener('lostpointercapture', onPointerEnd, true);
+    touchStartX.clear();
   };
 }
