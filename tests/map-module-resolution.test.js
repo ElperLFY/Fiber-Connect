@@ -22,8 +22,8 @@ test('OpenLayers full build loads before the application and assets are cache-bu
 
 test('the 3D building editor uses the documented Three.js module and addon import map', () => {
   assert.match(indexHtml, /type="importmap"/);
-  assert.match(indexHtml, /three@0\.187\.0\/build\/three\.module\.js/);
-  assert.match(indexHtml, /three@0\.187\.0\/examples\/jsm\//);
+  assert.match(indexHtml, /three@0\.188\.0\/build\/three\.module\.js/);
+  assert.match(indexHtml, /three@0\.188\.0\/examples\/jsm\//);
   assert.match(indexHtml, /id="building-3d-canvas"/);
   assert.match(indexHtml, /id="building-3d-open-button"/);
   assert.match(appJs, /deriveBuilding3DProfile/);
