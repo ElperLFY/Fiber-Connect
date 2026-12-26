@@ -44,10 +44,11 @@ function disposeGroup(group) {
 }
 
 export class Building3DController {
-  constructor({ canvas, profile, existingCables = [], reachedFloor = 0 }) {
+  constructor({ canvas, profile, existingCables = [], planPathCoordinates = [], reachedFloor = 0 }) {
     if (!canvas) throw new Error('Canvas 3D non disponibile.');
     this.canvas = canvas;
     this.profile = profile;
+    this.planPathCoordinates = planPathCoordinates;
     this.reachedFloor = Math.max(0, Math.min(profile.levels - 1, reachedFloor));
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xeaf0f1);
@@ -101,6 +102,7 @@ export class Building3DController {
 
     this.animationFrame = 0;
     this.animate = this.animate.bind(this);
+    this.resize();
     this.animate();
     this.setReachedFloor(this.reachedFloor);
   }
@@ -176,6 +178,28 @@ export class Building3DController {
     this.scene.add(grid);
   }
 
+  addPlanPolyline(group, coordinates, color, radius = 0.04, elevation = 0.12) {
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return;
+    const points = coordinates.map(coordinate => {
+      const local = localizeAnchor(coordinate, this.profile.origin);
+      return new THREE.Vector3(local.x, elevation, local.z);
+    });
+    for (let index = 1; index < points.length; index += 1) {
+      const start = points[index - 1];
+      const end = points[index];
+      const direction = new THREE.Vector3().subVectors(end, start);
+      const length = direction.length();
+      if (length < 0.02) continue;
+      const segment = new THREE.Mesh(
+        new THREE.CylinderGeometry(radius, radius, length, 8, 1, false),
+        new THREE.MeshStandardMaterial({ color, roughness: 0.52, metalness: 0.12 }),
+      );
+      segment.position.copy(start).add(end).multiplyScalar(0.5);
+      segment.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      group.add(segment);
+    }
+  }
+
   addVerticalCable(group, anchor, topFloor, color, radius = 0.055) {
     const topY = Math.max(0, topFloor) * this.profile.floorHeightM + 0.12;
     if (topY <= 0.12) return;
@@ -212,6 +236,7 @@ export class Building3DController {
       const floors = Array.isArray(meta.floorStops) ? meta.floorStops : [];
       const topFloor = Math.max(0, ...floors.map(item => Number(item.floor) || 0));
       const anchor = localizeAnchor(anchorCoordinate, this.profile.origin);
+      this.addPlanPolyline(group, cable.geometry?.coordinates, 0x347fb7, 0.035, 0.1);
       this.addVerticalCable(group, anchor, topFloor, 0x347fb7, 0.045);
     }
     this.buildingGroup.add(group);
@@ -221,6 +246,7 @@ export class Building3DController {
     this.reachedFloor = Math.max(0, Math.min(this.profile.levels - 1, Math.floor(floor)));
     disposeGroup(this.dynamicGroup);
     this.dynamicGroup.clear();
+    this.addPlanPolyline(this.dynamicGroup, this.planPathCoordinates, 0x0b9c84, 0.045, 0.13);
     this.addVerticalCable(this.dynamicGroup, this.profile.anchorLocal, this.reachedFloor, 0x0b9c84, 0.07);
     return this.reachedFloor;
   }
