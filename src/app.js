@@ -622,6 +622,10 @@ async function openBuilding3DMode() {
   resetBuilding3DWindows();
   $('#building-3d-building-name').textContent = building.properties?.label || 'Edificio selezionato';
   $('#building-3d-stats').replaceChildren();
+  $('#building-3d-description').textContent = 'Caricamento della camera 3D…';
+  $('#building-3d-add-floor-button').disabled = true;
+  $('#building-3d-save-cable-button').disabled = true;
+  $('#building-3d-reset-button').disabled = true;
   const stats = [
     ['Piani', String(profile.levels)],
     ['Altezza', profile.heightM.toFixed(2) + ' m' + (profile.estimatedHeight ? ' · stimata' : '')],
