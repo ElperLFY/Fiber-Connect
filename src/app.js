@@ -645,7 +645,7 @@ async function openBuilding3DMode() {
   }
 
   try {
-    const { Building3DController } = await import('./map/Building3DController.js?v=20261226-touch-controls-02');
+    const { Building3DController } = await import('./map/Building3DController.js?v=20261226-touch-controls-03');
     const existingCables = state.project.features.filter(feature =>
       feature.type === 'cable' && feature.properties?.attributes?.verticalProfile3D?.buildingId === building.id);
     const planProjection = readOnly ? null : createBuildingPlanProjection(state.project, building, profile);
