@@ -625,15 +625,17 @@ async function openBuilding3DMode() {
     const { Building3DController } = await import('./map/Building3DController.js?v=20261226-building-3d-01');
     const existingCables = state.project.features.filter(feature =>
       feature.type === 'cable' && feature.properties?.attributes?.verticalProfile3D?.buildingId === building.id);
+    const planProjection = readOnly ? null : createBuildingPlanProjection(state.project, building, profile);
     building3DController = new Building3DController({
       canvas: $('#building-3d-canvas'),
       profile,
       existingCables,
+      planPathCoordinates: planProjection?.coordinates || [],
     });
     const existingTopFloor = readOnly && Array.isArray(selectedVerticalProfile.floorStops)
       ? Math.max(0, ...selectedVerticalProfile.floorStops.map(item => Number(item.floor) || 0))
       : 0;
-    building3DEditorContext = { building, profile, reachedFloor: existingTopFloor, readOnly };
+    building3DEditorContext = { building, profile, planProjection, reachedFloor: existingTopFloor, readOnly };
     if (readOnly) {
       $('#building-3d-add-floor-button').classList.add('hidden');
       $('#building-3d-save-cable-button').classList.add('hidden');
@@ -671,7 +673,7 @@ bind('#building-3d-save-cable-button', 'click', () => {
   if (!building3DEditorContext || !map || building3DEditorContext.reachedFloor < 1) return;
   const { building, profile, reachedFloor } = building3DEditorContext;
   try {
-    const geometry = createBuildingPlanProjection(state.project, building, profile);
+    const geometry = building3DEditorContext.planProjection;
     const verticalProfile3D = createVerticalProfileMetadata(profile, reachedFloor);
     const cable = createFeature('cable', geometry, {
       label: 'Montante ottico · ' + (building.properties?.label || 'Edificio'),
