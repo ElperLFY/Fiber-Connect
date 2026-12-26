@@ -27,7 +27,7 @@ test('the 3D building editor uses the documented Three.js module and addon impor
   assert.match(indexHtml, /id="building-3d-canvas"/);
   assert.match(indexHtml, /id="building-3d-open-button"/);
   assert.match(appJs, /deriveBuilding3DProfile/);
-  assert.match(appJs, /Building3DController\.js\?v=20261226-building-3d-01/);
+  assert.match(appJs, /Building3DController\.js\?v=20261226-building-3d-02/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
