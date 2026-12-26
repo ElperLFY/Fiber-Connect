@@ -14,6 +14,8 @@ test('the FTTH editor boots and exposes the new engineering tools', async ({ pag
   await expect(page.locator('#open-optical-inventory-button')).toBeAttached();
   await expect(page.locator('#open-optical-budget-button')).toBeAttached();
   await expect(page.locator('#open-cable-cut-button')).toBeAttached();
+  await expect(page.locator('#building-3d-open-button')).toBeVisible();
+  await expect(page.locator('#building-3d-workspace')).toBeHidden();
 
   expect(pageErrors).toEqual([]);
 });
