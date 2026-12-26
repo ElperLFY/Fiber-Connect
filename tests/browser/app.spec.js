@@ -83,6 +83,23 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
   await expect(page.locator('#building-3d-add-floor-button')).toBeHidden();
   await expect(page.locator('#building-3d-save-cable-button')).toBeHidden();
   await expect(page.locator('#building-3d-description')).toContainText('montante ottico salvato');
+
+  await page.locator('#building-3d-panel-close-button').click();
+  await expect(page.locator('#building-3d-panel')).toBeHidden();
+  await page.locator('#building-3d-show-panel-button').click();
+  await expect(page.locator('#building-3d-panel')).toBeVisible();
+
+  await page.locator('#building-3d-heading-hide-button').click();
+  await expect(page.locator('#building-3d-header')).toBeHidden();
+  await page.locator('#building-3d-show-header-button').click();
+  await expect(page.locator('#building-3d-header')).toBeVisible();
+
+  await page.locator('#building-3d-camera-hint-close-button').click();
+  await expect(page.locator('#building-3d-camera-hint')).toBeHidden();
+  await page.locator('#building-3d-show-camera-hint-button').click();
+  await expect(page.locator('#building-3d-camera-hint')).toBeVisible();
+
+  await expect(page.locator('#building-3d-close-button')).toBeVisible();
   await page.locator('#building-3d-close-button').click();
   await expect(page.locator('#building-3d-workspace')).toBeHidden();
 
