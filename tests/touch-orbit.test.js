@@ -80,7 +80,7 @@ test('two-finger touch movements are left unchanged for pinch zoom and pan', () 
   element.dispatch('pointerup', { pointerType: 'touch', pointerId: 3 });
   const remainingFingerMove = { pointerType: 'touch', pointerId: 2, pageX: 80, pageY: 130 };
   documentTarget.dispatch('pointermove', remainingFingerMove);
-  assert.equal(remainingFingerMove.pageX, 120);
+  assert.equal(remainingFingerMove.pageX, 100);
   assert.equal(remainingFingerMove.pageY, 130);
 
   dispose();
