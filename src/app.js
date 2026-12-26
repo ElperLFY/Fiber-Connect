@@ -17,7 +17,7 @@ import {
   createBuildingPlanProjection,
   createVerticalProfileMetadata,
   deriveBuilding3DProfile,
-} from './network/building3D.js?v=20261226-building-3d-02';
+} from './network/building3D.js?v=20261226-building-3d-03';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
