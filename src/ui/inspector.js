@@ -8,6 +8,7 @@ export function createInspectorController({
   getMap,
   $,
   renderFeatureRelationships,
+  openBuilding3D = null,
 }) {
   function attributeDefinitions(type) {
     const definitions = {
@@ -145,6 +146,28 @@ export function createInspectorController({
         input.addEventListener('change', () => { container.dataset.unitEstimateSource = 'manual'; });
       }
       container.append(input);
+    }
+
+    if (feature.type === 'cable' && attributes.verticalProfile3D) {
+      const profile = attributes.verticalProfile3D;
+      const panel = document.createElement('div');
+      panel.className = 'building-estimate-tools';
+      const title = document.createElement('strong');
+      title.textContent = 'Montante verticale 3D';
+      const detail = document.createElement('p');
+      detail.className = 'building-estimate-note';
+      const floorStops = Array.isArray(profile.floorStops) ? profile.floorStops.length : 0;
+      detail.textContent = floorStops + ' livelli · '
+        + Number(profile.verticalLengthM || 0).toFixed(2) + ' m verticali · '
+        + (profile.buildingLabel || 'Edificio');
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'button button-outline button-full';
+      open.textContent = 'Apri camera 3D';
+      open.disabled = typeof openBuilding3D !== 'function';
+      open.addEventListener('click', () => openBuilding3D?.());
+      panel.append(title, detail, open);
+      container.append(panel);
     }
 
     if (feature.type === 'building_footprint') {
