@@ -7,7 +7,7 @@ import { evaluateChallenge, getChallengeHints, measureProject, updateChallengeRa
 import { PALERMO_CENTRO_SCENARIO, loadPalermoCentroScenario } from './scenarios/palermoCentro.js';
 import { createEventBindings } from './ui/events.js';
 import { createProjectLibrary } from './ui/projectLibrary.js';
-import { createInspectorController } from './ui/inspector.js?v=20261225-building-capacity-03';
+import { createInspectorController } from './ui/inspector.js?v=20261226-building-3d-01';
 import { createModalController } from './ui/windows.js';
 import { ensureOpticalInventory, connectOpticalEntities, removeOpticalInventoryForAsset } from './network/optics.js';
 import { buildMaterialTakeoff } from './network/engineering.js';
