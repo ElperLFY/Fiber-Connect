@@ -68,6 +68,11 @@ test('the map workspace exposes a separate 3D building camera and floor-by-floor
   const app = await readFile(new URL('../src/app.js', import.meta.url), 'utf8');
   const controller = await readFile(new URL('../src/map/Building3DController.js', import.meta.url), 'utf8');
   assert.ok(html.includes('id="building-3d-workspace"'));
+  assert.ok(html.includes('id="building-3d-panel-close-button"'));
+  assert.ok(html.includes('id="building-3d-heading-hide-button"'));
+  assert.ok(html.includes('id="building-3d-camera-hint-close-button"'));
+  assert.ok(html.includes('id="building-3d-show-panel-button"'));
+  assert.ok(html.includes('id="building-3d-close-button"'));
   assert.ok(html.includes('id="building-3d-add-floor-button"'));
   assert.ok(html.includes('id="building-3d-save-cable-button"'));
   assert.ok(app.includes('createVerticalProfileMetadata'));
@@ -75,7 +80,13 @@ test('the map workspace exposes a separate 3D building camera and floor-by-floor
   assert.ok(app.includes('verticalProfile3D'));
   assert.ok(app.includes('building3DController.setReachedFloor(nextFloor)'));
   assert.ok(controller.includes('OrbitControls'));
+  assert.ok(controller.includes('bindInvertedTouchOrbit'));
   assert.ok(controller.includes('ExtrudeGeometry'));
+  const touchOrbit = await readFile(new URL('../src/map/touchOrbit.js', import.meta.url), 'utf8');
+  assert.ok(touchOrbit.includes("event.pointerType !== 'touch'"));
+  assert.ok(touchOrbit.includes('controls.rotateSpeed = activeTouchPointers.size ? -normalRotateSpeed : normalRotateSpeed'));
+  assert.ok(app.includes("setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', false)"));
+  assert.ok(app.includes("setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', true)"));
   assert.ok(controller.includes('setReachedFloor(floor)'));
 });
 
