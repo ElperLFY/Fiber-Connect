@@ -10,16 +10,20 @@ export function bindInvertedTouchOrbit(_controls, element) {
   }
 
   const touchStartX = new Map();
+  const lastTouchX = new Map();
 
   const onPointerDown = event => {
     if (event.pointerType !== 'touch' || !Number.isFinite(event.pageX)) return;
     touchStartX.set(event.pointerId, event.pageX);
+    lastTouchX.set(event.pointerId, event.pageX);
   };
 
   const onPointerMove = event => {
-    if (event.pointerType !== 'touch' || touchStartX.size !== 1) return;
+    if (event.pointerType !== 'touch' || !Number.isFinite(event.pageX)) return;
+    lastTouchX.set(event.pointerId, event.pageX);
+    if (touchStartX.size !== 1) return;
     const startX = touchStartX.get(event.pointerId);
-    if (!Number.isFinite(startX) || !Number.isFinite(event.pageX)) return;
+    if (!Number.isFinite(startX)) return;
 
     // Reflect X around the gesture origin, preserving incremental deltas with
     // opposite sign. Leave pageY and all two-finger events untouched.
@@ -38,6 +42,14 @@ export function bindInvertedTouchOrbit(_controls, element) {
   const onPointerEnd = event => {
     if (event.pointerType !== 'touch') return;
     touchStartX.delete(event.pointerId);
+    lastTouchX.delete(event.pointerId);
+    // When a pinch ends but one finger remains, rebase the one-finger
+    // inversion at its current position so the orbit does not jump.
+    if (touchStartX.size === 1) {
+      const [remainingPointerId] = touchStartX.keys();
+      const currentX = lastTouchX.get(remainingPointerId);
+      if (Number.isFinite(currentX)) touchStartX.set(remainingPointerId, currentX);
+    }
   };
 
   element.addEventListener('pointerdown', onPointerDown, true);
@@ -53,5 +65,6 @@ export function bindInvertedTouchOrbit(_controls, element) {
     documentTarget.removeEventListener('pointercancel', onPointerEnd, true);
     documentTarget.removeEventListener('lostpointercapture', onPointerEnd, true);
     touchStartX.clear();
+    lastTouchX.clear();
   };
 }
