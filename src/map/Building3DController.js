@@ -123,6 +123,7 @@ export class Building3DController {
       metalness: 0.02,
       transparent: true,
       opacity: 0.68,
+      depthWrite: false,
       side: THREE.DoubleSide,
     }));
     building.castShadow = true;
