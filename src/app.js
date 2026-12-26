@@ -13,6 +13,11 @@ import { ensureOpticalInventory, connectOpticalEntities, removeOpticalInventoryF
 import { buildMaterialTakeoff } from './network/engineering.js';
 import { loadOpticalProfile, calculateOpticalBudget } from './network/opticalBudget.js';
 import { simulateCableCut } from './network/faultSimulation.js';
+import {
+  createBuildingPlanProjection,
+  createVerticalProfileMetadata,
+  deriveBuilding3DProfile,
+} from './network/building3D.js?v=20261226-building-3d-01';
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -28,6 +33,8 @@ const { bind, delegate } = createEventBindings({
 });
 const state = { project: null, selectedId: null, drawingType: null, activeMode: 'select', saveTimer: null, lastValidation: [], dirty: false, mapError: null, opticalProfile: null };
 let map = null;
+let building3DController = null;
+let building3DEditorContext = null;
 let renderInspector = () => {};
 const CURRENT_PROJECT_KEY = 'fiber-connect-current-project';
 function getStoredProjectId() {
@@ -514,6 +521,155 @@ bind('#basemap-toggle-button', 'click', () => {
   const next = map.getBasemap() === 'satellite' ? 'streets' : 'satellite';
   map.setBasemap(next);
   markDirty(next === 'satellite' ? 'Vista satellitare attivata' : 'Mappa stradale attivata');
+});
+
+function closeBuilding3DMode() {
+  building3DController?.dispose();
+  building3DController = null;
+  building3DEditorContext = null;
+  $('#building-3d-workspace').classList.add('hidden');
+}
+
+function renderBuilding3DFloorProgress() {
+  if (!building3DEditorContext) return;
+  const { profile } = building3DEditorContext;
+  const list = $('#building-3d-floor-list');
+  list.replaceChildren();
+  for (let floor = 0; floor < profile.levels; floor += 1) {
+    const item = document.createElement('li');
+    if (floor <= building3DEditorContext.reachedFloor) item.classList.add('complete');
+    if (floor === building3DEditorContext.reachedFloor) item.classList.add('current');
+    const label = document.createElement('span');
+    label.textContent = floor === 0 ? 'Piano terra · PT' : 'Piano ' + floor;
+    const elevation = document.createElement('b');
+    elevation.textContent = (floor * profile.floorHeightM).toFixed(2) + ' m';
+    item.append(label, elevation);
+    list.append(item);
+  }
+
+  const nextFloor = building3DEditorContext.reachedFloor + 1;
+  const addButton = $('#building-3d-add-floor-button');
+  const saveButton = $('#building-3d-save-cable-button');
+  const complete = nextFloor >= profile.levels;
+  addButton.disabled = complete;
+  addButton.textContent = complete
+    ? 'Tutti i piani sono stati aggiunti'
+    : 'Aggiungi passaggio al piano ' + nextFloor;
+  saveButton.disabled = building3DEditorContext.reachedFloor < 1;
+  $('#building-3d-reset-button').disabled = building3DEditorContext.reachedFloor === 0;
+  $('#building-3d-description').textContent = 'Percorso verticale: PT → '
+    + (building3DEditorContext.reachedFloor > 0 ? 'Piano ' + building3DEditorContext.reachedFloor : 'nessun piano aggiunto')
+    + '. Ogni passaggio corrisponde a un livello reale o stimato dell’edificio.';
+}
+
+async function openBuilding3DMode() {
+  if (!state.project || !map) { toast('La mappa non è disponibile.', 'error'); return; }
+  if (state.drawingType) cancelDrawing();
+  if (map.geometryEditing) map.setGeometryEditing(false);
+
+  const building = state.project.features.find(feature =>
+    feature.id === state.selectedId && feature.type === 'building_footprint');
+  if (!building) {
+    toast('Seleziona prima una Sagoma edificio nella mappa o nel registro elementi.');
+    return;
+  }
+
+  let profile;
+  try {
+    profile = deriveBuilding3DProfile(building);
+  } catch (error) {
+    toast(error.message, 'error');
+    return;
+  }
+
+  closeBuilding3DMode();
+  $('#building-3d-workspace').classList.remove('hidden');
+  $('#building-3d-building-name').textContent = building.properties?.label || 'Edificio selezionato';
+  $('#building-3d-stats').replaceChildren();
+  const stats = [
+    ['Piani', String(profile.levels)],
+    ['Altezza', profile.heightM.toFixed(2) + ' m' + (profile.estimatedHeight ? ' · stimata' : '')],
+    ['Piano medio', profile.floorHeightM.toFixed(2) + ' m'],
+    ['Impronta', profile.widthM.toFixed(1) + ' × ' + profile.depthM.toFixed(1) + ' m'],
+  ];
+  for (const [label, value] of stats) {
+    const tile = document.createElement('div');
+    tile.className = 'building-3d-stat';
+    const number = document.createElement('strong');
+    number.textContent = value;
+    const caption = document.createElement('span');
+    caption.textContent = label;
+    tile.append(number, caption);
+    $('#building-3d-stats').append(tile);
+  }
+  if (profile.estimatedHeight || profile.estimatedLevels) {
+    $('#building-3d-description').textContent = 'Attenzione: '
+      + (profile.estimatedHeight ? 'altezza stimata a 3 m per piano' : 'numero piani derivato dall’altezza')
+      + '. Correggi i dati nella sagoma se conosci i valori reali.';
+  }
+
+  try {
+    const { Building3DController } = await import('./map/Building3DController.js?v=20261226-building-3d-01');
+    const existingCables = state.project.features.filter(feature =>
+      feature.type === 'cable' && feature.properties?.attributes?.verticalProfile3D?.buildingId === building.id);
+    building3DController = new Building3DController({
+      canvas: $('#building-3d-canvas'),
+      profile,
+      existingCables,
+    });
+    building3DEditorContext = { building, profile, reachedFloor: 0 };
+    renderBuilding3DFloorProgress();
+  } catch (error) {
+    closeBuilding3DMode();
+    console.error('[Fiber-Connect] Inizializzazione camera 3D non riuscita.', error);
+    toast('Impossibile avviare la camera 3D: ' + (error.message || 'WebGL o Three.js non disponibile.'), 'error');
+  }
+}
+
+bind('#building-3d-open-button', 'click', openBuilding3DMode);
+bind('#building-3d-close-button', 'click', closeBuilding3DMode);
+bind('#building-3d-add-floor-button', 'click', () => {
+  if (!building3DEditorContext || !building3DController) return;
+  const nextFloor = building3DEditorContext.reachedFloor + 1;
+  if (nextFloor >= building3DEditorContext.profile.levels) return;
+  building3DEditorContext.reachedFloor = nextFloor;
+  building3DController.setReachedFloor(nextFloor);
+  renderBuilding3DFloorProgress();
+});
+bind('#building-3d-reset-button', 'click', () => {
+  if (!building3DEditorContext || !building3DController) return;
+  building3DEditorContext.reachedFloor = 0;
+  building3DController.setReachedFloor(0);
+  renderBuilding3DFloorProgress();
+});
+bind('#building-3d-save-cable-button', 'click', () => {
+  if (!building3DEditorContext || !map || building3DEditorContext.reachedFloor < 1) return;
+  const { building, profile, reachedFloor } = building3DEditorContext;
+  try {
+    const geometry = createBuildingPlanProjection(state.project, building, profile);
+    const verticalProfile3D = createVerticalProfileMetadata(profile, reachedFloor);
+    const cable = createFeature('cable', geometry, {
+      label: 'Montante ottico · ' + (building.properties?.label || 'Edificio'),
+      attributes: {
+        fiberCount: 1,
+        cableCategory: 'drop',
+        installation: 'indoor',
+        verticalProfile3D,
+      },
+      notes: 'Montante verticale creato nella camera 3D edificio. La geometria cartografica è la proiezione planimetrica; quote e passaggi di piano sono in verticalProfile3D.',
+    });
+    state.project.features.push(cable);
+    ensureOpticalInventory(state.project);
+    closeBuilding3DMode();
+    map.loadProject(state.project);
+    map.selectById(cable.id);
+    state.selectedId = cable.id;
+    renderAll();
+    markDirty('Montante ottico 3D salvato come Cavo ottico 2D');
+    toast('Montante ottico salvato. In 2D è visibile come normale Cavo ottico.', 'success');
+  } catch (error) {
+    toast(error.message || 'Impossibile salvare il montante ottico.', 'error');
+  }
 });
 
 async function loadPalermoScenario() {
