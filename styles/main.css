@@ -189,3 +189,31 @@
   .building-3d-note{font-size:7px}
   .building-3d-camera-hint{bottom:calc(48% + 15px);left:8px;font-size:8px}
 }
+
+
+/* Compact, dismissible 3D overlay windows. */
+.building-3d-header{right:185px}
+.building-3d-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.building-3d-heading-copy{display:grid;gap:4px;min-width:0}
+.building-3d-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.building-3d-panel-heading .section-heading{margin:0;flex:1}
+.building-3d-window-close{width:26px;height:26px;flex:none;display:grid;place-items:center;border:1px solid #d5e2e1;border-radius:6px;background:#f7fbfa;color:#55716f;font-size:17px;line-height:1}
+.building-3d-window-close:hover{background:#e8f5f2;color:#116f62;border-color:#9fcfc5}
+.building-3d-window-tools{position:absolute;z-index:24;top:14px;right:15px;display:flex;align-items:center;justify-content:flex-end;gap:5px;max-width:calc(100% - 24px);pointer-events:auto}
+.building-3d-window-restore{min-height:32px;padding:0 10px;border:1px solid #cbdcda;border-radius:7px;background:#ffffffed;color:#335d58;font-size:9px;font-weight:700;box-shadow:0 4px 14px #18312d18;white-space:nowrap}
+.building-3d-window-restore:hover{background:#edf8f5;border-color:#8fc7bd}
+.building-3d-return-button{background:#173d3a;color:#e5fff7;border-color:#3f7772}
+.building-3d-return-button:hover{background:#245d55;color:#fff}
+.building-3d-camera-hint{display:flex;align-items:center;gap:8px;max-width:calc(100% - 32px);pointer-events:auto}
+.building-3d-camera-hint span{line-height:1.4}
+.building-3d-camera-hint .building-3d-window-close{width:22px;height:22px;background:#ffffffb8}
+@media(max-width:900px){
+  .building-3d-header{right:120px;top:8px;left:8px}
+  .building-3d-heading{padding:7px 8px;gap:5px}
+  .building-3d-heading-copy{min-width:0}
+  .building-3d-heading-copy strong{font-size:10px;max-width:118px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .building-3d-window-tools{top:8px;right:8px;gap:3px;max-width:calc(100% - 16px);flex-wrap:wrap}
+  .building-3d-window-restore{min-height:34px;padding:0 7px;font-size:8px}
+  .building-3d-window-close{width:27px;height:27px}
+  .building-3d-camera-hint{max-width:calc(100% - 16px);left:8px;bottom:calc(48% + 15px);font-size:8px}
+}
