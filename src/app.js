@@ -524,10 +524,28 @@ bind('#basemap-toggle-button', 'click', () => {
   markDirty(next === 'satellite' ? 'Vista satellitare attivata' : 'Mappa stradale attivata');
 });
 
+const BUILDING_3D_WINDOWS = [
+  { panel: '#building-3d-header', restore: '#building-3d-show-header-button' },
+  { panel: '#building-3d-panel', restore: '#building-3d-show-panel-button' },
+  { panel: '#building-3d-camera-hint', restore: '#building-3d-show-camera-hint-button' },
+];
+
+function setBuilding3DWindow(panelSelector, restoreSelector, visible) {
+  $(panelSelector)?.classList.toggle('hidden', !visible);
+  $(restoreSelector)?.classList.toggle('hidden', visible);
+}
+
+function resetBuilding3DWindows() {
+  for (const windowControl of BUILDING_3D_WINDOWS) {
+    setBuilding3DWindow(windowControl.panel, windowControl.restore, true);
+  }
+}
+
 function closeBuilding3DMode() {
   building3DController?.dispose();
   building3DController = null;
   building3DEditorContext = null;
+  resetBuilding3DWindows();
   $('#building-3d-workspace').classList.add('hidden');
 }
 
@@ -601,6 +619,7 @@ async function openBuilding3DMode() {
 
   closeBuilding3DMode();
   $('#building-3d-workspace').classList.remove('hidden');
+  resetBuilding3DWindows();
   $('#building-3d-building-name').textContent = building.properties?.label || 'Edificio selezionato';
   $('#building-3d-stats').replaceChildren();
   const stats = [
@@ -659,6 +678,25 @@ async function openBuilding3DMode() {
 
 bind('#building-3d-open-button', 'click', openBuilding3DMode);
 bind('#building-3d-close-button', 'click', closeBuilding3DMode);
+bind('#building-3d-return-button', 'click', closeBuilding3DMode);
+bind('#building-3d-heading-hide-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-header', '#building-3d-show-header-button', false);
+});
+bind('#building-3d-panel-close-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', false);
+});
+bind('#building-3d-camera-hint-close-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-camera-hint', '#building-3d-show-camera-hint-button', false);
+});
+bind('#building-3d-show-header-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-header', '#building-3d-show-header-button', true);
+});
+bind('#building-3d-show-panel-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-panel', '#building-3d-show-panel-button', true);
+});
+bind('#building-3d-show-camera-hint-button', 'click', () => {
+  setBuilding3DWindow('#building-3d-camera-hint', '#building-3d-show-camera-hint-button', true);
+});
 bind('#building-3d-add-floor-button', 'click', () => {
   if (!building3DEditorContext || !building3DController) return;
   const nextFloor = building3DEditorContext.reachedFloor + 1;
