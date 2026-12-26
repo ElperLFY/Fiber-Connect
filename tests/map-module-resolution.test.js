@@ -11,13 +11,23 @@ test('OpenLayers full build loads before the application and assets are cache-bu
     '<script src="https://cdn.jsdelivr.net/npm/ol@10.11.0/dist/ol.js?v=20261225-view-promise-fix-01"></script>',
   );
   const appModule = indexHtml.indexOf(
-    '<script type="module" src="./src/app.js?v=20261225-building-capacity-03"></script>',
+    '<script type="module" src="./src/app.js?v=20261226-building-3d-02"></script>',
   );
 
   assert.notEqual(vendorScript, -1, 'Expected the pinned OpenLayers full build');
   assert.notEqual(appModule, -1, 'Expected the application entry module');
   assert.ok(vendorScript < appModule, 'OpenLayers must execute before the application module');
   assert.match(appJs, /import\('\.\/map\/MapController\.js\?v=20261225-ftth-emulator-03'\)/);
+});
+
+test('the 3D building editor uses the documented Three.js module and addon import map', () => {
+  assert.match(indexHtml, /type="importmap"/);
+  assert.match(indexHtml, /three@0\.187\.0\/build\/three\.module\.js/);
+  assert.match(indexHtml, /three@0\.187\.0\/examples\/jsm\//);
+  assert.match(indexHtml, /id="building-3d-canvas"/);
+  assert.match(indexHtml, /id="building-3d-open-button"/);
+  assert.match(appJs, /deriveBuilding3DProfile/);
+  assert.match(appJs, /Building3DController\.js\?v=20261226-building-3d-01/);
 });
 
 test('Map receives Promise<ViewOptions>, allowing its own internal View constructor', () => {
