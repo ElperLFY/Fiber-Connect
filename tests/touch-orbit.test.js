@@ -2,81 +2,103 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bindInvertedTouchOrbit } from '../src/map/touchOrbit.js';
 
-class MockElement {
-  listeners = new Map();
+class MockEventTarget {
+  constructor(ownerDocument = null) {
+    this.ownerDocument = ownerDocument || this;
+    this.listeners = new Map();
+  }
 
-  addEventListener(type, listener) {
-    const current = this.listeners.get(type) || new Set();
-    current.add(listener);
+  addEventListener(type, listener, capture = false) {
+    const current = this.listeners.get(type) || [];
+    current.push({ listener, capture });
     this.listeners.set(type, current);
   }
 
-  removeEventListener(type, listener) {
-    this.listeners.get(type)?.delete(listener);
+  removeEventListener(type, listener, capture = false) {
+    const current = this.listeners.get(type) || [];
+    this.listeners.set(type, current.filter(item => item.listener !== listener || item.capture !== capture));
   }
 
   dispatch(type, event) {
-    for (const listener of this.listeners.get(type) || []) listener(event);
+    for (const { listener } of this.listeners.get(type) || []) listener(event);
   }
 }
 
-test('mouse orbit speed remains unchanged', () => {
-  const controls = { rotateSpeed: 1 };
-  const element = new MockElement();
-  const dispose = bindInvertedTouchOrbit(controls, element);
+function createTargets() {
+  const documentTarget = new MockEventTarget();
+  const element = new MockEventTarget(documentTarget);
+  return { documentTarget, element };
+}
 
-  element.dispatch('pointerdown', { pointerType: 'mouse', pointerId: 1 });
-  assert.equal(controls.rotateSpeed, 1);
-  element.dispatch('pointerup', { pointerType: 'mouse', pointerId: 1 });
-  assert.equal(controls.rotateSpeed, 1);
+test('mouse pointer movement is not modified', () => {
+  const { documentTarget, element } = createTargets();
+  const dispose = bindInvertedTouchOrbit({}, element);
+  element.dispatch('pointerdown', { pointerType: 'mouse', pointerId: 1, pageX: 100 });
 
-  dispose();
-});
-
-test('one-finger touch reverses orbit drag direction and restores it on release', () => {
-  const controls = { rotateSpeed: 1 };
-  const element = new MockElement();
-  const dispose = bindInvertedTouchOrbit(controls, element);
-
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 7 });
-  assert.equal(controls.rotateSpeed, -1);
-
-  element.dispatch('pointerup', { pointerType: 'touch', pointerId: 7 });
-  assert.equal(controls.rotateSpeed, 1);
+  const move = { pointerType: 'mouse', pointerId: 1, pageX: 120, pageY: 130 };
+  documentTarget.dispatch('pointermove', move);
+  assert.equal(move.pageX, 120);
+  assert.equal(move.pageY, 130);
 
   dispose();
 });
 
-test('two-finger touch keeps the reversed orbit mode until the final pointer ends', () => {
-  const controls = { rotateSpeed: 0.8 };
-  const element = new MockElement();
-  const dispose = bindInvertedTouchOrbit(controls, element);
+test('one-finger touch reverses only horizontal movement', () => {
+  const { documentTarget, element } = createTargets();
+  const dispose = bindInvertedTouchOrbit({}, element);
+  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 7, pageX: 100 });
 
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 2 });
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 3 });
-  assert.equal(controls.rotateSpeed, -0.8);
+  const firstMove = { pointerType: 'touch', pointerId: 7, pageX: 110, pageY: 140 };
+  documentTarget.dispatch('pointermove', firstMove);
+  assert.equal(firstMove.pageX, 90);
+  assert.equal(firstMove.pageY, 140);
 
-  element.dispatch('pointerup', { pointerType: 'touch', pointerId: 2 });
-  assert.equal(controls.rotateSpeed, -0.8);
+  const secondMove = { pointerType: 'touch', pointerId: 7, pageX: 120, pageY: 150 };
+  documentTarget.dispatch('pointermove', secondMove);
+  assert.equal(secondMove.pageX, 80);
+  assert.equal(secondMove.pageY, 150);
+
+  dispose();
+});
+
+test('two-finger touch movements are left unchanged for pinch zoom and pan', () => {
+  const { documentTarget, element } = createTargets();
+  const dispose = bindInvertedTouchOrbit({}, element);
+  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 2, pageX: 100 });
+  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 3, pageX: 300 });
+
+  const firstMove = { pointerType: 'touch', pointerId: 2, pageX: 90, pageY: 120 };
+  const secondMove = { pointerType: 'touch', pointerId: 3, pageX: 310, pageY: 120 };
+  documentTarget.dispatch('pointermove', firstMove);
+  documentTarget.dispatch('pointermove', secondMove);
+
+  assert.equal(firstMove.pageX, 90);
+  assert.equal(secondMove.pageX, 310);
+  assert.equal(firstMove.pageY, 120);
+  assert.equal(secondMove.pageY, 120);
+
   element.dispatch('pointerup', { pointerType: 'touch', pointerId: 3 });
-  assert.equal(controls.rotateSpeed, 0.8);
+  const remainingFingerMove = { pointerType: 'touch', pointerId: 2, pageX: 80, pageY: 130 };
+  documentTarget.dispatch('pointermove', remainingFingerMove);
+  assert.equal(remainingFingerMove.pageX, 120);
+  assert.equal(remainingFingerMove.pageY, 130);
 
   dispose();
 });
 
-test('pointer cancellation restores the normal orbit speed and disposer removes listeners', () => {
-  const controls = { rotateSpeed: 1 };
-  const element = new MockElement();
-  const dispose = bindInvertedTouchOrbit(controls, element);
-
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 9 });
-  assert.equal(controls.rotateSpeed, -1);
+test('touch cancellation and dispose clear pointer state and listeners', () => {
+  const { documentTarget, element } = createTargets();
+  const dispose = bindInvertedTouchOrbit({}, element);
+  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 9, pageX: 100 });
   element.dispatch('pointercancel', { pointerType: 'touch', pointerId: 9 });
-  assert.equal(controls.rotateSpeed, 1);
 
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 10 });
+  const afterCancel = { pointerType: 'touch', pointerId: 9, pageX: 120, pageY: 120 };
+  documentTarget.dispatch('pointermove', afterCancel);
+  assert.equal(afterCancel.pageX, 120);
+
+  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 10, pageX: 100 });
   dispose();
-  assert.equal(controls.rotateSpeed, 1);
-  element.dispatch('pointerdown', { pointerType: 'touch', pointerId: 11 });
-  assert.equal(controls.rotateSpeed, 1);
+  const afterDispose = { pointerType: 'touch', pointerId: 10, pageX: 120, pageY: 120 };
+  documentTarget.dispatch('pointermove', afterDispose);
+  assert.equal(afterDispose.pageX, 120);
 });
