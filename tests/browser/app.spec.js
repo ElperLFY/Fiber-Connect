@@ -33,3 +33,46 @@ test('the current viewport OSM import control is present', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#load-palermo-scenario-button')).toHaveText('Rileva edifici + strade (OSM)');
 });
+
+
+test('a building footprint opens the 3D camera and saves a 2D cable with a vertical floor profile', async ({ page }) => {
+  const pageErrors = [];
+  page.on('pageerror', error => pageErrors.push(error.message));
+
+  await page.goto('/');
+  await expect(page.locator('#project-name-top')).toContainText('Progetto', { timeout: 20_000 });
+  await page.locator('[data-draw-type="building_footprint"]').click();
+
+  const map = page.locator('#map');
+  const bounds = await map.boundingBox();
+  expect(bounds).not.toBeNull();
+  const polygon = [
+    [0.42, 0.38],
+    [0.58, 0.38],
+    [0.58, 0.60],
+    [0.42, 0.60],
+  ];
+  for (const [x, y] of polygon) {
+    await page.mouse.click(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+  }
+  await page.locator('#finish-draw-button').click();
+  await expect(page.locator('#inspector-title')).toHaveText('Sagoma edificio');
+  await page.locator('#attribute-levels').fill('4');
+  await page.locator('#attribute-heightM').fill('12');
+  await page.locator('#inspector-form button[type="submit"]').click();
+
+  await page.locator('#building-3d-open-button').click();
+  await expect(page.locator('#building-3d-workspace')).toBeVisible();
+  await expect(page.locator('#building-3d-building-name')).not.toBeEmpty();
+  await expect(page.locator('#building-3d-add-floor-button')).toContainText('piano 1');
+  await page.locator('#building-3d-add-floor-button').click();
+  await expect(page.locator('#building-3d-save-cable-button')).toBeEnabled();
+  await page.locator('#building-3d-save-cable-button').click();
+
+  await expect(page.locator('#building-3d-workspace')).toBeHidden();
+  await expect(page.locator('#inspector-title')).toHaveText('Cavo ottico');
+  await expect(page.locator('#dynamic-attributes')).toContainText('Montante verticale 3D');
+  await expect(page.locator('#dynamic-attributes')).toContainText('3.00 m verticali');
+
+  expect(pageErrors).toEqual([]);
+});
