@@ -77,5 +77,13 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
   await expect(page.locator('#dynamic-attributes')).toContainText('Montante verticale 3D');
   await expect(page.locator('#dynamic-attributes')).toContainText('3.00 m verticali');
 
+  await page.locator('.building-estimate-tools button').filter({ hasText: 'Apri camera 3D' }).click();
+  await expect(page.locator('#building-3d-workspace')).toBeVisible();
+  await expect(page.locator('#building-3d-add-floor-button')).toBeHidden();
+  await expect(page.locator('#building-3d-save-cable-button')).toBeHidden();
+  await expect(page.locator('#building-3d-description')).toContainText('montante ottico salvato');
+  await page.locator('#building-3d-close-button').click();
+  await expect(page.locator('#building-3d-workspace')).toBeHidden();
+
   expect(pageErrors).toEqual([]);
 });
