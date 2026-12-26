@@ -83,7 +83,7 @@ Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il p
 
 Seleziona una **Sagoma edificio** nella mappa e premi **3D** nei controlli in alto a destra della mappa. Si apre una camera tridimensionale separata dalla cartografia 2D: il poligono viene estruso in altezza e i solai sono ricavati dal numero di piani e dall'altezza totale.
 
-Per costruire un montante, premi **Aggiungi passaggio al piano successivo**. Il cavo sale dal piano terra di un livello per volta; la scena evidenzia ogni tratto e il relativo livello. Dopo aver raggiunto il piano desiderato, premi **Salva Cavo ottico 3D**. Il nuovo elemento è un normale **Cavo ottico** di categoria **Derivazione utente**, posa **Interna** e una fibra iniziale.
+Per costruire un montante, premi **Aggiungi passaggio al piano successivo**. Il cavo sale dal piano terra di un livello per volta; la scena evidenzia ogni tratto e il relativo livello. Dopo aver raggiunto il piano desiderato, premi **Salva Cavo ottico 3D**. Il nuovo elemento è un normale **Cavo ottico** di categoria **Derivazione utente**, posa **Interna** e una fibra iniziale. I riquadri del titolo, dei controlli del montante e dei suggerimenti sono chiudibili con **×** e riapribili dai pulsanti compatti; il comando **2D · Esci** resta sempre disponibile.
 
 Il progetto mantiene due rappresentazioni coordinate:
 - la geometria principale resta una **LineString 2D**: parte dal PTE associato (se presente) o dalla facciata più vicina e arriva alla proiezione planimetrica del montante;
@@ -93,7 +93,7 @@ Tornando alla mappa 2D il montante compare quindi come un normale Cavo ottico, s
 
 **Quote e stime:** se esiste il numero di piani ma manca l'altezza, viene stimata un'altezza di 3 m per piano; se è nota l'altezza ma mancano i piani, il numero viene derivato assumendo 3 m per piano. La camera segnala questi casi come stimati. Se mancano entrambi i dati o l'altezza media per piano è fuori dall'intervallo ammesso, il modello non viene avviato: completa prima gli attributi della sagoma.
 
-Il montante viene posizionato al centroide della sagoma e il collegamento planimetrico usa il PTE associato, se presente. La prima versione non ricostruisce pareti interne, vani scala, cavedi reali, porte o planimetrie di ogni piano: è un modello geometrico di edificio e di percorso verticale, non un BIM né un rilievo as-built. L'altezza e la posizione del montante vanno controllate prima di usarle come dati esecutivi.
+Con il mouse la camera ruota normalmente; sul touch il trascinamento a un dito inverte il verso dell'orbita orizzontale per seguire il movimento diretto del dito. Il pinch a due dita continua a controllare zoom e spostamento. Il montante viene posizionato al centroide della sagoma e il collegamento planimetrico usa il PTE associato, se presente. La prima versione non ricostruisce pareti interne, vani scala, cavedi reali, porte o planimetrie di ogni piano: è un modello geometrico di edificio e di percorso verticale, non un BIM né un rilievo as-built. L'altezza e la posizione del montante vanno controllate prima di usarle come dati esecutivi.
 
 La lunghezza del montante verticale viene sommata alla lunghezza planimetrica del cavo nel computo materiali, nei chilometraggi e nel budget ottico. La rappresentazione GeoJSON sulla mappa resta comunque bidimensionale.
 
