@@ -79,6 +79,24 @@ Seleziona **Percorso cavidotto** o **Cavo ottico**, quindi clicca/tocca i vertic
 ### Sagome degli edifici
 Seleziona **Sagoma edificio**, clicca/tocca almeno tre vertici per definire il perimetro e concludi con **Termina** o doppio clic. Il poligono viene chiuso automaticamente. Nei dettagli puoi inserire **Numero piani**, **Unità immobiliari per piano** e, se noto, il totale delle **Unità immobiliari**. Il pulsante **Randomizza unità** conserva i piani già importati da OSM (se presenti), genera altrimenti 1–8 piani e assegna 1–6 UI per piano. I valori sono una simulazione, non un rilievo.
 
+### Camera 3D e montante ottico
+
+Seleziona una **Sagoma edificio** nella mappa e premi **3D** nei controlli in alto a destra della mappa. Si apre una camera tridimensionale separata dalla cartografia 2D: il poligono viene estruso in altezza e i solai sono ricavati dal numero di piani e dall'altezza totale.
+
+Per costruire un montante, premi **Aggiungi passaggio al piano successivo**. Il cavo sale dal piano terra di un livello per volta; la scena evidenzia ogni tratto e il relativo livello. Dopo aver raggiunto il piano desiderato, premi **Salva Cavo ottico 3D**. Il nuovo elemento è un normale **Cavo ottico** di categoria **Derivazione utente**, posa **Interna** e una fibra iniziale.
+
+Il progetto mantiene due rappresentazioni coordinate:
+- la geometria principale resta una **LineString 2D**: parte dal PTE associato (se presente) o dalla facciata più vicina e arriva alla proiezione planimetrica del montante;
+- l'attributo 'verticalProfile3D' conserva edificio, piani attraversati, quota di ogni piano, altezza e sviluppo verticale.
+
+Tornando alla mappa 2D il montante compare quindi come un normale Cavo ottico, selezionabile, collegabile e presente nell'inventario. Selezionando il cavo, la scheda proprietà segnala il profilo 3D e permette di riaprire la camera in sola visualizzazione.
+
+**Quote e stime:** se esiste il numero di piani ma manca l'altezza, viene stimata un'altezza di 3 m per piano; se è nota l'altezza ma mancano i piani, il numero viene derivato assumendo 3 m per piano. La camera segnala questi casi come stimati. Se mancano entrambi i dati o l'altezza media per piano è fuori dall'intervallo ammesso, il modello non viene avviato: completa prima gli attributi della sagoma.
+
+Il montante viene posizionato al centroide della sagoma e il collegamento planimetrico usa il PTE associato, se presente. La prima versione non ricostruisce pareti interne, vani scala, cavedi reali, porte o planimetrie di ogni piano: è un modello geometrico di edificio e di percorso verticale, non un BIM né un rilievo as-built. L'altezza e la posizione del montante vanno controllate prima di usarle come dati esecutivi.
+
+La lunghezza del montante verticale viene sommata alla lunghezza planimetrica del cavo nel computo materiali, nei chilometraggi e nel budget ottico. La rappresentazione GeoJSON sulla mappa resta comunque bidimensionale.
+
 ### Annullare o concludere un disegno
 - **↶ Indietro** (solo Cavo ottico) rimuove l'ultimo vertice inserito e permette di continuare dal punto precedente.
 - **Annulla disegno** interrompe il comando corrente senza salvare l'elemento.
@@ -194,9 +212,9 @@ Il riquadro sulla mappa mostra la variazione più recente; aprendo FTTH Planner 
 
 ### Chilometraggi
 
-Il riquadro FTTH Planner mostra la lunghezza planimetrica complessiva delle geometrie di **Strada** e **Cavo ottico**; nella scheda della missione è mostrato anche il totale dei **Percorsi cavidotto**. Il calcolo somma la distanza geodetica tra i vertici successivi di ogni LineString WGS84.
+Il riquadro FTTH Planner mostra la lunghezza delle **Strade** e dei **Cavi ottici**: per un montante 3D aggiunge allo sviluppo planimetrico anche la lunghezza verticale dichiarata nel profilo 'verticalProfile3D'. Nella scheda della missione è mostrato anche il totale dei **Percorsi cavidotto**. Le lunghezze planimetriche sono calcolate tra i vertici successivi delle LineString WGS84.
 
-Le misure sono lunghezze cartografiche stimate: non includono scorte, riserve, risalite verticali, curve non rilevate o maggiorazioni di posa. Non sono quindi una distinta di acquisto né una misura as-built. Se carichi lo scenario Palermo, il chilometraggio stradale comprende tutte le geometrie stradali importate da OpenStreetMap presenti nel progetto.
+Le misure sono lunghezze cartografiche stimate: per i cavi 2D non includono risalite verticali non modellate; i montanti creati nella camera 3D contribuiscono con la loro quota verticale dichiarata. Non includono scorte, riserve, curve non rilevate o maggiorazioni di posa. Non sono quindi una distinta di acquisto né una misura as-built. Se carichi lo scenario Palermo, il chilometraggio stradale comprende tutte le geometrie stradali importate da OpenStreetMap presenti nel progetto.
 
 Il collegamento **Manuale** nella barra superiore e il collegamento in questa scheda aprono il manuale completo.
 
