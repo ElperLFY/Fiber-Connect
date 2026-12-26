@@ -43,6 +43,7 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
   await expect(page.locator('#project-name-top')).toContainText('Progetto', { timeout: 20_000 });
   await page.locator('[data-draw-type="building_footprint"]').click();
 
+  await expect(page.locator('#drawing-banner')).toBeVisible();
   const map = page.locator('#map');
   const bounds = await map.boundingBox();
   expect(bounds).not.toBeNull();
@@ -54,7 +55,9 @@ test('a building footprint opens the 3D camera and saves a 2D cable with a verti
   ];
   for (const [x, y] of polygon) {
     await page.mouse.click(bounds.x + bounds.width * x, bounds.y + bounds.height * y);
+    await page.waitForTimeout(450);
   }
+  await expect(page.locator('#drawing-banner')).toBeVisible();
   await page.locator('#finish-draw-button').click();
   await expect(page.locator('#inspector-title')).toHaveText('Sagoma edificio');
   await page.locator('#attribute-levels').fill('4');
