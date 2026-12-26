@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createFeature, createProject, createRelationship } from '../src/core/schema.js';
 import { ensureOpticalInventory, connectOpticalEntities, traceOpticalPortPath } from '../src/network/optics.js';
 import { buildMaterialTakeoff } from '../src/network/engineering.js';
+import { lineLengthKm, measureProject } from '../src/network/challenge.js';
 import { calculateOpticalBudget, loadOpticalProfile } from '../src/network/opticalBudget.js';
 import { simulateCableCut } from '../src/network/faultSimulation.js';
 
@@ -134,6 +135,30 @@ test('a cable cut reports equipment-level and fibre-level losses of service', ()
   assert.equal(result.affectedBuildings[0].id, building.id);
   assert.equal(result.fiberImpact.available, true);
   assert.equal(result.fiberImpact.affectedPtes[0].id, pte.id);
+});
+
+test('vertical 3D cable profiles contribute their riser length to cable and fibre kilometres', () => {
+  const project = createProject('Montante 3D');
+  const cable = createFeature('cable', line(0.001), {
+    attributes: {
+      fiberCount: 1,
+      cableCategory: 'drop',
+      verticalProfile3D: {
+        verticalLengthM: 12,
+        floorStops: [{ floor: 0, elevationM: 0 }, { floor: 1, elevationM: 3 }, { floor: 2, elevationM: 6 }, { floor: 3, elevationM: 9 }, { floor: 4, elevationM: 12 }],
+      },
+    },
+  });
+  project.features.push(cable);
+
+  const expected = lineLengthKm(cable.geometry) + 0.012;
+  const report = buildMaterialTakeoff(project);
+  const metrics = measureProject(project);
+  assert.equal(report.totals.verticalCableKm, 0.012);
+  assert.ok(Math.abs(report.totals.cableKm - Number(expected.toFixed(3))) < 0.001);
+  assert.ok(Math.abs(metrics.cableKm - expected) < 1e-9);
+  assert.equal(report.cableGroups[0].verticalLengthKm, 0.012);
+  assert.ok(report.totals.fibreKm > 0);
 });
 
 test('material takeoff totals road, duct, cable and fibre-kilometres', () => {
